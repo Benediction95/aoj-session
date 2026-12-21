@@ -129,7 +129,7 @@ dialog::backdrop{animation:fade .2s}
 <header class="hero">
   <div class="nav">
     <a class="logo rise d1" href="#board" data-go="board" aria-label="AOJ Session 처음으로"><img class="tile" src="assets/logo-mark.png" alt="" width="34" height="34">AOJ Session</a>
-    <ul class="nav__links"><li class="rise d2"><a href="#board" data-go="board">의뢰 게시판</a></li><li class="rise d3"><a href="#members" data-go="members">회원</a></li><li class="rise d4"><a href="#room" data-go="room">마이룸</a></li><li class="rise d5"><a href="#info" data-go="info">내 정보</a></li></ul>
+    <ul class="nav__links"><li class="rise d2"><a href="#board" data-go="board">의뢰 게시판</a></li><li class="rise d2"><a href="#done" data-go="done">완료 게시판</a></li><li class="rise d3"><a href="#members" data-go="members">회원</a></li><li class="rise d4"><a href="#room" data-go="room">마이룸</a></li><li class="rise d5"><a href="#info" data-go="info">내 정보</a></li></ul>
     <div class="nav__right rise d6"><div class="theme" id="theme"><button type="button" id="themeBtn" aria-haspopup="true" aria-expanded="false"><i id="themeDot"></i>테마</button><ul id="themeList" hidden></ul></div><span class="who" id="who"></span></div>
   </div>
 </header>
@@ -145,7 +145,9 @@ dialog::backdrop{animation:fade .2s}
 #boardBox h2{font-size:24px}
 #roomBox h2{font-size:16px;font-weight:400}
 .wrap{grid-template-columns:minmax(0,1fr)!important;max-width:1080px}
-#members,#boardBox,#side{display:none}
+#members,#boardBox,#side,#doneBox{display:none}
+body[data-tab=done] #doneBox{display:block;margin-top:0;padding:22px}
+body[data-tab=done] .wrap{max-width:1280px}
 body[data-tab=members] #members,body[data-tab=board] #boardBox,body[data-tab=room] #side,body[data-tab=info] #side{display:block}
 body[data-tab=room] #info,body[data-tab=info] #roomBox,body[data-tab=info] #folio{display:none!important}
 body[data-tab=info] .wrap{max-width:720px}
@@ -243,6 +245,15 @@ body[data-tab=room] .wrap{max-width:1180px}
 button.main:disabled,button.main[aria-disabled=true]{background:#9aa0ad!important;border-color:#9aa0ad!important;color:#fff!important;cursor:not-allowed;transform:none!important;box-shadow:none!important;opacity:.75}
 button.main:disabled::after{display:none}
 .vid{font-style:normal;color:var(--mint);font-weight:600}
+.ytbox.reel{aspect-ratio:9/16;max-height:78vh;margin-left:auto;margin-right:auto;background:#fff}
+.thumb.ig{background:linear-gradient(135deg,#515bd4,#8134af 35%,#dd2a7b 65%,#feda77)}
+.reelmark{position:absolute;left:12px;top:10px;color:#fff;font-weight:700;font-size:13px;background:rgba(0,0,0,.35);border-radius:999px;padding:2px 10px}
+.dgrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:22px 18px}
+.dcard .dtitle{display:block;width:100%;text-align:left;border:0;background:none;padding:2px 0;min-height:0;font-size:16px;line-height:1.4}
+.dcard .dtitle b{overflow-wrap:anywhere}.dcard .dtitle:hover b{text-decoration:underline}
+.dmeta{margin:2px 0 0;color:var(--sub);font-size:13px;line-height:1.5}
+.dsel{margin:0 0 6px}.dsel .chip{min-height:28px;padding:2px 10px;font-size:12px}
+.tabs button{font-size:13px}
 .pfe input{margin-bottom:6px}.pfe .bar{margin:0}.pf .bar button{min-height:32px;padding:4px 10px;font-size:13px}
 .pfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
 .pf{display:flex;flex-direction:column}.pf>.thumb,.pf>.ytbox{order:-1;margin:0 0 8px}
@@ -317,6 +328,7 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 .err{color:#d02020;font-size:13px;min-height:1.2em}
 </style>
 <section class="box glow" id="boardBox"><div class="in" id="board" aria-live="polite"></div></section>
+<section class="card glow" id="doneBox" aria-label="완료 게시판"></section>
 
 <style>
 #room{width:100%;aspect-ratio:200/172;image-rendering:pixelated;border:2px solid var(--frame);border-radius:4px;display:block;background:linear-gradient(var(--r1),var(--r2))}
@@ -360,7 +372,8 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 <div id="toast" role="status" hidden></div>
 <div id="upbox" role="status" hidden></div>
 <nav class="tabs" aria-label="화면 바꾸기">
-  <button data-tab="board" aria-pressed="true">의뢰 게시판</button>
+  <button data-tab="board" aria-pressed="true">의뢰</button>
+  <button data-tab="done" aria-pressed="false">완료</button>
   <button data-tab="members" aria-pressed="false">회원</button>
   <button data-tab="room" aria-pressed="false">마이룸</button>
   <button data-tab="info" aria-pressed="false">내 정보</button>
@@ -735,13 +748,13 @@ const roomJson=()=>{const r=Object.assign({},S.users[S.me].room);delete r.guest;
 function applySnap(sn){const keep=S.me&&S.me==sn.me&&(editing||roomTimer)?S.users[S.me]?.room:null,U=sn.users||{};
   Object.values(U).forEach(u=>{u.room=Object.assign(newRoom(),u.room||{});if(!Array.isArray(u.room.items)||!u.room.items.length)u.room.items=[{type:'me',x:42,y:44}];u.room.guest=u.room.guest||[];u.roles=u.roles||[];u.links=u.links||[];u.folio=u.folio||[]});
   if(keep&&U[sn.me])U[sn.me].room=Object.assign(keep,{guest:U[sn.me].room.guest});
-  S={me:sn.me&&U[sn.me]?sn.me:null,users:U,posts:(sn.posts||[]).map(p=>{p.parts=p.parts||[];p.files=p.files||[];p.comments=p.comments||[];return p}),chats:{},teams:sn.teams||{},teamRead:sn.teamRead||{},v:99};
+  S={me:sn.me&&U[sn.me]?sn.me:null,users:U,posts:(sn.posts||[]).map(p=>{p.parts=p.parts||[];p.files=p.files||[];p.comments=p.comments||[];p.result=p.result||[];return p}),chats:{},teams:sn.teams||{},teamRead:sn.teamRead||{},v:99};
   if(S.me)for(const[o,m]of Object.entries(sn.chats||{}))S.chats[chatKey(o)]=m;
   if(!S.me&&TOKEN)setToken(null);
   if(S.me&&!roomSent)roomSent=roomJson()}
 async function refresh(soft){const sn=await rpc('aoj_snapshot',{p_token:TOKEN}),j=JSON.stringify(sn);if(soft&&j==lastSnap)return;lastSnap=j;applySnap(sn);soft?softRender():renderAll()}
 function softRender(){const busy=el=>{const a=document.activeElement;return a&&el.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)};
-  renderWho();if(!busy($('#info')))renderInfo();if(view.name!='write'&&!busy($('#board')))renderBoard();
+  renderWho();if(!busy($('#info')))renderInfo();if(view.name!='write'&&!busy($('#board')))renderBoard();if(!donePlay)renderDone();
   if(!editing&&!busy($('#roomBox'))&&!busy($('#folio')))renderRoom();else renderMembers();renderChats()}
 function tell(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tell.t);tell.t=setTimeout(()=>{t.hidden=true},4500)}
 let DRIVE=false,UP=null;
@@ -769,8 +782,24 @@ const pushMe=keys=>{if(!ONLINE)return save();const u=S.users[S.me],p={};keys.for
 const save=()=>{if(ONLINE){if(!S.me)return;if(roomJson()==roomSent)return;clearTimeout(roomTimer);
     roomTimer=setTimeout(()=>{roomTimer=null;if(!S.me)return;const k=roomJson();rpc('aoj_save_room',{p_token:TOKEN,p_room:JSON.parse(k)}).then(()=>{roomSent=k}).catch(e=>tell(e.message))},700);return}
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const igId=u=>(String(u).match(/instagram\.com\/(?:[\w.]+\/)?(?:reels?|p|tv)\/([\w-]+)/)||[])[1];
+const vidOk=u=>!!(ytId(u)||igId(u));
+let donePlay=null,doneIdx={};
+function vidBox(url,key,title){const y=ytId(url),g=igId(url),on=donePlay==key&&!ytBlocked;
+  if(on&&y)return`<div class="ytbox"><iframe src="https://www.youtube-nocookie.com/embed/${y}?autoplay=1" title="${esc(title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+  if(on&&g)return`<div class="ytbox reel"><iframe src="https://www.instagram.com/reel/${g}/embed/" title="${esc(title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen scrolling="no"></iframe></div>`;
+  const inner=y?`<img src="https://i.ytimg.com/vi/${y}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><i></i>`:`<span class="reelmark">릴스</span><i></i>`;
+  return ytBlocked?`<a class="thumb ${g?'ig':''}" href="${esc(url)}" target="_blank" rel="noopener" aria-label="${esc(title)} 새 창에서 보기">${inner}<small>미리보기 화면에서는 새 창으로 열려요</small></a>`
+    :`<button class="thumb ${g?'ig':''}" data-act="donePlay" data-k="${esc(key)}" aria-label="${esc(title)} 재생">${inner}</button>`}
+function renderDone(){const el=$('#doneBox');if(!el)return;const L=S.posts.filter(p=>p.done&&(p.result||[]).length).sort((a,b)=>b.done-a.done);
+  el.innerHTML=`<h2>완료 게시판 <small class="note" style="font-weight:400">${L.length}</small></h2><p class="note" style="margin:0 0 14px">의뢰가 완료되고 완성 영상이 올라온 작품이에요. 썸네일을 누르면 바로 재생돼요.</p>`+(L.length?`<div class="pfgrid dgrid">${L.map(p=>{const R=p.result,i=Math.min(doneIdx[p.id]||0,R.length-1),team=p.parts.filter(x=>x.taker).map(x=>`${esc(x.role)} ${esc(x.taker)}`).join(' · ');
+    return`<article class="pf dcard">${vidBox(R[i].url,p.id+'|'+i,p.title)}
+      ${R.length>1?`<div class="bar dsel">${R.map((x,j)=>`<button class="chip" data-act="doneSel" data-id="${p.id}" data-j="${j}" aria-pressed="${j==i}">영상 ${j+1}</button>`).join('')}</div>`:''}
+      <button class="dtitle" data-act="open" data-id="${p.id}">${p.type?`<span class="ty">${esc(p.type)}</span>`:''}<b>${esc(p.title)}</b></button>
+      <p class="dmeta">의뢰 ${esc(p.author)}${team?' · '+team:''}<br>${day(p.done)} 완료</p></article>`}).join('')}</div>`
+  :'<p class="note">아직 올라온 완성 작품이 없어요. 의뢰를 완료한 뒤 그 글에서 완성 영상 주소를 넣으면 여기에 올라옵니다.</p>')}
 let ytBlocked=false;
-document.addEventListener('securitypolicyviolation',e=>{if(!ytBlocked&&/frame|child|default/.test(e.effectiveDirective||e.violatedDirective||'')){ytBlocked=true;if(view.name=='post')renderBoard();renderFolio()}});
+document.addEventListener('securitypolicyviolation',e=>{if(!ytBlocked&&/frame|child|default/.test(e.effectiveDirective||e.violatedDirective||'')){ytBlocked=true;if(view.name=='post')renderBoard();renderFolio();renderDone()}});
 let gbPage=0;
 let view={name:'list'},filt={part:'전체',mine:false},draftFiles=[],draftParts=[],roomOf=null,editing=false,sel=-1,invTab='악기',gateMode='login',jr=[];
 
@@ -878,6 +907,8 @@ function renderBoard(){
     ${p.yt?(id?(ytBlocked?`<a class="yt" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener"><i></i><span>유튜브에서 원곡 듣기<br><small class="note">지금 미리보기 화면은 바깥 영상을 막아서 새 창으로 열려요. 진짜 사이트에서는 이 자리에서 바로 재생됩니다.</small></span></a>`
       :`<div class="ytbox"><iframe src="https://www.youtube-nocookie.com/embed/${id}" title="원곡 영상" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="note">원곡 확인용 영상이에요. <a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">유튜브에서 열기</a></p>`):`<p class="note">유튜브 주소를 알아볼 수 없어요: ${esc(p.yt)}</p>`):''}
     ${p.files.length?`<ul class="files">${p.files.map(f=>`<li>${ftag(f.name)}<span>${flink(f)}</span><small class="note">${size(f.size)}</small></li>`).join('')}</ul><p class="note">첨부 ${p.files.length}개. ${p.files.some(f=>f.url)?'파일 이름을 누르면 구글드라이브에서 열려요.':'내려받기는 구글드라이브를 연결하면 열립니다.'}</p>`:''}
+    ${lock&&(own||(p.result||[]).length)?`<h3 class="sec">완성 영상</h3>${(p.result||[]).length?`<div class="pfgrid">${p.result.map((x,j)=>`<div class="pf">${vidBox(x.url,p.id+'|'+j,p.title)}${own?`<div class="pfh"><b>영상 ${j+1}</b><span class="pfb"><button data-act="rmResult" data-j="${j}">빼기</button></span></div>`:''}</div>`).join('')}</div>`:'<p class="note">완성된 영상의 유튜브나 인스타그램 릴스 주소를 넣으면 완료 게시판에 올라가요.</p>'}
+      ${own&&(p.result||[]).length<5?`<form class="form" id="resForm"><div class="line" style="margin-top:8px"><input id="resUrl" inputmode="url" placeholder="유튜브 또는 릴스 주소 붙여넣기" aria-label="완성 영상 주소"><button class="main">완료 게시판에 올리기</button></div><p class="err" id="resErr" role="alert"></p></form>`:''}`:''}
     <h3 class="sec">모집 파트</h3><ul class="slots">${p.parts.map(slot).join('')}</ul>
     <div class="cm"><b class="px">댓글 ${p.comments.length}</b>${p.comments.map(c=>`<p><b>${esc(c.author)}</b>${esc(c.text)}</p>`).join('')}
     <form class="line" id="cForm"><input id="cText" maxlength="200" placeholder="궁금한 점을 남겨보세요" aria-label="댓글"><button class="main">남기기</button></form></div></div>`;
@@ -965,7 +996,7 @@ $('#jPay').innerHTML=PAYS_ALL.map(p=>`<option>${p}</option>`).join('');
 async function pwHash(id,pw){const t=id+':'+pw;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('aoj-trial:'+t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const c of t)h=(Math.imul(h,33)^c.codePointAt(0))>>>0;return'x'+h.toString(16)}}
 const byId=id=>Object.entries(S.users).find(([,u])=>u.id&&u.id==id);
 function needJoin(){if(S.me)return false;openGate('login');return true}
-const PAGES=['board','members','room','info'];
+const PAGES=['board','done','members','room','info'];
 const showTab=(t,quiet)=>{if(!PAGES.includes(t))t='board';const ch=document.body.dataset.tab!=t;document.body.dataset.tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab==t));document.querySelectorAll('.nav__links a').forEach(a=>{if(a.dataset.go==t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(!quiet&&location.hash!='#'+t)history.pushState(null,'','#'+t);if(ch)window.scrollTo(0,0);if(t=='room'&&typeof drawRoom=='function')requestAnimationFrame(()=>drawRoom())};
 const goMine=()=>{if(S.me&&roomOf!=S.me){roomOf=S.me;gbPage=0;playing=null;sel=-1;renderRoom()}};
 addEventListener('popstate',()=>showTab(location.hash.slice(1),true));
@@ -999,9 +1030,12 @@ document.addEventListener('click',e=>{
     case'addPart':if(draftParts.length<8){draftParts.push({role:'드럼',pay:'크래딧'});drawParts()}break;
     case'rmPart':draftParts.splice(+d.i,1);drawParts();break;
     case'list':view={name:'list'};renderBoard();break;
-    case'open':view={name:'post',id:d.id};showTab('board');renderBoard();window.scrollTo(0,0);break;
+    case'open':donePlay=null;view={name:'post',id:d.id};showTab('board');renderBoard();window.scrollTo(0,0);break;
     case'take':if(ONLINE){act('aoj_part_take',{p_id:view.id,p_idx:+d.i});break}{const p=post(),s=p?.parts[+d.i];if(s&&!s.taker&&!past(p)&&p.author!=S.me&&myRoles().includes(s.role)){s.taker=S.me;const L=(S.teams=S.teams||{})[p.id]=teamMsgs(p.id);L.push({id:L.length+1,from:null,text:S.me+'님이 '+s.role+' 파트에 참여했어요.',t:Date.now()});save()}renderBoard();renderInfo();break}
     case'untake':if(ONLINE){act('aoj_part_untake',{p_id:view.id,p_idx:+d.i});break}{const p=post(),s=p?.parts[+d.i];if(s&&(s.taker==S.me||p.author==S.me)){s.taker=null;s.files=[];save()}renderBoard();renderInfo();break}
+    case'donePlay':donePlay=d.k;renderDone();if(view.name=='post')renderBoard();break;
+    case'doneSel':doneIdx[d.id]=+d.j;donePlay=null;renderDone();break;
+    case'rmResult':{const p=post();if(!p||p.author!=S.me)break;const R=(p.result||[]).filter((x,j)=>j!=+d.j);donePlay=null;if(ONLINE){act('aoj_post_result_set',{p_id:p.id,p:R});break}p.result=R;save();renderBoard();renderDone();break}
     case'donePost':{const p=post();if(!p||p.author!=S.me||p.done)break;const open=p.parts.filter(x=>!x.taker).length;$('#doneMsg').textContent=(open?`아직 참여자가 없는 파트가 ${open}개 있어요. `:'')+'완료하면 참여자와 올라온 파일이 지금 그대로 고정되고, 참여·취소·파일 올리기·글 지우기를 더는 할 수 없어요. 되돌릴 수 없습니다.';$('#doneWin').showModal();break}
     case'doneNo':$('#doneWin').close();break;
     case'doneYes':{$('#doneWin').close();const p=post();if(!p||p.author!=S.me)break;if(ONLINE){act('aoj_post_done',{p_id:p.id});break}p.done=Date.now();const L=(S.teams=S.teams||{})[p.id]=teamMsgs(p.id);L.push({id:L.length+1,from:null,text:S.me+'님이 의뢰를 완료했어요. 이제 내용이 고정됩니다.',t:Date.now()});save();renderBoard();renderInfo();tell('의뢰를 완료했어요.');break}
@@ -1045,6 +1079,8 @@ document.addEventListener('submit',e=>{
   if(e.target.classList.contains('cwf')){const to=e.target.dataset.to,v=e.target.querySelector('input').value.trim();if(!v||!S.me)return;e.target.querySelector('input').value='';if(e.target.dataset.team){const id=e.target.dataset.team,L=(S.teams=S.teams||{})[id]=teamMsgs(id);L.push({id:(L.length?Math.max(...L.map(x=>x.id||0)):0)+(ONLINE?0:1),from:S.me,text:v,t:Date.now()});if(ONLINE)rpc('aoj_team_send',{p_token:TOKEN,p_pid:id,p_text:v}).then(()=>refresh(true)).catch(er=>tell(er.message));else save();renderChats('t:'+id);return}(S.chats[chatKey(to)]=S.chats[chatKey(to)]||[]).push({from:S.me,text:v,t:Date.now()});if(ONLINE)rpc('aoj_chat_send',{p_token:TOKEN,p_to:to,p_text:v}).then(()=>refresh(true)).catch(er=>tell(er.message));else save();renderChats('u:'+to)}
   if(id=='lkForm'&&S.me){const url=fixUrl($('#lkUrl').value);if(!url){$('#pfErr').textContent='주소를 다시 확인해 주세요. 주소창의 주소를 그대로 붙여넣으면 됩니다.';return}
     const u=S.users[S.me];(u.links=u.links||[]).push({label:$('#lkLabel').value,url});pushMe(['links']);renderFolio()}
+  if(id=='resForm'&&S.me){const p=S.posts.find(x=>x.id==view.id),url=fixUrl($('#resUrl').value);if(!p||p.author!=S.me||!p.done)return;if(!url||!vidOk(url)){$('#resErr').textContent='유튜브 영상이나 인스타그램 릴스 주소가 맞는지 확인해 주세요.';return}
+    const R=[...(p.result||[]),{url,t:Date.now()}];if(ONLINE){act('aoj_post_result_set',{p_id:p.id,p:R},()=>tell('완료 게시판에 올렸어요.'));return}p.result=R;save();renderBoard();renderDone();tell('완료 게시판에 올렸어요.');return}
   if(id=='pfEditForm'&&S.me){const i=+e.target.dataset.i,it=S.users[S.me].folio[i],url=fixUrl($('#peUrl').value);if(!it)return;if(!url||!ytId(url)){$('#peErr').textContent='유튜브 영상 주소가 맞는지 확인해 주세요.';return}it.title=$('#peTitle').value.trim().slice(0,40);it.url=url;pfEdit=-1;playing=null;pushMe(['folio']);renderFolio();return}
   if(id=='pfForm'&&S.me){const url=fixUrl($('#pfUrl').value);if(!url||!ytId(url)){$('#pfErr').textContent='유튜브 영상 주소가 맞는지 확인해 주세요.';return}
     const u=S.users[S.me];(u.folio=u.folio||[]).push({title:$('#pfTitle').value.trim(),url});pushMe(['folio']);renderFolio()}
@@ -1086,7 +1122,7 @@ addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if(e.source!==f
   ul.addEventListener('click',e=>{const b=e.target.closest('[data-theme-pick]');if(b){set(b.dataset.themePick);close()}});
   addEventListener('click',e=>{if(!e.target.closest('#theme'))close()});addEventListener('keydown',e=>{if(e.key=='Escape')close()});
   set(document.documentElement.dataset.theme||'day',true)})();
-function renderAll(){setTimeout(navBadge,0);renderWho();renderInfo();renderBoard();renderRoom()}
+function renderAll(){setTimeout(navBadge,0);renderDone();renderWho();renderInfo();renderBoard();renderRoom()}
 document.body.classList.add('boot');
 Promise.race([rpc('aoj_snapshot',{p_token:TOKEN}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('늦음')),8000))]).then(sn=>{ONLINE=true;setTimeout(()=>window.aojHello&&aojHello(),0);drive({action:'ping'}).then(x=>{DRIVE=!!x.connected;if(view.name!='write')renderBoard()}).catch(()=>{});lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);$('#trialNote').parentNode.hidden=true;renderAll();if(S.me){if($('#gate').open)$('#gate').close()}else openGate(gateMode=='join'?'join':'login');
   setInterval(()=>{if(!document.hidden)refresh(true).catch(()=>{})},6000);addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true).catch(()=>{})})}).catch(()=>{renderAll();if(!S.me)openGate('login')}).finally(()=>document.body.classList.remove('boot'));
