@@ -208,11 +208,13 @@ dialog::backdrop{animation:fade .2s}
 .mem li{transition:background-color .15s}
 .trial{max-width:1840px;margin:0 auto 8px;padding:0 12px;font-size:12px;color:var(--sub)}
 .trial span{background:var(--soft);border-radius:8px;padding:6px 10px;display:inline-block}
+.studioLink{font-weight:700;color:var(--pt)!important}
+.tabs .tabStudio{flex:1;min-height:46px;display:grid;place-items:center;font-weight:700;font-size:12px;white-space:nowrap;border-radius:10px;background:var(--pt);color:var(--onpt);text-decoration:none;padding:7px 4px}
 </style>
 <header class="hero">
   <div class="nav">
     <a class="logo rise d1" href="#board" data-home="1" aria-label="AOJ Session 처음으로"><img class="tile" src="assets/logo-mark.png" alt="" width="34" height="34"><span class="lt">AOJ Session<small>(아오지)</small></span></a>
-    <ul class="nav__links"><li class="rise d2"><a href="#board" data-go="board">의뢰 게시판</a></li><li class="rise d2"><a href="#done" data-go="done">완료 게시판</a></li><li class="rise d3"><a href="#members" data-go="members">회원</a></li><li class="rise d4"><a href="#room" data-go="room">마이룸</a></li><li class="rise d5"><a href="#info" data-go="info">내 정보</a></li><li class="rise d5"><a href="#guide" data-go="guide">이용 가이드</a></li></ul>
+    <ul class="nav__links"><li class="rise d2"><a href="#board" data-go="board">의뢰 게시판</a></li><li class="rise d2"><a href="#done" data-go="done">완료 게시판</a></li><li class="rise d3"><a href="#members" data-go="members">회원</a></li><li class="rise d4"><a href="#room" data-go="room">마이룸</a></li><li class="rise d5"><a href="#info" data-go="info">내 정보</a></li><li class="rise d5"><a href="#guide" data-go="guide">이용 가이드</a></li><li class="rise d6"><a href="studio.html" class="studioLink">AOJ Studio</a></li></ul>
     <div class="nav__right rise d6"><div class="inbox" id="inbox" hidden><button type="button" id="inboxBtn" aria-haspopup="true" aria-expanded="false" aria-label="메시지"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg><i class="badge" id="inboxN" hidden></i></button><div class="inlist" id="inboxList" hidden></div></div><div class="theme" id="theme"><button type="button" id="themeBtn" aria-haspopup="true" aria-expanded="false"><i id="themeDot"></i>테마</button><ul id="themeList" hidden></ul></div><span class="who" id="who"></span></div>
   </div>
 </header>
@@ -573,6 +575,7 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
   <button data-tab="room" aria-pressed="false">마이룸</button>
   <button data-tab="info" aria-pressed="false">내 정보</button>
   <button data-tab="guide" aria-pressed="false">가이드</button>
+  <a class="tabStudio" href="studio.html">스튜디오</a>
 </nav>
 
 <style>
