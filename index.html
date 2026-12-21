@@ -237,6 +237,17 @@ body[data-tab=room] .wrap{max-width:1180px}
 .mem .mwho{display:block;flex:1;min-width:0;text-align:left;border:0;border-radius:0;padding:10px 4px;background:none}
 .mem b{display:block;overflow-wrap:anywhere}.mem span{display:block;color:var(--sub);font-size:13px}
 .mem .ib{border:0;background:none;padding:4px 6px;min-height:36px;font-size:13px;color:var(--sub)}
+.mem .chatbtn{background:var(--pt);color:var(--onpt);border:1px solid var(--pt);border-radius:8px;padding:6px 12px;min-height:34px;font-size:13px;font-weight:600;margin:0 6px 0 2px;white-space:nowrap}
+.mem .chatbtn:hover{filter:brightness(1.1)}
+.mem .ib[data-act=fav]{font-size:18px;min-width:36px}
+.mbar{margin:0 0 14px}.mbar small{opacity:.65;font-size:12px}
+body[data-tab=board] .mbar{display:none}
+.st{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:1px;flex:none}
+.st-on{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.22);animation:live 2.2s ease-out infinite}
+.st-away{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.2)}
+.st-off{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.18)}
+@keyframes live{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}100%{box-shadow:0 0 0 8px rgba(34,197,94,0)}}
+.cw header small{font-weight:400;font-size:12px;opacity:.75;margin-left:4px}
 .mem .ib.on,.star{color:#e0a400;font-style:normal;margin-right:3px}
 #upbox{position:fixed;left:16px;bottom:84px;z-index:9;width:min(88vw,300px);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(20,26,48,.25)}
 #upbox b,#upbox span,#upbox small{display:block;overflow-wrap:anywhere}#upbox small{color:var(--sub);font-size:12px}
@@ -678,7 +689,7 @@ try{TOKEN=localStorage.getItem('aoj-token')}catch(e){}
 async function rpc(fn,args){let r;try{r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(args||{})})}catch(e){throw new Error('저장 창고와 연결이 잘 안 돼요. 잠시 뒤 다시 해주세요.')}
   const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
   if(!r.ok)throw new Error(j&&j.message||'저장 창고와 연결이 잘 안 돼요. 잠시 뒤 다시 해주세요.');return j}
-function setToken(t){TOKEN=t;roomSent='';try{t?localStorage.setItem('aoj-token',t):localStorage.removeItem('aoj-token')}catch(e){}}
+function setToken(t){TOKEN=t;roomSent='';if(t)setTimeout(()=>window.aojHello&&aojHello(),0);try{t?localStorage.setItem('aoj-token',t):localStorage.removeItem('aoj-token')}catch(e){}}
 const roomJson=()=>{const r=Object.assign({},S.users[S.me].room);delete r.guest;return JSON.stringify(r)};
 function applySnap(sn){const keep=S.me&&S.me==sn.me&&(editing||roomTimer)?S.users[S.me]?.room:null,U=sn.users||{};
   Object.values(U).forEach(u=>{u.room=Object.assign(newRoom(),u.room||{});if(!Array.isArray(u.room.items)||!u.room.items.length)u.room.items=[{type:'me',x:42,y:44}];u.room.guest=u.room.guest||[];u.roles=u.roles||[];u.links=u.links||[];u.folio=u.folio||[]});
@@ -734,13 +745,17 @@ function renderInfo(){const el=$('#info');if(!S.me){el.innerHTML='<p class="note
   <h3 class="sec">내가 올린 의뢰 ${mine.length}</h3>${mine.length?`<ul class="mini">${mine.map(p=>`<li><button data-act="open" data-id="${p.id}"><b>${esc(p.title)}</b><span>${p.parts.map(s=>esc(s.role)+' '+(s.taker?esc(s.taker):'모집 중')).join(', ')}</span></button></li>`).join('')}</ul>`:'<p class="note">아직 올린 의뢰가 없어요.</p>'}`}
 
 const favs=()=>S.me?(S.users[S.me].favs=S.users[S.me].favs||[]):[];
-function renderMembers(){const F=favs(),rank=n=>n==S.me?-1:F.includes(n)?F.indexOf(n):1e6,names=Object.keys(S.users).sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b,'ko'));
-  $('#members').innerHTML=`<h2>회원 ${names.length}</h2><ul class="mem">${names.map(n=>{const u=S.users[n],me=n==S.me,f=F.includes(n);return`<li aria-current="${n==roomOf}"><button class="mwho" data-act="visit" data-nick="${esc(n)}"><b>${f?'<i class="star">★</i>':''}${esc(n)}${me?' (나)':''}</b><span>${esc((u.roles||[]).join(', ')||'파트 없음')} · ${esc(u.sex||'-')}</span></button>
-    ${me||!S.me?'':`<button class="ib ${f?'on':''}" data-act="fav" data-nick="${esc(n)}" aria-pressed="${f}" aria-label="${esc(n)} 즐겨찾기">${f?'★':'☆'}</button><button class="ib" data-act="chat" data-nick="${esc(n)}">채팅</button>`}</li>`}).join('')}</ul>`}
+function renderMembers(){const F=favs(),rank=n=>n==S.me?-1:F.includes(n)?F.indexOf(n):1e6,all=Object.keys(S.users).sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b,'ko')),cnt=k=>k=='전체'?all.length:all.filter(n=>(S.users[n].roles||[]).includes(k)).length,names=memPart=='전체'?all:all.filter(n=>(S.users[n].roles||[]).includes(memPart));
+  $('#members').innerHTML=`<h2>회원 ${all.length}</h2><div class="bar mbar">${['전체',...PARTS].map(k=>`<button class="chip" data-mpart="${k}" aria-pressed="${memPart==k}">${k} <small>${cnt(k)}</small></button>`).join('')}</div>${names.length?'':`<p class="note">${esc(memPart)} 파트 회원이 아직 없어요.</p>`}<ul class="mem">${names.map(n=>{const u=S.users[n],me=n==S.me,f=F.includes(n);return`<li aria-current="${n==roomOf}"><button class="mwho" data-act="visit" data-nick="${esc(n)}"><b>${dot(n)}${f?'<i class="star">★</i>':''}${esc(n)}${me?' (나)':''}</b><span>${esc((u.roles||[]).join(', ')||'파트 없음')} · ${esc(u.sex||'-')} · ${STN[stOf(n)]}</span></button>
+    ${me||!S.me?'':`<button class="ib ${f?'on':''}" data-act="fav" data-nick="${esc(n)}" aria-pressed="${f}" aria-label="${esc(n)} 즐겨찾기">${f?'★':'☆'}</button><button class="ib chatbtn" data-act="chat" data-nick="${esc(n)}">채팅하기</button>`}</li>`}).join('')}</ul>`}
 const chatKey=n=>[S.me,n].sort().join('|');
+let memPart='전체';
+const STN={on:'온라인',away:'자리비움',off:'오프라인'};let myState='on';
+const stOf=n=>n==S.me?myState:ONLINE?(S.users[n]?.st||'off'):['on','away','off'][[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%3];
+const dot=n=>{const k=stOf(n);return`<i class="st st-${k}" role="img" aria-label="${STN[k]}" title="${STN[k]}"></i>`};
 let openChats=[];
 function renderChats(focus){const el=$('#chats'),kv={};el.querySelectorAll('.cwf').forEach(f=>{const i=f.querySelector('input');kv[f.dataset.to]=i.value;if(!focus&&document.activeElement==i)focus=f.dataset.to});openChats=openChats.filter(n=>S.me&&S.users[n]&&n!=S.me);
-  el.innerHTML=openChats.map(n=>{const m=S.chats[chatKey(n)]||[];return`<section class="cw" aria-label="${esc(n)}님과 채팅"><header><b>${esc(n)}</b><button data-act="chatClose" data-nick="${esc(n)}" aria-label="채팅창 닫기">닫기</button></header>
+  el.innerHTML=openChats.map(n=>{const m=S.chats[chatKey(n)]||[];return`<section class="cw" aria-label="${esc(n)}님과 채팅"><header><b>${dot(n)}${esc(n)} <small>${STN[stOf(n)]}</small></b><button data-act="chatClose" data-nick="${esc(n)}" aria-label="채팅창 닫기">닫기</button></header>
     <div class="chatlog">${m.map(x=>`<p class="${x.from==S.me?'mine':''}">${esc(x.text)}</p>`).join('')||`<span class="note">첫 인사를 보내보세요.${ONLINE?'':' 체험판에서는 보낸 말이 이 기기에만 남고 상대에게는 가지 않아요.'}</span>`}</div>
     <form class="line cwf" data-to="${esc(n)}"><input maxlength="300" placeholder="메시지 쓰기" aria-label="메시지" autocomplete="off"><button class="main">보내기</button></form></section>`}).join('');
   el.querySelectorAll('.cwf').forEach(f=>{if(kv[f.dataset.to])f.querySelector('input').value=kv[f.dataset.to]});
@@ -839,7 +854,7 @@ function renderRoom(){
     <label class="note" for="hello">한 줄 인사말</label><input id="hello" maxlength="50" value="${esc(r.hello)}">
     <div class="bar"><span class="sp"></span><button class="main" data-act="editDone">꾸미기 끝</button></div>`;
   }else{
-    h+=`<div class="hello"><b class="px">${esc(roomOf)}</b> · ${esc((u.roles||[]).join(', '))}${u.bio?' · '+esc(u.bio):''}<br>${esc(r.hello||'아직 인사말이 없어요.')}</div>`;
+    h+=`<div class="hello">${dot(roomOf)}<b class="px">${esc(roomOf)}</b> · ${esc((u.roles||[]).join(', '))}${u.bio?' · '+esc(u.bio):''}<br>${esc(r.hello||'아직 인사말이 없어요.')}</div>`;
     h+=mine?`<div class="bar"><button class="main" data-act="edit">내 방 꾸미기</button></div>`:(!S.me?`<div class="bar"><button class="main" data-act="join">가입하고 내 방 받기</button></div>`:`<div class="bar"><button class="main" data-act="chat" data-nick="${esc(roomOf)}">채팅하기</button><button data-act="fav" data-nick="${esc(roomOf)}" aria-pressed="${favs().includes(roomOf)}">${favs().includes(roomOf)?'★ 즐겨찾기 됨':'☆ 즐겨찾기'}</button><button data-act="visit" data-nick="${esc(S.me)}">내 방으로</button></div>`);
     const G=r.guest.map((g,i)=>[g,i]).reverse(),pages=Math.max(1,Math.ceil(G.length/5));gbPage=Math.min(gbPage,pages-1);
     h+=`<div class="gb"><b class="px">방명록 ${r.guest.length}</b>${G.slice(gbPage*5,gbPage*5+5).map(([g,i])=>`<p><b>${esc(g.from)}</b>${esc(g.text)}${S.me&&(mine||g.from==S.me)?`<button class="del" data-act="rmGuest" data-i="${i}" aria-label="이 방명록 지우기">지우기</button>`:''}</p>`).join('')||'<p class="note">첫 방명록을 남겨보세요.</p>'}
@@ -898,6 +913,7 @@ document.addEventListener('click',e=>{
   if(d.tab||d.go){e.preventDefault();const p=d.tab||d.go;if(p=='room')goMine();showTab(p);return}
   if(d.gate)return openGate(d.gate);
   if(d.jrole){const i=jr.indexOf(d.jrole);i<0?jr.push(d.jrole):jr.splice(i,1);$('#jErr').textContent='';return drawJRoles()}
+  if(d.mpart){memPart=d.mpart;return renderMembers()}
   if(d.part){filt.part=d.part;return renderBoard()}
   if(d.mine){filt.mine=!filt.mine;return renderBoard()}
   if(d.gbp!=null){gbPage=+d.gbp;return renderRoom()}
@@ -1000,8 +1016,17 @@ addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if(e.source!==f
   set(document.documentElement.dataset.theme||'night',true)})();
 function renderAll(){renderWho();renderInfo();renderBoard();renderRoom()}
 document.body.classList.add('boot');
-Promise.race([rpc('aoj_snapshot',{p_token:TOKEN}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('늦음')),8000))]).then(sn=>{ONLINE=true;drive({action:'ping'}).then(x=>{DRIVE=!!x.connected;if(view.name!='write')renderBoard()}).catch(()=>{});lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);$('#trialNote').parentNode.hidden=true;renderAll();if(S.me){if($('#gate').open)$('#gate').close()}else openGate(gateMode=='join'?'join':'login');
+Promise.race([rpc('aoj_snapshot',{p_token:TOKEN}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('늦음')),8000))]).then(sn=>{ONLINE=true;setTimeout(()=>window.aojHello&&aojHello(),0);drive({action:'ping'}).then(x=>{DRIVE=!!x.connected;if(view.name!='write')renderBoard()}).catch(()=>{});lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);$('#trialNote').parentNode.hidden=true;renderAll();if(S.me){if($('#gate').open)$('#gate').close()}else openGate(gateMode=='join'?'join':'login');
   setInterval(()=>{if(!document.hidden)refresh(true).catch(()=>{})},6000);addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true).catch(()=>{})})}).catch(()=>{renderAll();if(!S.me)openGate('login')}).finally(()=>document.body.classList.remove('boot'));
+(()=>{let lastAct=Date.now(),hb=null;const IDLE=180000;
+  const send=(st,keep)=>{if(!ONLINE||!TOKEN)return;if(keep){try{fetch(SB.url+'/rest/v1/rpc/aoj_ping',{method:'POST',keepalive:true,headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({p_token:TOKEN,p_state:st})})}catch(e){}}else rpc('aoj_ping',{p_token:TOKEN,p_state:st}).catch(()=>{})};
+  const set=st=>{if(st==myState)return;myState=st;send(st);if(S.me){renderMembers();renderChats();if(roomOf==S.me)renderRoom()}};
+  const act=()=>{lastAct=Date.now();if(!document.hidden&&myState!='on')set('on')};
+  ['pointerdown','pointermove','keydown','scroll','touchstart','wheel'].forEach(e=>addEventListener(e,act,{passive:true}));
+  setInterval(()=>{if(!document.hidden&&myState=='on'&&Date.now()-lastAct>IDLE)set('away')},15000);
+  document.addEventListener('visibilitychange',()=>{clearInterval(hb);if(document.hidden){set('away');hb=setInterval(()=>send('away'),60000)}else{lastAct=Date.now();set('on')}});
+  addEventListener('pagehide',()=>send('off',true));addEventListener('pageshow',e=>{if(e.persisted){lastAct=Date.now();myState='on';send('on')}});
+  window.aojHello=()=>send(myState)})();
 showTab(location.hash.slice(1)||'board',true);
 </script>
 </body>
