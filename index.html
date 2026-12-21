@@ -73,7 +73,7 @@ a{color:var(--mint)}
 @keyframes riseIn{to{opacity:1;transform:translateY(0)}}
 .d1{animation-delay:.18s}.d2{animation-delay:.26s}.d3{animation-delay:.32s}.d4{animation-delay:.38s}.d5{animation-delay:.44s}.d6{animation-delay:.72s}
 @media (max-width:900px){.nav__links{display:none}.hero{min-height:clamp(440px,74vh,640px)}.headline{font-size:clamp(1.5rem,7.4vw,3rem)}}
-@media (prefers-reduced-motion:reduce){.line>span,.rise{transform:none;opacity:1}.hero__media video,.bloom,.sweep{display:none}.wave i{animation:none}}
+@media (prefers-reduced-motion:reduce){.line>span,.rise{transform:none;opacity:1}.bloom,.sweep{display:none}.wave i{animation:none}}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}}
 @keyframes fade{from{opacity:0}}
@@ -95,7 +95,7 @@ dialog::backdrop{animation:fade .2s}
 .trial span{background:var(--soft);border-radius:8px;padding:6px 10px;display:inline-block}
 </style>
 <header class="hero">
-  <div class="hero__media" aria-hidden="true"><img src="assets/murmur-poster.webp" alt=""><video id="heroVideo" muted loop playsinline preload="metadata" poster="assets/murmur-poster.webp"><source src="assets/murmur.mp4" type="video/mp4"></video><i class="bloom"></i><i class="sweep"></i></div>
+  <div class="hero__media" aria-hidden="true"><img src="assets/murmur-poster.webp" alt=""><video id="heroVideo" autoplay muted loop playsinline webkit-playsinline preload="auto" poster="assets/murmur-poster.webp"><source src="assets/murmur.mp4" type="video/mp4"></video><i class="bloom"></i><i class="sweep"></i></div>
   <div class="nav">
     <a class="logo rise d1" href="#" aria-label="AOJ Session 처음으로"><i class="tile"><b></b><b></b><b></b></i>AOJ Session</a>
     <ul class="nav__links"><li class="rise d2"><a href="#boardBox" data-go="board">의뢰 게시판</a></li><li class="rise d3"><a href="#members" data-go="members">회원</a></li><li class="rise d4"><a href="#roomBox" data-go="room">마이룸</a></li><li class="rise d5"><a href="#info" data-go="room">내 정보</a></li></ul>
@@ -923,7 +923,7 @@ addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if(e.source!==f
   for(let i=0;i<N;i++){const u=i/(N-1),g=(c,wd,a)=>a*Math.exp(-(((u-c)/wd)**2)),v=.14+.1*(hash(i,7)%100/100)+g(.25,.05,.8)+g(.33,.04,.35)+g(.68,.06,.4);
     const c=u<.5?[85+49*u*2,96+66*u*2,255]:[134+26*(u-.5)*2,162-31*(u-.5)*2,255];
     h+=`<i style="height:${Math.round(Math.min(1,v)*38)}px;background:rgb(${c.map(Math.round)});animation-delay:${-(hash(i,3)%1600)}ms"></i>`}
-  w.innerHTML=h;const v=$('#heroVideo');if(!still){const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.removeAttribute('src')})();
+  w.innerHTML=h;const v=$('#heroVideo');v.muted=true;const go=()=>{if(v.paused){const p=v.play();if(p&&p.catch)p.catch(()=>{})}};go();v.addEventListener('canplay',go);['pointerdown','touchstart','scroll','keydown'].forEach(e=>addEventListener(e,go,{passive:true}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)go()})})();
 function renderAll(){renderWho();renderInfo();renderBoard();renderRoom()}
 document.body.classList.add('boot');
 Promise.race([rpc('aoj_snapshot',{p_token:TOKEN}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('늦음')),8000))]).then(sn=>{ONLINE=true;drive({action:'ping'}).then(x=>{DRIVE=!!x.connected;if(view.name!='write')renderBoard()}).catch(()=>{});lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);$('#trialNote').parentNode.hidden=true;renderAll();if(S.me){if($('#gate').open)$('#gate').close()}else openGate(gateMode=='join'?'join':'login');
