@@ -1052,7 +1052,7 @@ document.addEventListener('click',e=>{
     case'pfEditNo':pfEdit=-1;renderFolio();break;
     case'rmLink':if(roomOf==S.me){S.users[S.me].links.splice(+d.i,1);pushMe(['links']);renderFolio()}break;
     case'rmFolio':if(roomOf==S.me){pfEdit=-1;S.users[S.me].folio.splice(+d.i,1);playing=null;pushMe(['folio']);renderFolio()}break;
-    case'guideOpen':{const f=$('#guideFrame');if(!f.getAttribute('src'))f.src='guide.html';$('#guideWin').showModal();break}
+    case'guideOpen':{let w=null;try{w=window.open('guide.html','aoj-guide')}catch(er){}if(w){guideRef=w;try{w.focus()}catch(er){}tell('가이드 만들기를 새 창에 열었어요. 다 만들면 그 창에서 "AOJ 첨부하기"를 누르세요.');break}const f=$('#guideFrame');if(!f.getAttribute('src'))f.src='guide.html';$('#guideWin').showModal();break}
     case'guideClose':$('#guideWin').close();break;
     case'rmFile':draftFiles.splice(+d.i,1);drawDraft();break;
     case'visit':e.preventDefault();roomOf=d.nick;gbPage=0;playing=null;editing=false;sel=-1;if(!(document.body.dataset.tab=='board'&&innerWidth>=1100))showTab('room');renderRoom();break;
@@ -1107,7 +1107,8 @@ document.addEventListener('submit',e=>{
       S.me=n;if(!ed)roomOf=n;save();$('#jPw').value='';$('#gate').close();renderAll()};
     ed?done():pwHash(jid,pw).then(done)}
 });
-addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if(e.source!==f.contentWindow||!d||d.type!='aoj-guide-files'||!Array.isArray(d.files))return;
+let guideRef=null;
+addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if((e.source!==f.contentWindow&&!(guideRef&&e.source===guideRef))||(location.origin!='null'&&e.origin!==location.origin)||!d||d.type!='aoj-guide-files'||!Array.isArray(d.files))return;
   const got=d.files.filter(x=>x&&x.blob instanceof Blob&&typeof x.name=='string').map(x=>new File([x.blob],x.name.slice(0,120),{type:x.blob.type}));if(!got.length)return;
   if(view.name!='write'){if(!S.me)return;draftFiles=[];draftParts=[{role:myRoles()[0]||'드럼',pay:'크래딧'}];view={name:'write'};renderBoard()}
   draftFiles.push(...got);drawDraft();$('#guideWin').close();const n=$('#wGuideNote');if(n)n.textContent='가이드 파일 '+got.length+'개를 첨부했어요: '+got.map(x=>x.name).join(', ')});
