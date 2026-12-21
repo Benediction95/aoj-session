@@ -128,7 +128,7 @@ dialog::backdrop{animation:fade .2s}
 </style>
 <header class="hero">
   <div class="nav">
-    <a class="logo rise d1" href="#board" data-go="board" aria-label="AOJ Session 처음으로"><img class="tile" src="assets/logo-mark.png" alt="" width="34" height="34">AOJ Session</a>
+    <a class="logo rise d1" href="#board" data-home="1" aria-label="AOJ Session 처음으로"><img class="tile" src="assets/logo-mark.png" alt="" width="34" height="34">AOJ Session</a>
     <ul class="nav__links"><li class="rise d2"><a href="#board" data-go="board">의뢰 게시판</a></li><li class="rise d2"><a href="#done" data-go="done">완료 게시판</a></li><li class="rise d3"><a href="#members" data-go="members">회원</a></li><li class="rise d4"><a href="#room" data-go="room">마이룸</a></li><li class="rise d5"><a href="#info" data-go="info">내 정보</a></li></ul>
     <div class="nav__right rise d6"><div class="theme" id="theme"><button type="button" id="themeBtn" aria-haspopup="true" aria-expanded="false"><i id="themeDot"></i>테마</button><ul id="themeList" hidden></ul></div><span class="who" id="who"></span></div>
   </div>
@@ -225,7 +225,8 @@ body[data-tab=room] .wrap{max-width:1180px}
 .upbtn{display:inline-block;background:var(--pt);color:#fff;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:600;position:relative}
 .upbtn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
 .upbtn:focus-within{outline:2px solid var(--ink);outline-offset:2px}
-.prow{display:flex;gap:6px;margin-bottom:6px}.prow select{flex:1;min-width:0}
+.prow{display:flex;gap:6px;margin-bottom:6px}
+.prow.locked{align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 12px;border:1px dashed var(--line);border-radius:8px;background:var(--soft)}.prow select{flex:1;min-width:0}
 #side{min-width:0}
 .lk{list-style:none;margin:0 0 8px;padding:0}
 .lk li{display:flex;gap:6px;align-items:center;margin-bottom:6px}
@@ -867,22 +868,23 @@ function renderFolio(){const el=$('#folio'),n=roomOf,u=S.users[n];if(!u){el.hidd
 let ANIM=true;
 function renderBoard(){
   const el=$('#board');el.classList.remove('anim');if(ANIM){void el.offsetWidth;el.classList.add('anim')}ANIM=false;
-  if(view.name=='write'){
-    el.innerHTML=`<h2>의뢰하기</h2><form class="form" id="wForm">
-    <label>종류</label><div class="seg">${TYPES.map((k,i)=>`<label><input type="radio" name="type" value="${k}" ${i?'':'checked'}>${k}</label>`).join('')}</div>
-    <label for="wTitle">제목</label><input id="wTitle" maxlength="60" required>
-    <label for="wBody">내용</label><textarea id="wBody" rows="6" maxlength="2000" required placeholder="곡 분위기, 템포, 원하는 연주를 적어주세요"></textarea>
+  if(view.name=='write'){const E=view.edit?S.posts.find(x=>x.id==view.edit):null;if(view.edit&&(!E||E.author!=S.me||E.done)){view=E?{name:'post',id:E.id}:{name:'list'};return renderBoard()}
+    el.innerHTML=`<h2>${E?'의뢰 글 고치기':'의뢰하기'}</h2><form class="form" id="wForm">
+    <label>종류</label><div class="seg">${TYPES.map((k,i)=>`<label><input type="radio" name="type" value="${k}" ${(E?E.type==k:!i)?'checked':''}>${k}</label>`).join('')}</div>
+    <label for="wTitle">제목</label><input id="wTitle" maxlength="60" required value="${E?esc(E.title):''}">
+    <label for="wBody">내용</label><textarea id="wBody" rows="6" maxlength="2000" required placeholder="곡 분위기, 템포, 원하는 연주를 적어주세요">${E?esc(E.body):''}</textarea>
     <label>구하는 파트와 페이</label><div id="wParts"></div>
     <p class="note">악기 연주(기타·드럼·베이스·건반) 페이는 "크래딧"부터 45만원까지 고를 수 있어요. 크래딧은 돈 대신 곡 정보에 연주자 이름을 올려주는 것이에요.</p>
-    <label for="wDue">마감기한</label><input id="wDue" type="date" min="${today()}">
-    <label for="wYt">원곡 확인용 유튜브 주소</label><input id="wYt" inputmode="url" placeholder="https://youtu.be/...">
-    <label for="wFiles">멀티·음원·영상 파일 첨부 (여러 개 고를 수 있어요)</label><input id="wFiles" type="file" multiple accept="audio/*,video/*,.zip,.pdf">
+    <label for="wDue">마감기한</label><input id="wDue" type="date" ${E&&E.due&&E.due<today()?'':`min="${today()}"`} value="${E?esc(E.due||''):''}">
+    <label for="wYt">원곡 확인용 유튜브 주소</label><input id="wYt" inputmode="url" placeholder="https://youtu.be/..." value="${E?esc(E.yt||''):''}">
+    ${E?`<label>지금 붙어 있는 파일 <small class="note">빼도 구글드라이브의 파일은 지워지지 않아요</small></label><ul class="files" id="wOld"></ul>`:''}
+    <label for="wFiles">${E?'멀티·음원·영상 파일 더 첨부하기':'멀티·음원·영상 파일 첨부'} (여러 개 고를 수 있어요)</label><input id="wFiles" type="file" multiple accept="audio/*,video/*,.zip,.pdf">
     <div class="bar" style="margin-top:8px"><button type="button" data-act="guideOpen">가이드 만들기</button><span class="note" id="wGuideNote">원곡 음원으로 클릭·가이드 파일을 만들어 바로 첨부할 수 있어요.</span></div>
     <ul class="files" id="wList"></ul>
-    <p class="note">${DRIVE?'의뢰를 올리면 구글드라이브에 이 의뢰의 폴더가 생기고, 첨부 파일이 그 안에 저장돼요.':'지금은 파일 이름과 크기만 글에 남아요. 구글드라이브를 연결하면 AOJ Session 폴더에 저장됩니다.'}</p>
+    <p class="note">${DRIVE?(E?'저장하면 새로 고른 파일이 구글드라이브의 이 의뢰 폴더에 올라가요.':'의뢰를 올리면 구글드라이브에 이 의뢰의 폴더가 생기고, 첨부 파일이 그 안에 저장돼요.'):'지금은 파일 이름과 크기만 글에 남아요. 구글드라이브를 연결하면 AOJ Session 폴더에 저장됩니다.'}</p>
     <p class="err" id="wErr" role="alert"></p>
-    <div class="bar"><span class="sp"></span><button type="button" data-act="list">취소</button><button class="main">의뢰 올리기</button></div></form>`;
-    drawParts();drawDraft();return;
+    <div class="bar"><span class="sp"></span>${E?`<button type="button" data-act="open" data-id="${E.id}">취소</button><button class="main">고친 내용 저장</button>`:`<button type="button" data-act="list">취소</button><button class="main">의뢰 올리기</button>`}</div></form>`;
+    drawParts();drawDraft();drawOld();return;
   }
   if(view.name=='post'){
     const p=S.posts.find(x=>x.id==view.id);if(!p){view={name:'list'};return renderBoard()}
@@ -898,7 +900,7 @@ function renderBoard(){
       if(s.taker&&(me||own))up=`<div class="up"><b>${esc(s.taker)}님이 올린 작업 파일 ${F.length}</b>${F.length?`<ul class="files">${F.map((f,j)=>`<li>${ftag(f.name)}<span>${flink(f)}</span><small class="note">${size(f.size)} · ${day(f.t)}</small>${me&&!lock?`<button data-act="rmUp" data-i="${i}" data-j="${j}">빼기</button>`:''}</li>`).join('')}</ul>`:`<p class="note">${me&&!lock?'녹음한 파일을 여기에 올려주세요.':'올라온 파일이 없어요.'}</p>`}
         ${me&&!lock?`<label class="upbtn">음원·영상 파일 올리기<input type="file" multiple accept="audio/*,video/*,.zip" data-up="${i}"></label><p class="note">음원 파일과 영상 파일을 함께, 여러 개 한 번에 고를 수 있어요. ${DRIVE?'올린 파일은 구글드라이브의 이 의뢰 폴더에 저장돼요.':'지금은 파일 이름과 크기만 남고, 구글드라이브를 연결하면 AOJ Session 폴더에 저장됩니다.'}</p>`:''}</div>`;
       return`<li class="slot"><b>${esc(s.role)}</b><span class="pay">${esc(s.pay)}</span>${st}${up}</li>`};
-    el.innerHTML=`<div class="post"><div class="bar"><button data-act="list">목록으로</button><span class="sp"></span>${teamOf(p)?teamBtn(p,'main'):''}${own&&!lock?`<button data-act="donePost">완료</button><button data-act="delPost">글 지우기</button>`:''}</div>
+    el.innerHTML=`<div class="post"><div class="bar"><button data-act="list">목록으로</button><span class="sp"></span>${teamOf(p)?teamBtn(p,'main'):''}${own&&!lock?`<button data-act="editPost">글 고치기</button><button data-act="donePost">완료</button><button data-act="delPost">글 지우기</button>`:''}</div>
     ${lock?`<p class="donebar"><b>완료된 의뢰예요.</b> ${day(p.done)}에 작성자가 완료해서 참여자와 파일이 그대로 고정됐어요. 더는 바꿀 수 없습니다.</p>`:''}
     ${p.type?`<span class="ty">${esc(p.type)}</span>`:''}${lock?DONE:closed(p)?END:'<span class="ex open">모집 중</span>'}${p.sample?'<span class="ex">보기용 예시</span>':''}
     <h3>${esc(p.title)}</h3>
@@ -919,8 +921,10 @@ function renderBoard(){
   <div class="bar">${['전체',...PARTS].map(k=>`<button class="chip" data-part="${k}" aria-pressed="${filt.part==k}">${k}</button>`).join('')}<button class="chip" data-mine="1" aria-pressed="${filt.mine}">내 파트 모집 중만</button></div>
   ${listHtml(rows,'이 조건에 맞는 의뢰가 아직 없어요. 첫 의뢰를 올려보세요.')}`;
 }
-function drawParts(){const el=$('#wParts');if(!el)return;el.innerHTML=draftParts.map((s,i)=>`<div class="prow"><select data-pr="${i}" aria-label="파트">${PARTS.map(k=>`<option ${k==s.role?'selected':''}>${k}</option>`).join('')}</select>
+function drawParts(){const el=$('#wParts');if(!el)return;el.innerHTML=draftParts.map((s,i)=>s.taker?`<div class="prow locked"><span><b>${esc(s.role)}</b> · ${esc(s.pay)}</span><span class="note">${esc(s.taker)}님 참여 중이라 그대로 둬요</span></div>`:`<div class="prow"><select data-pr="${i}" aria-label="파트">${PARTS.map(k=>`<option ${k==s.role?'selected':''}>${k}</option>`).join('')}</select>
   <select data-pp="${i}" aria-label="페이">${paysFor(s.role).map(k=>`<option ${k==s.pay?'selected':''}>${k}</option>`).join('')}</select>${draftParts.length>1?`<button type="button" data-act="rmPart" data-i="${i}">빼기</button>`:''}</div>`).join('')+`<button type="button" data-act="addPart">파트 더 추가</button>`}
+let keepOld=[];
+function drawOld(){const l=$('#wOld'),E=view.edit&&S.posts.find(x=>x.id==view.edit);if(!l||!E)return;const F=keepOld.map(i=>[E.files[i],i]).filter(x=>x[0]);l.innerHTML=F.length?F.map(([f,i])=>`<li>${ftag(f.name)}<span>${esc(f.name)}</span><small class="note">${size(f.size)}</small><button type="button" data-act="rmOld" data-i="${i}">빼기</button></li>`).join(''):'<li class="note">붙어 있는 파일이 없어요.</li>'}
 function drawDraft(){const l=$('#wList');if(l)l.innerHTML=draftFiles.map((f,i)=>`<li>${ftag(f.name)}<span>${esc(f.name)}</span><small class="note">${size(f.size)}</small><button type="button" data-act="rmFile" data-i="${i}">빼기</button></li>`).join('')}
 
 /* ---------- 미니룸 ---------- */
@@ -1004,6 +1008,7 @@ addEventListener('popstate',()=>showTab(location.hash.slice(1),true));
 /* ---------- 누르기 ---------- */
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;ANIM=!!(d.part||d.mine||/^(list|open|write)$/.test(d.act||''));
+  if(d.home){e.preventDefault();view={name:'list'};filt={part:'전체',mine:false};draftFiles=[];donePlay=null;ANIM=true;showTab('board');renderBoard();window.scrollTo(0,0);return}
   if(d.tab||d.go){e.preventDefault();const p=d.tab||d.go;if(p=='room')goMine();showTab(p);return}
   if(d.gate)return openGate(d.gate);
   if(d.jrole){const i=jr.indexOf(d.jrole);i<0?jr.push(d.jrole):jr.splice(i,1);$('#jErr').textContent='';return drawJRoles()}
@@ -1026,9 +1031,9 @@ document.addEventListener('click',e=>{
     case'editMe':openGate('edit');break;
     case'gClose':$('#gate').close();break;
     case'logout':openChats=[];renderChats();if(ONLINE){const t=TOKEN;setToken(null);lastSnap='';S.chats={};clearTimeout(roomTimer);roomTimer=null;rpc('aoj_logout',{p_token:t}).catch(()=>{})}S.me=null;editing=false;roomOf=null;view={name:'list'};save();renderAll();openGate('login');break;
-    case'write':if(needJoin())break;draftFiles=[];draftParts=[{role:myRoles()[0]||'드럼',pay:'크래딧'}];view={name:'write'};renderBoard();break;
+    case'write':if(needJoin())break;draftFiles=[];keepOld=[];draftParts=[{role:myRoles()[0]||'드럼',pay:'크래딧'}];view={name:'write'};renderBoard();break;
     case'addPart':if(draftParts.length<8){draftParts.push({role:'드럼',pay:'크래딧'});drawParts()}break;
-    case'rmPart':draftParts.splice(+d.i,1);drawParts();break;
+    case'rmPart':if(!draftParts[+d.i]?.taker){draftParts.splice(+d.i,1);drawParts()}break;
     case'list':view={name:'list'};renderBoard();break;
     case'open':donePlay=null;view={name:'post',id:d.id};showTab('board');renderBoard();window.scrollTo(0,0);break;
     case'take':if(ONLINE){act('aoj_part_take',{p_id:view.id,p_idx:+d.i});break}{const p=post(),s=p?.parts[+d.i];if(s&&!s.taker&&!past(p)&&p.author!=S.me&&myRoles().includes(s.role)){s.taker=S.me;const L=(S.teams=S.teams||{})[p.id]=teamMsgs(p.id);L.push({id:L.length+1,from:null,text:S.me+'님이 '+s.role+' 파트에 참여했어요.',t:Date.now()});save()}renderBoard();renderInfo();break}
@@ -1054,6 +1059,8 @@ document.addEventListener('click',e=>{
     case'rmFolio':if(roomOf==S.me){pfEdit=-1;S.users[S.me].folio.splice(+d.i,1);playing=null;pushMe(['folio']);renderFolio()}break;
     case'guideOpen':{let w=null;try{w=window.open('guide.html','aoj-guide')}catch(er){}if(w){guideRef=w;try{w.focus()}catch(er){}tell('가이드 만들기를 새 창에 열었어요. 다 만들면 그 창에서 "AOJ 첨부하기"를 누르세요.');break}const f=$('#guideFrame');if(!f.getAttribute('src'))f.src='guide.html';$('#guideWin').showModal();break}
     case'guideClose':$('#guideWin').close();break;
+    case'rmOld':keepOld=keepOld.filter(i=>i!=+d.i);drawOld();break;
+    case'editPost':{const p=post();if(!p||p.author!=S.me||p.done)break;draftFiles=[];keepOld=p.files.map((f,i)=>i);draftParts=p.parts.map((x,i)=>({role:x.role,pay:x.pay,keep:i,taker:x.taker||null}));view={name:'write',edit:p.id};renderBoard();window.scrollTo(0,0);break}
     case'rmFile':draftFiles.splice(+d.i,1);drawDraft();break;
     case'visit':e.preventDefault();roomOf=d.nick;gbPage=0;playing=null;editing=false;sel=-1;if(!(document.body.dataset.tab=='board'&&innerWidth>=1100))showTab('room');renderRoom();break;
     case'edit':editing=true;sel=-1;renderRoom();break;
@@ -1070,7 +1077,13 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
 document.addEventListener('submit',e=>{
   e.preventDefault();const id=e.target.id;
   if(id=='wForm'){const yt=$('#wYt').value.trim(),due=$('#wDue').value;if(yt&&!ytId(yt)){$('#wErr').textContent='유튜브 주소가 맞는지 확인해 주세요. 주소창의 주소를 그대로 붙여넣으면 됩니다.';return}
-    if(due&&due<today()){$('#wErr').textContent='마감기한은 오늘이나 그 뒤 날짜로 정해주세요.';return}
+    const E=view.edit?S.posts.find(x=>x.id==view.edit):null;
+    if(due&&due<today()&&!(E&&E.due==due)){$('#wErr').textContent='마감기한은 오늘이나 그 뒤 날짜로 정해주세요.';return}
+    if(E){const t=$('#wTitle').value.trim(),b=$('#wBody').value.trim();if(!t||!b){$('#wErr').textContent='제목과 내용을 적어주세요.';return}
+      const fs=draftFiles.slice(),pl={type:e.target.type.value,title:t,body:b,yt,due,parts:draftParts.map(x=>({role:x.role,pay:x.pay,keep:x.keep??null})),keep_files:keepOld};
+      const back=()=>{draftFiles=[];view={name:'post',id:E.id};renderBoard();renderInfo();window.scrollTo(0,0)};
+      if(ONLINE){act('aoj_post_update',{p_id:E.id,p:pl},()=>{back();tell('고친 내용을 저장했어요.');if(DRIVE&&fs.length)sendFiles(E.id,null,fs,false)});return}
+      const old=E.parts;Object.assign(E,{type:pl.type,title:t,body:b,yt,due,parts:draftParts.map(x=>x.taker&&old[x.keep]?old[x.keep]:{role:x.role,pay:x.pay,taker:null,files:[]}),files:[...keepOld.map(i=>E.files[i]).filter(Boolean),...fs.map(f=>({name:f.name,size:f.size,t:Date.now()}))]});save();back();tell('고친 내용을 저장했어요.');return}
     const p={id:uid(),type:e.target.type.value,title:$('#wTitle').value.trim(),body:$('#wBody').value.trim(),yt,due,author:S.me,t:Date.now(),parts:draftParts.map(s=>({role:s.role,pay:s.pay,taker:null})),files:draftFiles.map(f=>({name:f.name,size:f.size})),comments:[]};
     if(!p.title||!p.body){$('#wErr').textContent='제목과 내용을 적어주세요.';return}
     if(ONLINE){const fs=draftFiles.slice();act('aoj_post_create',{p:{type:p.type,title:p.title,body:p.body,yt:p.yt,due:p.due,parts:p.parts,files:DRIVE?[]:p.files}},nid=>{draftFiles=[];view={name:'post',id:nid};renderBoard();renderInfo();window.scrollTo(0,0);if(DRIVE)sendFiles(nid,null,fs,true)});return}
