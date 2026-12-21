@@ -232,6 +232,17 @@ body[data-tab=room] .wrap{max-width:1180px}
 .add{display:flex;gap:6px}.add select{flex:0 0 38%;min-width:0}.add input{flex:1;min-width:0}
 .pf{margin-bottom:12px}.pf .bar{margin-bottom:2px}.pf b{overflow-wrap:anywhere}
 .playbtn{width:100%;text-align:left;font-family:inherit;margin:4px 0}
+.pledge{border:1px solid var(--line);border-radius:12px;padding:10px 12px 6px;margin:14px 0 4px;background:var(--soft)}
+.pledge legend{font-weight:700;padding:0 6px}.pledge legend small{font-weight:400;color:var(--sub);font-size:12px;margin-left:4px}
+#jPledge label span{flex:1;min-width:0}
+#jPledge label{display:flex;gap:10px;align-items:flex-start;padding:8px 2px;margin:0;font-weight:400;cursor:pointer;line-height:1.45}
+#jPledge label[hidden]{display:none}
+#jPledge label+label{border-top:1px dashed var(--line)}
+#jPledge input{width:20px;height:20px;min-height:0;flex:none;margin:2px 0 0;padding:0;accent-color:var(--pt)}
+#jPledge .opt{padding-left:22px;color:var(--sub);font-size:14px}
+button.main:disabled,button.main[aria-disabled=true]{background:#9aa0ad!important;border-color:#9aa0ad!important;color:#fff!important;cursor:not-allowed;transform:none!important;box-shadow:none!important;opacity:.75}
+button.main:disabled::after{display:none}
+.vid{font-style:normal;color:var(--mint);font-weight:600}
 .pfe input{margin-bottom:6px}.pfe .bar{margin:0}.pf .bar button{min-height:32px;padding:4px 10px;font-size:13px}
 .pfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
 .pf{display:flex;flex-direction:column}.pf>.thumb,.pf>.ytbox{order:-1;margin:0 0 8px}
@@ -391,6 +402,13 @@ dialog h2{margin:0 0 6px;font-size:17px}
     <label>성별</label><div class="seg"><label><input type="radio" name="sex" value="남">남</label><label><input type="radio" name="sex" value="여">여</label></div>
     <label for="jPay">희망 페이</label><select id="jPay"></select>
     <label for="jBio">한 줄 소개</label><input id="jBio" maxlength="40" placeholder="예) 가스펠 드럼 10년차">
+    <fieldset class="pledge" id="jPledge"><legend>서약 <small>세 가지 모두 체크해야 가입할 수 있어요</small></legend>
+      <label><input type="checkbox" class="pl" id="pl1"><span><b>1.</b> 홈 레코딩 장비를 갖추고 있습니다.</span></label>
+      <label class="opt"><input type="checkbox" id="plVideo"><span><b>추가사항 (선택)</b> 영상 촬영 장비도 가지고 있습니다.</span></label>
+      <label><input type="checkbox" class="pl" id="pl2"><span><b>2.</b> 마감날은 꼭 지킬 것을 약속합니다.</span></label>
+      <label><input type="checkbox" class="pl" id="pl3"><span><b>3.</b> 약속을 지키지 않으면 블랙리스트에 오르거나 퇴출될 수 있음에 동의하고 서명합니다.</span></label>
+    </fieldset>
+    <p class="note" id="jPledged" hidden></p>
     <p class="err" id="jErr" role="alert"></p>
     <div class="bar"><button type="button" id="jClose" data-act="gClose" hidden>닫기</button><button class="main wide" id="jGo">가입하기</button></div>
   </form>
@@ -762,14 +780,14 @@ function renderInfo(){const el=$('#info');if(!S.me){el.innerHTML='<p class="note
   const u=S.users[S.me],got=[],mine=S.posts.filter(p=>p.author==S.me).sort((a,b)=>b.t-a.t);
   S.posts.forEach(p=>p.parts.forEach(s=>{if(s.taker==S.me)got.push([p,s])}));
   el.innerHTML=`<h2>내 정보</h2>
-  <dl class="me"><dt>닉네임</dt><dd>${esc(S.me)}</dd>${u.id?`<dt>아이디</dt><dd>${esc(u.id)}</dd>`:''}<dt>파트</dt><dd>${esc(u.roles.join(', ')||'아직 없음')}</dd><dt>성별</dt><dd>${esc(u.sex||'-')}</dd><dt>희망 페이</dt><dd>${esc(u.pay||'협의')}</dd>${u.bio?`<dt>소개</dt><dd>${esc(u.bio)}</dd>`:''}</dl>
+  <dl class="me"><dt>닉네임</dt><dd>${esc(S.me)}</dd>${u.id?`<dt>아이디</dt><dd>${esc(u.id)}</dd>`:''}<dt>파트</dt><dd>${esc(u.roles.join(', ')||'아직 없음')}</dd><dt>성별</dt><dd>${esc(u.sex||'-')}</dd><dt>희망 페이</dt><dd>${esc(u.pay||'협의')}</dd><dt>영상 촬영</dt><dd>${u.video?'장비 있음':'장비 없음'}</dd><dt>서약</dt><dd>${u.pledged?day(u.pledged)+' 동의':'아직 안 함 (정보 수정에서 체크해 주세요)'}</dd>${u.bio?`<dt>소개</dt><dd>${esc(u.bio)}</dd>`:''}</dl>
   <div class="bar"><button data-act="editMe">정보 수정</button><button data-act="logout">로그아웃</button></div>
   <h3 class="sec">내가 받은 의뢰 ${got.length}</h3>${got.length?`<ul class="mini">${got.map(([p,s])=>`<li><button data-act="open" data-id="${p.id}"><b>${esc(s.role)} · ${esc(s.pay)}</b><span>${(s.files||[]).length?'올린 파일 '+s.files.length+'개 · ':''}${esc(p.title)}${p.due?' (기한 '+esc(p.due.slice(5).replace('-','/'))+')':''}</span></button>${teamBtn(p)}</li>`).join('')}</ul>`:'<p class="note">게시판에서 내 파트에 참여하면 여기에 표시돼요.</p>'}
   <h3 class="sec">내가 올린 의뢰 ${mine.length}</h3>${mine.length?`<ul class="mini">${mine.map(p=>`<li><button data-act="open" data-id="${p.id}"><b>${esc(p.title)}</b><span>${p.parts.map(s=>esc(s.role)+' '+(s.taker?esc(s.taker):'모집 중')).join(', ')}</span></button>${teamBtn(p)}</li>`).join('')}</ul>`:'<p class="note">아직 올린 의뢰가 없어요.</p>'}`}
 
 const favs=()=>S.me?(S.users[S.me].favs=S.users[S.me].favs||[]):[];
 function renderMembers(){const F=favs(),rank=n=>n==S.me?-1:F.includes(n)?F.indexOf(n):1e6,all=Object.keys(S.users).sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b,'ko')),cnt=k=>k=='전체'?all.length:all.filter(n=>(S.users[n].roles||[]).includes(k)).length,names=memPart=='전체'?all:all.filter(n=>(S.users[n].roles||[]).includes(memPart));
-  $('#members').innerHTML=`<h2>회원 ${all.length}</h2><div class="bar mbar">${['전체',...PARTS].map(k=>`<button class="chip" data-mpart="${k}" aria-pressed="${memPart==k}">${k} <small>${cnt(k)}</small></button>`).join('')}</div>${names.length?'':`<p class="note">${esc(memPart)} 파트 회원이 아직 없어요.</p>`}<ul class="mem">${names.map(n=>{const u=S.users[n],me=n==S.me,f=F.includes(n);return`<li aria-current="${n==roomOf}"><button class="mwho" data-act="visit" data-nick="${esc(n)}"><b>${dot(n)}${f?'<i class="star">★</i>':''}${esc(n)}${me?' (나)':''}</b><span>${esc((u.roles||[]).join(', ')||'파트 없음')} · ${esc(u.sex||'-')} · ${STN[stOf(n)]}</span></button>
+  $('#members').innerHTML=`<h2>회원 ${all.length}</h2><div class="bar mbar">${['전체',...PARTS].map(k=>`<button class="chip" data-mpart="${k}" aria-pressed="${memPart==k}">${k} <small>${cnt(k)}</small></button>`).join('')}</div>${names.length?'':`<p class="note">${esc(memPart)} 파트 회원이 아직 없어요.</p>`}<ul class="mem">${names.map(n=>{const u=S.users[n],me=n==S.me,f=F.includes(n);return`<li aria-current="${n==roomOf}"><button class="mwho" data-act="visit" data-nick="${esc(n)}"><b>${dot(n)}${f?'<i class="star">★</i>':''}${esc(n)}${me?' (나)':''}</b><span>${esc((u.roles||[]).join(', ')||'파트 없음')} · ${esc(u.sex||'-')} · ${STN[stOf(n)]}${u.video?' · <em class="vid">영상 촬영 가능</em>':''}</span></button>
     ${me||!S.me?'':`<button class="ib ${f?'on':''}" data-act="fav" data-nick="${esc(n)}" aria-pressed="${f}" aria-label="${esc(n)} 즐겨찾기">${f?'★':'☆'}</button><button class="ib chatbtn" data-act="chat" data-nick="${esc(n)}">채팅하기</button>`}</li>`}).join('')}</ul>`}
 const chatKey=n=>[S.me,n].sort().join('|');
 let memPart='전체';
@@ -933,11 +951,14 @@ cv.addEventListener('keydown',e=>{if(!editing||sel<0)return;const it=curRoom().i
 
 /* ---------- 들어가는 창 ---------- */
 function drawJRoles(){$('#jRoles').innerHTML=PARTS.map(k=>`<button type="button" class="chip" data-jrole="${k}" aria-pressed="${jr.includes(k)}">${k}</button>`).join('')}
+const pledgeOk=()=>(gateMode=='edit'&&!!S.users[S.me]?.pledged)||[...document.querySelectorAll('#jPledge .pl')].every(x=>x.checked);
+function pledgeCheck(){const b=$('#jGo'),ok=gateMode=='login'||pledgeOk();b.disabled=!ok;b.setAttribute('aria-disabled',String(!ok));b.title=ok?'':'서약 세 가지에 모두 체크해 주세요'}
+document.addEventListener('change',e=>{if(e.target.closest('#jPledge'))pledgeCheck()});
 function openGate(mode){gateMode=mode;const ed=mode=='edit',u=S.users[S.me];
   $('#gTitle').textContent=ed?'내 정보 수정':'AOJ Session';$('#gTabs').hidden=ed;$('#loginForm').hidden=mode!='login';$('#joinForm').hidden=mode=='login';
   document.querySelectorAll('#gTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.gate==mode));
   $('#lErr').textContent=$('#jErr').textContent='';$('#jNick').disabled=ed;$('#jAcct').hidden=$('#jNote').hidden=ed;$('#jId').value=$('#jPw').value=$('#lPw').value='';$('#jClose').hidden=!ed;$('#jGo').textContent=ed?'저장':'가입하기';
-  if(mode!='login'){document.querySelectorAll('#joinForm [name=sex]').forEach(x=>x.checked=ed&&x.value==u.sex);jr=ed?[...u.roles]:[];$('#jNick').value=ed?S.me:'';$('#jPay').value=ed?(u.pay||'협의'):'크래딧';$('#jBio').value=ed?(u.bio||''):'';drawJRoles()}
+  if(mode!='login'){document.querySelectorAll('#joinForm [name=sex]').forEach(x=>x.checked=ed&&x.value==u.sex);jr=ed?[...u.roles]:[];$('#jNick').value=ed?S.me:'';$('#jPay').value=ed?(u.pay||'협의'):'크래딧';$('#jBio').value=ed?(u.bio||''):'';drawJRoles();const had=ed&&!!u.pledged;document.querySelectorAll('#jPledge .pl').forEach(x=>{x.checked=false;x.closest('label').hidden=had});$('#plVideo').checked=ed&&!!u.video;$('#jPledge legend small').hidden=had;$('#jPledge legend').firstChild.textContent=had?'장비 ':'서약 ';$('#jPledged').hidden=!had;$('#jPledged').textContent=had?'서약 세 가지에 '+day(u.pledged)+' 동의했어요.':'';pledgeCheck()}
   if(!$('#gate').open)$('#gate').showModal()}
 $('#gate').addEventListener('cancel',e=>{if(!S.me)e.preventDefault()});
 $('#jPay').innerHTML=PAYS_ALL.map(p=>`<option>${p}</option>`).join('');
@@ -1041,11 +1062,12 @@ document.addEventListener('submit',e=>{
       if(S.users[n])return err('이미 있는 닉네임이에요. 다른 닉네임을 써주세요.')}
     if(!jr.length)return err('파트를 하나 이상 골라주세요.');
     const sex=e.target.sex.value;if(!sex)return err('성별을 골라주세요.');
-    if(ONLINE){const prof={sex,roles:PARTS.filter(k=>jr.includes(k)),pay:$('#jPay').value,bio:$('#jBio').value.trim()},nr=newRoom(HAIRS[Math.floor(Math.random()*HAIRS.length)],SHIRTS[Math.floor(Math.random()*SHIRTS.length)]);delete nr.guest;
-      (ed?rpc('aoj_save_profile',{p_token:TOKEN,p:prof}):rpc('aoj_signup',{p_id:jid,p_pw:pw,p_nick:n,p_sex:sex,p_roles:prof.roles,p_pay:prof.pay,p_bio:prof.bio,p_room:nr}).then(x=>setToken(x.token)))
+    if(!pledgeOk())return err('서약 세 가지에 모두 체크해 주세요.');const video=$('#plVideo').checked;
+    if(ONLINE){const prof={sex,roles:PARTS.filter(k=>jr.includes(k)),pay:$('#jPay').value,bio:$('#jBio').value.trim(),video,pledge:true},nr=newRoom(HAIRS[Math.floor(Math.random()*HAIRS.length)],SHIRTS[Math.floor(Math.random()*SHIRTS.length)]);delete nr.guest;
+      (ed?rpc('aoj_save_profile',{p_token:TOKEN,p:prof}):rpc('aoj_signup2',{p_id:jid,p_pw:pw,p_nick:n,p_sex:sex,p_roles:prof.roles,p_pay:prof.pay,p_bio:prof.bio,p_room:nr,p_video:video,p_pledge:true}).then(x=>setToken(x.token)))
         .then(()=>refresh()).then(()=>{if(!ed)roomOf=S.me;$('#jPw').value='';$('#gate').close();renderAll()}).catch(er=>err(er.message));return}
     const done=h=>{if(!ed)S.users[n]={id:jid,pw:h,room:newRoom(HAIRS[Math.floor(Math.random()*HAIRS.length)],SHIRTS[Math.floor(Math.random()*SHIRTS.length)])};
-      Object.assign(S.users[n],{sex,roles:PARTS.filter(k=>jr.includes(k)),pay:$('#jPay').value,bio:$('#jBio').value.trim()});
+      Object.assign(S.users[n],{sex,roles:PARTS.filter(k=>jr.includes(k)),pay:$('#jPay').value,bio:$('#jBio').value.trim(),video,pledged:S.users[n].pledged||Date.now()});
       S.me=n;if(!ed)roomOf=n;save();$('#jPw').value='';$('#gate').close();renderAll()};
     ed?done():pwHash(jid,pw).then(done)}
 });
