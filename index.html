@@ -272,7 +272,14 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 .card h2{margin:0 0 8px;font-size:19px}
 .me{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 12px}.me dt{color:var(--sub)}.me dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .mini{list-style:none;margin:0;padding:0}
-.mini button{display:block;width:100%;text-align:left;margin-bottom:6px;padding:9px 12px}
+.mini li{display:flex;gap:6px;align-items:stretch;margin-bottom:6px}
+.mini button{display:block;flex:1;min-width:0;text-align:left;padding:9px 12px}
+.mini .teambtn{flex:none;white-space:nowrap;font-weight:600;border-color:var(--pt);color:var(--mint)}
+.badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;font-style:normal;line-height:18px;text-align:center;vertical-align:1px}
+.cw.team{width:440px}.cw.team header small{display:inline;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.who2{display:flex;flex-wrap:wrap;gap:4px 12px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:13px;background:var(--soft)}.who2 small{color:var(--sub)}
+.chatlog p.sys{align-self:center;background:none;color:var(--sub);font-size:12px!important;padding:2px 8px!important;text-align:center;max-width:100%}
+.chatlog p em{display:block;font-style:normal;font-size:11px;font-weight:700;opacity:.7;margin-bottom:2px}
 .mini b{display:block}.mini span{display:block;color:var(--sub);font-size:13px;overflow-wrap:anywhere}
 .form label{display:block;margin:14px 0 4px;font-size:14px;font-weight:600}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -694,7 +701,7 @@ const roomJson=()=>{const r=Object.assign({},S.users[S.me].room);delete r.guest;
 function applySnap(sn){const keep=S.me&&S.me==sn.me&&(editing||roomTimer)?S.users[S.me]?.room:null,U=sn.users||{};
   Object.values(U).forEach(u=>{u.room=Object.assign(newRoom(),u.room||{});if(!Array.isArray(u.room.items)||!u.room.items.length)u.room.items=[{type:'me',x:42,y:44}];u.room.guest=u.room.guest||[];u.roles=u.roles||[];u.links=u.links||[];u.folio=u.folio||[]});
   if(keep&&U[sn.me])U[sn.me].room=Object.assign(keep,{guest:U[sn.me].room.guest});
-  S={me:sn.me&&U[sn.me]?sn.me:null,users:U,posts:(sn.posts||[]).map(p=>{p.parts=p.parts||[];p.files=p.files||[];p.comments=p.comments||[];return p}),chats:{},v:99};
+  S={me:sn.me&&U[sn.me]?sn.me:null,users:U,posts:(sn.posts||[]).map(p=>{p.parts=p.parts||[];p.files=p.files||[];p.comments=p.comments||[];return p}),chats:{},teams:sn.teams||{},teamRead:sn.teamRead||{},v:99};
   if(S.me)for(const[o,m]of Object.entries(sn.chats||{}))S.chats[chatKey(o)]=m;
   if(!S.me&&TOKEN)setToken(null);
   if(S.me&&!roomSent)roomSent=roomJson()}
@@ -741,8 +748,8 @@ function renderInfo(){const el=$('#info');if(!S.me){el.innerHTML='<p class="note
   el.innerHTML=`<h2>내 정보</h2>
   <dl class="me"><dt>닉네임</dt><dd>${esc(S.me)}</dd>${u.id?`<dt>아이디</dt><dd>${esc(u.id)}</dd>`:''}<dt>파트</dt><dd>${esc(u.roles.join(', ')||'아직 없음')}</dd><dt>성별</dt><dd>${esc(u.sex||'-')}</dd><dt>희망 페이</dt><dd>${esc(u.pay||'협의')}</dd>${u.bio?`<dt>소개</dt><dd>${esc(u.bio)}</dd>`:''}</dl>
   <div class="bar"><button data-act="editMe">정보 수정</button><button data-act="logout">로그아웃</button></div>
-  <h3 class="sec">내가 받은 의뢰 ${got.length}</h3>${got.length?`<ul class="mini">${got.map(([p,s])=>`<li><button data-act="open" data-id="${p.id}"><b>${esc(s.role)} · ${esc(s.pay)}</b><span>${(s.files||[]).length?'올린 파일 '+s.files.length+'개 · ':''}${esc(p.title)}${p.due?' (기한 '+esc(p.due.slice(5).replace('-','/'))+')':''}</span></button></li>`).join('')}</ul>`:'<p class="note">게시판에서 내 파트에 참여하면 여기에 표시돼요.</p>'}
-  <h3 class="sec">내가 올린 의뢰 ${mine.length}</h3>${mine.length?`<ul class="mini">${mine.map(p=>`<li><button data-act="open" data-id="${p.id}"><b>${esc(p.title)}</b><span>${p.parts.map(s=>esc(s.role)+' '+(s.taker?esc(s.taker):'모집 중')).join(', ')}</span></button></li>`).join('')}</ul>`:'<p class="note">아직 올린 의뢰가 없어요.</p>'}`}
+  <h3 class="sec">내가 받은 의뢰 ${got.length}</h3>${got.length?`<ul class="mini">${got.map(([p,s])=>`<li><button data-act="open" data-id="${p.id}"><b>${esc(s.role)} · ${esc(s.pay)}</b><span>${(s.files||[]).length?'올린 파일 '+s.files.length+'개 · ':''}${esc(p.title)}${p.due?' (기한 '+esc(p.due.slice(5).replace('-','/'))+')':''}</span></button>${teamBtn(p)}</li>`).join('')}</ul>`:'<p class="note">게시판에서 내 파트에 참여하면 여기에 표시돼요.</p>'}
+  <h3 class="sec">내가 올린 의뢰 ${mine.length}</h3>${mine.length?`<ul class="mini">${mine.map(p=>`<li><button data-act="open" data-id="${p.id}"><b>${esc(p.title)}</b><span>${p.parts.map(s=>esc(s.role)+' '+(s.taker?esc(s.taker):'모집 중')).join(', ')}</span></button>${teamBtn(p)}</li>`).join('')}</ul>`:'<p class="note">아직 올린 의뢰가 없어요.</p>'}`}
 
 const favs=()=>S.me?(S.users[S.me].favs=S.users[S.me].favs||[]):[];
 function renderMembers(){const F=favs(),rank=n=>n==S.me?-1:F.includes(n)?F.indexOf(n):1e6,all=Object.keys(S.users).sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b,'ko')),cnt=k=>k=='전체'?all.length:all.filter(n=>(S.users[n].roles||[]).includes(k)).length,names=memPart=='전체'?all:all.filter(n=>(S.users[n].roles||[]).includes(memPart));
@@ -754,13 +761,30 @@ const STN={on:'온라인',away:'자리비움',off:'오프라인'};let myState='o
 const stOf=n=>n==S.me?myState:ONLINE?(S.users[n]?.st||'off'):['on','away','off'][[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%3];
 const dot=n=>{const k=stOf(n);return`<i class="st st-${k}" role="img" aria-label="${STN[k]}" title="${STN[k]}"></i>`};
 let openChats=[];
-function renderChats(focus){const el=$('#chats'),kv={};el.querySelectorAll('.cwf').forEach(f=>{const i=f.querySelector('input');kv[f.dataset.to]=i.value;if(!focus&&document.activeElement==i)focus=f.dataset.to});openChats=openChats.filter(n=>S.me&&S.users[n]&&n!=S.me);
-  el.innerHTML=openChats.map(n=>{const m=S.chats[chatKey(n)]||[];return`<section class="cw" aria-label="${esc(n)}님과 채팅"><header><b>${dot(n)}${esc(n)} <small>${STN[stOf(n)]}</small></b><button data-act="chatClose" data-nick="${esc(n)}" aria-label="채팅창 닫기">닫기</button></header>
+let openTeams=[];
+const teamOf=p=>!!S.me&&!!p&&(p.author==S.me||p.parts.some(x=>x.taker==S.me));
+const teamMsgs=id=>(S.teams=S.teams||{})[id]||[];
+const teamUnread=id=>{const rd=(S.teamRead=S.teamRead||{})[id]||0;return teamMsgs(id).filter(m=>m.from&&m.from!=S.me&&(m.id||0)>rd).length};
+const teamTotal=()=>S.me?S.posts.filter(teamOf).reduce((a,p)=>a+teamUnread(p.id),0):0;
+const teamBtn=(p,cls)=>{const n=teamUnread(p.id);return`<button class="teambtn ${cls||''}" data-act="team" data-id="${p.id}">팀 채팅${n?` <i class="badge" aria-label="안 읽은 메시지 ${n}개">${n}</i>`:''}</button>`};
+function teamRead(id){const m=teamMsgs(id),last=m.length?Math.max(...m.map(x=>x.id||0)):0;if(last>((S.teamRead||{})[id]||0)){S.teamRead[id]=last;if(ONLINE)rpc('aoj_team_read_set',{p_token:TOKEN,p_pid:id,p_last:last}).catch(()=>{});else save();return true}return false}
+function navBadge(){const a=document.querySelector('.nav__links a[data-go=info]'),t=document.querySelector('.tabs [data-tab=info]'),n=teamTotal(),h=n?` <i class="badge">${n}</i>`:'';if(a)a.innerHTML='내 정보'+h;if(t)t.innerHTML='내 정보'+h}
+function renderChats(focus){const el=$('#chats'),kv={};el.querySelectorAll('.cwf').forEach(f=>{const i=f.querySelector('input'),k=f.dataset.key;kv[k]=i.value;if(!focus&&document.activeElement==i)focus=k});
+  openChats=openChats.filter(n=>S.me&&S.users[n]&&n!=S.me);openTeams=openTeams.filter(id=>teamOf(S.posts.find(p=>p.id==id)));
+  let changed=false;openTeams.forEach(id=>{if(teamRead(id))changed=true});
+  const role=(p,n)=>n==p.author?'의뢰자':p.parts.filter(x=>x.taker==n).map(x=>x.role).join(', ')||'나간 회원';
+  el.innerHTML=openTeams.map(id=>{const p=S.posts.find(x=>x.id==id),m=teamMsgs(id),mem=[p.author,...new Set(p.parts.map(x=>x.taker).filter(n=>n&&n!=p.author))];
+    return`<section class="cw team" aria-label="${esc(p.title)} 팀 채팅"><header><b>팀 채팅 <small>${esc(p.title)}</small></b><button data-act="teamClose" data-id="${id}" aria-label="채팅창 닫기">닫기</button></header>
+    <div class="who2">${mem.map(n=>`<span>${S.users[n]?dot(n):''}${esc(n)} <small>${esc(role(p,n))}</small></span>`).join('')}</div>
+    <div class="chatlog">${m.map(x=>!x.from?`<p class="sys">${esc(x.text)}</p>`:`<p class="${x.from==S.me?'mine':''}">${x.from==S.me?'':`<em>${esc(x.from)} · ${esc(role(p,x.from))}</em>`}${esc(x.text)}</p>`).join('')||`<span class="note">이 의뢰에 참여한 사람들만 볼 수 있는 방이에요. 첫 말을 남겨보세요.${ONLINE?'':' 체험판에서는 보낸 말이 이 기기에만 남아요.'}</span>`}</div>
+    <form class="line cwf" data-key="t:${id}" data-team="${id}"><input maxlength="500" placeholder="팀에게 메시지 쓰기" aria-label="메시지" autocomplete="off"><button class="main">보내기</button></form></section>`}).join('')
+  +openChats.map(n=>{const m=S.chats[chatKey(n)]||[];return`<section class="cw" aria-label="${esc(n)}님과 채팅"><header><b>${dot(n)}${esc(n)} <small>${STN[stOf(n)]}</small></b><button data-act="chatClose" data-nick="${esc(n)}" aria-label="채팅창 닫기">닫기</button></header>
     <div class="chatlog">${m.map(x=>`<p class="${x.from==S.me?'mine':''}">${esc(x.text)}</p>`).join('')||`<span class="note">첫 인사를 보내보세요.${ONLINE?'':' 체험판에서는 보낸 말이 이 기기에만 남고 상대에게는 가지 않아요.'}</span>`}</div>
-    <form class="line cwf" data-to="${esc(n)}"><input maxlength="300" placeholder="메시지 쓰기" aria-label="메시지" autocomplete="off"><button class="main">보내기</button></form></section>`}).join('');
-  el.querySelectorAll('.cwf').forEach(f=>{if(kv[f.dataset.to])f.querySelector('input').value=kv[f.dataset.to]});
+    <form class="line cwf" data-key="u:${esc(n)}" data-to="${esc(n)}"><input maxlength="300" placeholder="메시지 쓰기" aria-label="메시지" autocomplete="off"><button class="main">보내기</button></form></section>`}).join('');
+  el.querySelectorAll('.cwf').forEach(f=>{if(kv[f.dataset.key])f.querySelector('input').value=kv[f.dataset.key]});
   el.querySelectorAll('.chatlog').forEach(l=>l.scrollTop=l.scrollHeight);
-  if(focus){const f=[...el.querySelectorAll('.cwf')].find(x=>x.dataset.to==focus);f?.querySelector('input').focus()}}
+  if(focus){const f=[...el.querySelectorAll('.cwf')].find(x=>x.dataset.key==focus);f?.querySelector('input').focus()}
+  navBadge();if(changed){renderInfo();if(view.name=='post')document.querySelectorAll('#board .teambtn .badge').forEach(b=>b.remove())}}
 
 const SOCIAL=['인스타그램','유튜브 채널','사운드클라우드','틱톡','블로그','홈페이지','그 밖의 링크'];
 const fixUrl=v=>{v=String(v).trim();if(!v)return'';if(!/^https?:\/\//i.test(v))v='https://'+v;try{const u=new URL(v);return/^https?:$/.test(u.protocol)&&u.hostname.includes('.')?u.href:''}catch(e){return''}};
@@ -810,7 +834,7 @@ function renderBoard(){
       if(s.taker&&(me||own))up=`<div class="up"><b>${esc(s.taker)}님이 올린 작업 파일 ${F.length}</b>${F.length?`<ul class="files">${F.map((f,j)=>`<li>${ftag(f.name)}<span>${flink(f)}</span><small class="note">${size(f.size)} · ${day(f.t)}</small>${me?`<button data-act="rmUp" data-i="${i}" data-j="${j}">빼기</button>`:''}</li>`).join('')}</ul>`:`<p class="note">${me?'녹음한 파일을 여기에 올려주세요.':'아직 올라온 파일이 없어요.'}</p>`}
         ${me?`<label class="upbtn">음원·영상 파일 올리기<input type="file" multiple accept="audio/*,video/*,.zip" data-up="${i}"></label><p class="note">음원 파일과 영상 파일을 함께, 여러 개 한 번에 고를 수 있어요. ${DRIVE?'올린 파일은 구글드라이브의 이 의뢰 폴더에 저장돼요.':'지금은 파일 이름과 크기만 남고, 구글드라이브를 연결하면 AOJ Session 폴더에 저장됩니다.'}</p>`:''}</div>`;
       return`<li class="slot"><b>${esc(s.role)}</b><span class="pay">${esc(s.pay)}</span>${st}${up}</li>`};
-    el.innerHTML=`<div class="post"><div class="bar"><button data-act="list">목록으로</button><span class="sp"></span>${own?`<button data-act="delPost">글 지우기</button>`:''}</div>
+    el.innerHTML=`<div class="post"><div class="bar"><button data-act="list">목록으로</button><span class="sp"></span>${teamOf(p)?teamBtn(p,'main'):''}${own?`<button data-act="delPost">글 지우기</button>`:''}</div>
     ${p.type?`<span class="ty">${esc(p.type)}</span>`:''}${closed(p)?END:'<span class="ex open">모집 중</span>'}${p.sample?'<span class="ex">보기용 예시</span>':''}
     <h3>${esc(p.title)}</h3>
     <div class="meta"><span>작성자 <a href="#" data-act="visit" data-nick="${esc(p.author)}">${esc(p.author)}</a></span><span>${day(p.t)} 올림</span>${p.due?`<span>마감기한 ${esc(p.due)}${past(p)?' (지남)':''}</span>`:''}</div>
@@ -937,12 +961,14 @@ document.addEventListener('click',e=>{
     case'rmPart':draftParts.splice(+d.i,1);drawParts();break;
     case'list':view={name:'list'};renderBoard();break;
     case'open':view={name:'post',id:d.id};showTab('board');renderBoard();window.scrollTo(0,0);break;
-    case'take':if(ONLINE){act('aoj_part_take',{p_id:view.id,p_idx:+d.i});break}{const p=post(),s=p?.parts[+d.i];if(s&&!s.taker&&!past(p)&&p.author!=S.me&&myRoles().includes(s.role)){s.taker=S.me;save()}renderBoard();renderInfo();break}
+    case'take':if(ONLINE){act('aoj_part_take',{p_id:view.id,p_idx:+d.i});break}{const p=post(),s=p?.parts[+d.i];if(s&&!s.taker&&!past(p)&&p.author!=S.me&&myRoles().includes(s.role)){s.taker=S.me;const L=(S.teams=S.teams||{})[p.id]=teamMsgs(p.id);L.push({id:L.length+1,from:null,text:S.me+'님이 '+s.role+' 파트에 참여했어요.',t:Date.now()});save()}renderBoard();renderInfo();break}
     case'untake':if(ONLINE){act('aoj_part_untake',{p_id:view.id,p_idx:+d.i});break}{const p=post(),s=p?.parts[+d.i];if(s&&(s.taker==S.me||p.author==S.me)){s.taker=null;s.files=[];save()}renderBoard();renderInfo();break}
     case'delPost':if(ONLINE){const pid=view.id;view={name:'list'};act('aoj_post_delete',{p_id:pid});break}S.posts=S.posts.filter(p=>p.id!=view.id);view={name:'list'};save();renderBoard();renderInfo();break;
     case'rmGuest':{const g=r.guest[+d.i];if(ONLINE){if(g)act('aoj_guest_rm',{p_gid:g.id});break}if(g&&S.me&&(roomOf==S.me||g.from==S.me)){r.guest.splice(+d.i,1);save()}renderRoom();break}
     case'rmUp':{const x=post()?.parts[+d.i];if(ONLINE){act('aoj_part_file_rm',{p_id:view.id,p_idx:+d.i,p_j:+d.j});break}if(x&&x.taker==S.me){x.files.splice(+d.j,1);save()}renderBoard();renderInfo();break}
-    case'chat':if(needJoin())break;{const was=openChats.includes(d.nick);openChats=openChats.filter(n=>n!=d.nick).concat(d.nick).slice(-3);renderChats(d.nick);if(!was)[...document.querySelectorAll('.cwf')].find(f=>f.dataset.to==d.nick)?.closest('.cw').classList.add('new');break}
+    case'chat':if(needJoin())break;{const was=openChats.includes(d.nick);openChats=openChats.filter(n=>n!=d.nick).concat(d.nick).slice(-2);renderChats('u:'+d.nick);if(!was)[...document.querySelectorAll('.cwf')].find(f=>f.dataset.to==d.nick)?.closest('.cw').classList.add('new');break}
+    case'team':if(needJoin())break;{const was=openTeams.includes(d.id);openTeams=openTeams.filter(x=>x!=d.id).concat(d.id).slice(-2);renderChats('t:'+d.id);if(!was)[...document.querySelectorAll('.cwf')].find(f=>f.dataset.team==d.id)?.closest('.cw').classList.add('new');break}
+    case'teamClose':openTeams=openTeams.filter(x=>x!=d.id);renderChats();break;
     case'chatClose':openChats=openChats.filter(n=>n!=d.nick);renderChats();break;
     case'fav':{const F=favs(),i=F.indexOf(d.nick);i<0?F.push(d.nick):F.splice(i,1);pushMe(['favs']);renderRoom();break}
     case'play':playing=d.k;renderFolio();break;
@@ -972,7 +998,7 @@ document.addEventListener('submit',e=>{
     if(ONLINE){const fs=draftFiles.slice();act('aoj_post_create',{p:{type:p.type,title:p.title,body:p.body,yt:p.yt,due:p.due,parts:p.parts,files:DRIVE?[]:p.files}},nid=>{draftFiles=[];view={name:'post',id:nid};renderBoard();renderInfo();window.scrollTo(0,0);if(DRIVE)sendFiles(nid,null,fs,true)});return}
     S.posts.push(p);draftFiles=[];save();view={name:'post',id:p.id};renderBoard();renderInfo();window.scrollTo(0,0)}
   if(id=='cForm'){if(needJoin())return;const v=$('#cText').value.trim();if(!v)return;if(ONLINE){act('aoj_comment',{p_id:view.id,p_text:v});return}S.posts.find(p=>p.id==view.id).comments.push({author:S.me,text:v,t:Date.now()});save();renderBoard()}
-  if(e.target.classList.contains('cwf')){const to=e.target.dataset.to,v=e.target.querySelector('input').value.trim();if(!v||!S.me)return;e.target.querySelector('input').value='';(S.chats[chatKey(to)]=S.chats[chatKey(to)]||[]).push({from:S.me,text:v,t:Date.now()});if(ONLINE)rpc('aoj_chat_send',{p_token:TOKEN,p_to:to,p_text:v}).then(()=>refresh(true)).catch(er=>tell(er.message));else save();renderChats(to)}
+  if(e.target.classList.contains('cwf')){const to=e.target.dataset.to,v=e.target.querySelector('input').value.trim();if(!v||!S.me)return;e.target.querySelector('input').value='';if(e.target.dataset.team){const id=e.target.dataset.team,L=(S.teams=S.teams||{})[id]=teamMsgs(id);L.push({id:(L.length?Math.max(...L.map(x=>x.id||0)):0)+(ONLINE?0:1),from:S.me,text:v,t:Date.now()});if(ONLINE)rpc('aoj_team_send',{p_token:TOKEN,p_pid:id,p_text:v}).then(()=>refresh(true)).catch(er=>tell(er.message));else save();renderChats('t:'+id);return}(S.chats[chatKey(to)]=S.chats[chatKey(to)]||[]).push({from:S.me,text:v,t:Date.now()});if(ONLINE)rpc('aoj_chat_send',{p_token:TOKEN,p_to:to,p_text:v}).then(()=>refresh(true)).catch(er=>tell(er.message));else save();renderChats('u:'+to)}
   if(id=='lkForm'&&S.me){const url=fixUrl($('#lkUrl').value);if(!url){$('#pfErr').textContent='주소를 다시 확인해 주세요. 주소창의 주소를 그대로 붙여넣으면 됩니다.';return}
     const u=S.users[S.me];(u.links=u.links||[]).push({label:$('#lkLabel').value,url});pushMe(['links']);renderFolio()}
   if(id=='pfForm'&&S.me){const url=fixUrl($('#pfUrl').value);if(!url||!ytId(url)){$('#pfErr').textContent='유튜브 영상 주소가 맞는지 확인해 주세요.';return}
@@ -1014,7 +1040,7 @@ addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if(e.source!==f
   ul.addEventListener('click',e=>{const b=e.target.closest('[data-theme-pick]');if(b){set(b.dataset.themePick);close()}});
   addEventListener('click',e=>{if(!e.target.closest('#theme'))close()});addEventListener('keydown',e=>{if(e.key=='Escape')close()});
   set(document.documentElement.dataset.theme||'day',true)})();
-function renderAll(){renderWho();renderInfo();renderBoard();renderRoom()}
+function renderAll(){setTimeout(navBadge,0);renderWho();renderInfo();renderBoard();renderRoom()}
 document.body.classList.add('boot');
 Promise.race([rpc('aoj_snapshot',{p_token:TOKEN}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('늦음')),8000))]).then(sn=>{ONLINE=true;setTimeout(()=>window.aojHello&&aojHello(),0);drive({action:'ping'}).then(x=>{DRIVE=!!x.connected;if(view.name!='write')renderBoard()}).catch(()=>{});lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);$('#trialNote').parentNode.hidden=true;renderAll();if(S.me){if($('#gate').open)$('#gate').close()}else openGate(gateMode=='join'?'join':'login');
   setInterval(()=>{if(!document.hidden)refresh(true).catch(()=>{})},6000);addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true).catch(()=>{})})}).catch(()=>{renderAll();if(!S.me)openGate('login')}).finally(()=>document.body.classList.remove('boot'));
