@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AOJ Session 초대</title>
+<meta property="og:title" content="AOJ Session (아오지) 초대장">
+<meta property="og:description" content="악기·보컬 세션끼리 의뢰를 주고받는 곳. 눌러서 크롬으로 들어오세요.">
+<meta property="og:image" content="https://benediction95.github.io/aoj-session/assets/icon-512.png">
+<link rel="icon" href="assets/favicon-32.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{--bg:#eef1f8;--paper:#fff;--ink:#141a2e;--sub:#5b6478;--pt:#3b4fd8;--line:#dfe3ee}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;padding-bottom:calc(24px + env(safe-area-inset-bottom));background:linear-gradient(160deg,#e8ecff,#f6eefc);font-family:Pretendard,system-ui,sans-serif;color:var(--ink)}
+  .card{width:min(100%,380px);background:var(--paper);border-radius:22px;padding:28px 22px;box-shadow:0 24px 60px -30px rgba(30,40,90,.45);text-align:center}
+  img{width:72px;height:72px;border-radius:18px}
+  h1{font-size:22px;margin:14px 0 4px}
+  p{margin:0 0 6px;color:var(--sub);line-height:1.55;font-size:15px}
+  .btn{display:block;width:100%;margin-top:12px;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:600 16px Pretendard,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+  .btn.main{background:var(--pt);border-color:var(--pt);color:#fff}
+  #msg{min-height:22px;margin-top:14px;font-size:14px}
+  .hint{margin-top:16px;font-size:13px;color:var(--sub)}
+</style>
+</head>
+<body>
+<main class="card">
+  <img src="assets/icon-192.png" alt="AOJ Session 로고">
+  <h1>AOJ Session 초대장</h1>
+  <p>악기·보컬 세션끼리 의뢰를 주고받는 곳이에요.</p>
+  <p id="state">크롬으로 여는 중…</p>
+  <a class="btn main" id="chrome" href="#">크롬으로 열기</a>
+  <a class="btn" id="plain" href="./">이 화면에서 그냥 열기</a>
+  <button class="btn" id="copy" type="button">주소 복사하기</button>
+  <p id="msg" role="status"></p>
+  <p class="hint">카카오톡이나 인스타그램 안에서 열면 음성 통화와 알림이 안 될 수 있어요.</p>
+</main>
+<script>
+(function(){
+  var SITE = location.origin + location.pathname.replace(/invite\.html$/, '');
+  var ua = navigator.userAgent;
+  var android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var kakao = /KAKAOTALK/i.test(ua);
+  var inapp = kakao || /Instagram|FBAN|FBAV|NAVER\(inapp|Line\/|DaumApps|everytimeApp|BAND\/|; wv\)/i.test(ua);
+  var chromeNow = (/Chrome\//.test(ua) && !/Edg\/|SamsungBrowser|OPR\//.test(ua) && !inapp) || /CriOS/.test(ua);
+  var host = SITE.replace(/^https?:\/\//, '');
+  var chromeUrl = android ? 'intent://' + host + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(SITE) + ';end'
+                : ios ? SITE.replace(/^https:/, 'googlechromes:') : SITE;
+  document.getElementById('chrome').href = chromeUrl;
+  document.getElementById('plain').href = SITE;
+  var state = document.getElementById('state');
+
+  if (chromeNow) { location.replace(SITE); return; }
+
+  if (android) {
+    location.href = chromeUrl;
+  } else if (ios && kakao) {
+    // 카카오톡(아이폰): 크롬을 먼저 시도하고, 안 되면 기본 브라우저로 내보내기
+    location.href = chromeUrl;
+    setTimeout(function(){ if (!document.hidden) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(SITE); }, 1500);
+  } else if (ios) {
+    location.href = chromeUrl;
+  } else {
+    location.replace(SITE); return;
+  }
+  setTimeout(function(){
+    if (!document.hidden) state.textContent = '크롬이 열리지 않았나요? 아래 버튼을 눌러주세요. 크롬이 없으면 "그냥 열기"를 누르세요.';
+  }, 2200);
+
+  document.getElementById('copy').onclick = function(){
+    var m = document.getElementById('msg');
+    function done(){ m.textContent = '복사했어요. 크롬 주소창에 붙여넣으세요.'; }
+    if (navigator.clipboard) navigator.clipboard.writeText(SITE).then(done, fallback); else fallback();
+    function fallback(){ var t = document.createElement('textarea'); t.value = SITE; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); done(); }catch(e){ m.textContent = SITE; } t.remove(); }
+  };
+})();
+</script>
+</body>
+</html>
