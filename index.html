@@ -106,6 +106,23 @@ button.main:hover::after{left:130%}
 .nav__right .who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
 @media (max-width:600px){.theme>button{font-size:0;gap:0;width:38px;height:38px;padding:0;justify-content:center}.theme>button i{width:16px;height:16px}.nav__right{gap:.4rem}.nav__right .who{max-width:92px;font-size:14px}.logo{font-size:1.05rem}}
 .chatbtn .badge{margin-left:2px}
+.cw header .vbtn{display:inline-flex;align-items:center;gap:4px;margin-right:4px;background:#16a34a;border-color:#16a34a;color:#fff;font-weight:600}
+.cw header .vbtn:hover{filter:brightness(1.1)}
+.vcount{font-style:normal;background:#fff;color:#16a34a;border-radius:999px;padding:0 6px;font-size:11px;font-weight:700}
+#voice{position:fixed;right:14px;top:84px;width:min(360px,calc(100vw - 28px));z-index:45;background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 22px 50px -20px rgba(0,0,0,.6);padding:12px 14px;animation:pop .2s ease-out}
+#voice[hidden]{display:none}
+#voice header{display:flex;align-items:center;gap:8px;margin-bottom:8px}#voice header b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#voice header small{color:var(--sub);font-size:12px;white-space:nowrap}
+.vlive{width:10px;height:10px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 0 rgba(22,163,74,.6);animation:live 1.6s ease-out infinite;flex:none}
+.vrow{padding:8px 0;border-top:1px solid var(--line)}
+.vname{display:flex;align-items:center;gap:6px;font-size:14px}.vname b{white-space:nowrap}.vname .note{font-size:12px}
+.lv{flex:1;height:6px;border-radius:6px;background:var(--soft);overflow:hidden;margin-left:6px}.lv i{display:block;height:100%;width:0;background:linear-gradient(90deg,#16a34a,#a3e635);border-radius:6px;transition:width .08s}
+.vctl{display:flex;align-items:center;gap:8px;margin-top:6px}.vctl input[type=range]{flex:1;min-height:0;padding:0;border:0;background:none;accent-color:var(--pt)}.vctl output{width:44px;text-align:right;font-size:13px;color:var(--sub)}.vctl .note{font-size:12px;white-space:nowrap}
+.vmute{min-height:30px;padding:3px 10px;font-size:13px;white-space:nowrap}.vmute.on{background:#ef4444;border-color:#ef4444;color:#fff}
+.vleave{background:#ef4444;border-color:#ef4444;color:#fff;font-weight:600;min-height:34px}
+#ringBox{position:fixed;left:50%;top:90px;transform:translateX(-50%);z-index:60;width:min(360px,calc(100vw - 28px));background:var(--ink);color:var(--paper);border-radius:16px;padding:16px 18px;box-shadow:0 22px 50px -16px rgba(0,0,0,.6);animation:pop .2s ease-out}
+#ringBox[hidden]{display:none}#ringBox p{margin:0 0 12px;font-size:16px}#ringBox .bar{margin:0;justify-content:flex-end}
+#ringBox button.main{background:#16a34a;border-color:#16a34a;color:#fff;display:inline-flex;align-items:center;gap:6px}
+@media (max-width:900px){#voice{top:auto;bottom:78px;right:14px}}
 .theme>button{display:flex;align-items:center;gap:6px;min-height:34px;padding:5px 10px;border-radius:999px;background:transparent}
 .theme>button i,.theme li i{width:14px;height:14px;border-radius:50%;border:1px solid rgba(128,128,128,.5);flex:none}
 .theme ul{position:absolute;right:0;top:calc(100% + 8px);margin:0;padding:6px;list-style:none;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px -18px rgba(0,0,0,.6);min-width:132px;z-index:30;animation:pop .2s ease-out}
@@ -395,6 +412,8 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 </dialog>
 <div id="chats"></div>
 <div id="pings" aria-live="polite"></div>
+<section id="voice" hidden aria-label="음성"></section>
+<div id="ringBox" hidden role="alertdialog" aria-live="assertive"></div>
 <div id="toast" role="status" hidden></div>
 <div id="upbox" role="status" hidden></div>
 <nav class="tabs" aria-label="화면 바꾸기">
@@ -786,7 +805,7 @@ const roomJson=()=>{const r=Object.assign({},S.users[S.me].room);delete r.guest;
 function applySnap(sn){const keep=S.me&&S.me==sn.me&&(editing||roomTimer)?S.users[S.me]?.room:null,U=sn.users||{};
   Object.values(U).forEach(u=>{u.room=Object.assign(newRoom(),u.room||{});if(!Array.isArray(u.room.items)||!u.room.items.length)u.room.items=[{type:'me',x:42,y:44}];u.room.guest=u.room.guest||[];u.roles=u.roles||[];u.links=u.links||[];u.folio=u.folio||[]});
   if(keep&&U[sn.me])U[sn.me].room=Object.assign(keep,{guest:U[sn.me].room.guest});
-  S={me:sn.me&&U[sn.me]?sn.me:null,users:U,posts:(sn.posts||[]).map(p=>{p.parts=p.parts||[];p.files=p.files||[];p.comments=p.comments||[];p.result=p.result||[];return p}),chats:{},teams:sn.teams||{},teamRead:sn.teamRead||{},chatRead:sn.chatRead||{},v:99};
+  S={me:sn.me&&U[sn.me]?sn.me:null,users:U,posts:(sn.posts||[]).map(p=>{p.parts=p.parts||[];p.files=p.files||[];p.comments=p.comments||[];p.result=p.result||[];return p}),chats:{},teams:sn.teams||{},teamRead:sn.teamRead||{},chatRead:sn.chatRead||{},voice:sn.voice||{},v:99};
   if(S.me)for(const[o,m]of Object.entries(sn.chats||{}))S.chats[chatKey(o)]=m;
   if(!S.me&&TOKEN)setToken(null);
   if(S.me&&!roomSent)roomSent=roomJson()}
@@ -863,6 +882,76 @@ const stOf=n=>n==S.me?myState:ONLINE?(S.users[n]?.st||'off'):['on','away','off']
 const dot=n=>{const k=stOf(n);return`<i class="st st-${k}" role="img" aria-label="${STN[k]}" title="${STN[k]}"></i>`};
 let openChats=[];
 let openTeams=[];
+/* ---------- 음성 통화 (1대1 · 팀 음성방) ---------- */
+const MIC='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2z"/></svg>';
+const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};
+const VC={room:null,kind:null,title:'',status:'',peers:{},raw:null,ctx:null,gain:null,an:null,dest:null,mute:false,micVol:1,vol:{},hb:null,callT:null,calling:false};
+let sigLast=null,sigBusy=false,sigTimer=null,incoming=null,ringT=null;
+const vroomU=n=>'u:'+[S.me,n].sort().join('|');
+const sigTo=(room,to,kind,body)=>rpc('aoj_sig_send',{p_token:TOKEN,p_room:room,p_to:to,p_kind:kind,p_body:body||{}});
+function sigLoop(){clearTimeout(sigTimer);if(!ONLINE)return;sigTimer=setTimeout(async()=>{await sigPoll();sigLoop()},VC.room||incoming?800:(document.hidden?6000:2500))}
+async function sigPoll(){if(!TOKEN||sigBusy)return;sigBusy=true;try{const first=sigLast==null,r=await rpc('aoj_sig_poll',{p_token:TOKEN,p_after:sigLast??0});let L=r.msgs||[];
+  if(first){const done=new Set(L.filter(m=>m.kind=='bye').map(m=>m.room+'|'+m.from));L=L.filter(m=>m.kind=='offer'&&m.body&&m.body.ring&&!done.has(m.room+'|'+m.from))}
+  sigLast=Math.max(sigLast||0,r.last||0,...(r.msgs||[]).map(m=>m.id));
+  for(const m of L){try{await onSig(m)}catch(e){}}}catch(e){}finally{sigBusy=false}}
+async function micOn(){if(VC.raw)return;const raw=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  const ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state=='suspended')await ctx.resume().catch(()=>{});
+  const src=ctx.createMediaStreamSource(raw),g=ctx.createGain(),an=ctx.createAnalyser(),dest=ctx.createMediaStreamDestination();an.fftSize=512;g.gain.value=VC.mute?0:VC.micVol;src.connect(g);g.connect(an);g.connect(dest);
+  Object.assign(VC,{raw,ctx,gain:g,an,dest})}
+function micOff(){try{VC.raw?.getTracks().forEach(t=>t.stop())}catch(e){}try{VC.ctx?.close()}catch(e){}Object.assign(VC,{raw:null,ctx:null,gain:null,an:null,dest:null})}
+function mkPeer(nick){dropPeer(nick,true);const pc=new RTCPeerConnection(ICE);VC.dest.stream.getTracks().forEach(t=>pc.addTrack(t,VC.dest.stream));const P={pc,nick,el:null,g:null,an:null};
+  pc.ontrack=e=>{const st=e.streams[0]||new MediaStream([e.track]);if(P.el)return;const el=new Audio();el.srcObject=st;el.muted=true;el.play().catch(()=>{});
+    const sN=VC.ctx.createMediaStreamSource(st),g=VC.ctx.createGain(),an=VC.ctx.createAnalyser();an.fftSize=512;g.gain.value=VC.vol[nick]??1;sN.connect(an);sN.connect(g);g.connect(VC.ctx.destination);Object.assign(P,{el,g,an});
+    if(VC.kind=='u'){VC.calling=false;VC.status='통화 중';clearTimeout(VC.callT)}drawVoice()};
+  pc.onconnectionstatechange=()=>{const st=pc.connectionState;if(st=='failed'||st=='closed'){if(VC.kind=='u'&&VC.peers[nick]===P)return endVoice(st=='failed'?'연결이 끊겼어요.':'');dropPeer(nick)}drawVoice()};
+  VC.peers[nick]=P;return P}
+function dropPeer(nick,quiet){const P=VC.peers[nick];if(!P)return;try{P.pc.close()}catch(e){}try{P.el&&(P.el.srcObject=null)}catch(e){}delete VC.peers[nick];if(!quiet)drawVoice()}
+async function gathered(pc){if(pc.iceGatheringState=='complete')return;await new Promise(res=>{const t=setTimeout(res,2500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState=='complete'){clearTimeout(t);res()}})})}
+async function offerTo(nick,extra){const P=mkPeer(nick);await P.pc.setLocalDescription(await P.pc.createOffer());await gathered(P.pc);await sigTo(VC.room,nick,'offer',Object.assign({sdp:P.pc.localDescription.sdp},extra||{}))}
+async function answerTo(nick,sdp){const P=mkPeer(nick);await P.pc.setRemoteDescription({type:'offer',sdp});await P.pc.setLocalDescription(await P.pc.createAnswer());await gathered(P.pc);await sigTo(VC.room,nick,'answer',{sdp:P.pc.localDescription.sdp})}
+async function onSig(m){
+  if(m.kind=='offer'){
+    if(VC.room==m.room){await answerTo(m.from,m.body.sdp);drawVoice();return}
+    if(m.room.startsWith('u:')&&m.body.ring){if(VC.room||incoming){sigTo(m.room,m.from,'bye',{busy:1}).catch(()=>{});return}showRing({room:m.room,from:m.from,sdp:m.body.sdp});return}
+    return}
+  if(m.kind=='answer'){const P=VC.peers[m.from];if(P&&VC.room==m.room&&P.pc.signalingState=='have-local-offer'){await P.pc.setRemoteDescription({type:'answer',sdp:m.body.sdp});if(VC.kind=='u'){VC.status='연결하는 중…'}drawVoice()}return}
+  if(m.kind=='bye'){if(incoming&&incoming.room==m.room&&incoming.from==m.from){hideRing();tell(m.from+'님이 통화를 취소했어요.');return}
+    if(VC.room==m.room){if(VC.kind=='u')return endVoice(m.body.busy?m.from+'님이 다른 통화 중이에요.':m.body.decline?m.from+'님이 통화를 받지 않았어요.':m.from+'님이 통화를 끝냈어요.');dropPeer(m.from)}}}
+function needOnline(){if(!ONLINE){tell('체험판에서는 음성 통화를 쓸 수 없어요. 진짜 사이트에서 로그인해 주세요.');return true}if(!navigator.mediaDevices?.getUserMedia){tell('이 브라우저에서는 마이크를 쓸 수 없어요.');return true}return false}
+async function startCall(n){if(needOnline()||needJoin())return;if(VC.room){tell('이미 음성 중이에요. 먼저 나가기를 눌러주세요.');return}
+  try{await micOn()}catch(e){tell('마이크 사용을 허용해야 통화할 수 있어요.');return}
+  Object.assign(VC,{room:vroomU(n),kind:'u',title:n+'님과 통화',status:'부르는 중…',calling:true});drawVoice();sigLoop();
+  try{await offerTo(n,{ring:1})}catch(e){return endVoice('통화를 걸지 못했어요.')}
+  VC.callT=setTimeout(()=>{if(VC.calling){sigTo(VC.room,n,'bye',{}).catch(()=>{});endVoice(n+'님이 받지 않았어요.')}},35000)}
+async function joinRoom(pid){if(needOnline()||needJoin())return;const room='t:'+pid;if(VC.room==room)return;if(VC.room){tell('이미 음성 중이에요. 먼저 나가기를 눌러주세요.');return}
+  const p=S.posts.find(x=>x.id==pid);let others;try{await micOn();others=await rpc('aoj_voice_join',{p_token:TOKEN,p_room:room})}catch(e){micOff();tell(e.name=='NotAllowedError'?'마이크 사용을 허용해야 음성방에 들어갈 수 있어요.':e.message);return}
+  Object.assign(VC,{room,kind:'t',title:'팀 음성방 · '+(p?p.title:''),status:others.length?'연결하는 중…':'혼자 있어요. 팀원을 기다리는 중…'});drawVoice();sigLoop();
+  VC.hb=setInterval(()=>rpc('aoj_voice_join',{p_token:TOKEN,p_room:room}).then(l=>{if(VC.room!=room)return;VC.status=l.length?'음성방':'혼자 있어요. 팀원을 기다리는 중…';drawVoice()}).catch(()=>{}),5000);
+  for(const n of others)offerTo(n).catch(()=>{});refresh(true).catch(()=>{})}
+function endVoice(msg){const room=VC.room,kind=VC.kind;if(!room)return;Object.keys(VC.peers).forEach(n=>{sigTo(room,n,'bye',{}).catch(()=>{});dropPeer(n,true)});
+  if(VC.calling&&kind=='u'){const n=room.slice(2).split('|').find(x=>x!=S.me);if(n)sigTo(room,n,'bye',{}).catch(()=>{})}
+  clearInterval(VC.hb);clearTimeout(VC.callT);if(kind=='t')rpc('aoj_voice_leave',{p_token:TOKEN,p_room:room}).catch(()=>{});
+  micOff();Object.assign(VC,{room:null,kind:null,calling:false,status:'',peers:{}});drawVoice();if(msg)tell(msg);refresh(true).catch(()=>{})}
+function showRing(c){incoming=c;const b=$('#ringBox');b.innerHTML=`<p><b>${esc(c.from)}</b>님이 음성 통화를 걸었어요</p><div class="bar"><button data-act="vdecline">거절</button><button class="main" data-act="vaccept">${MIC} 받기</button></div>`;b.hidden=false;
+  let k=0;clearInterval(ringT);ringT=setInterval(()=>{if(k++%2==0)ding()},900);ding();
+  if(document.hidden&&'Notification'in window&&Notification.permission=='granted'){try{new Notification(c.from+'님의 음성 통화',{body:'눌러서 받기',tag:'ring',icon:'assets/icon-192.png'}).onclick=()=>window.focus()}catch(e){}}
+  clearTimeout(showRing.t);showRing.t=setTimeout(()=>{if(incoming===c)hideRing()},35000)}
+function hideRing(){incoming=null;clearInterval(ringT);$('#ringBox').hidden=true}
+async function acceptCall(){const c=incoming;if(!c)return;hideRing();try{await micOn()}catch(e){sigTo(c.room,c.from,'bye',{decline:1}).catch(()=>{});tell('마이크 사용을 허용해야 통화할 수 있어요.');return}
+  Object.assign(VC,{room:c.room,kind:'u',title:c.from+'님과 통화',status:'연결하는 중…',calling:false});drawVoice();sigLoop();try{await answerTo(c.from,c.sdp)}catch(e){endVoice('연결하지 못했어요.')}}
+function drawVoice(){const el=$('#voice');if(!el)return;if(!VC.room){el.hidden=true;el.innerHTML='';return}el.hidden=false;
+  const ps=Object.values(VC.peers),pct=v=>Math.round(v*100);
+  el.innerHTML=`<header><span class="vlive"></span><b>${esc(VC.title)}</b><small>${esc(ps.some(p=>p.el)?(VC.kind=='t'?`${ps.filter(p=>p.el).length+1}명 대화 중`:'통화 중'):VC.status)}</small></header>
+   <div class="vrow vme"><div class="vname"><b>내 마이크</b><span class="lv"><i data-lv="me"></i></span></div><div class="vctl"><button type="button" class="vmute ${VC.mute?'on':''}" data-act="vmute" aria-pressed="${VC.mute}">${VC.mute?'마이크 켜기':'음소거'}</button><input type="range" min="0" max="200" step="5" value="${pct(VC.micVol)}" data-vmic aria-label="내 마이크 크기"><output>${pct(VC.micVol)}%</output></div></div>
+   ${ps.map(p=>`<div class="vrow"><div class="vname">${S.users[p.nick]?dot(p.nick):''}<b>${esc(p.nick)}</b><span class="lv"><i data-lv="${esc(p.nick)}"></i></span>${p.el?'':'<small class="note">연결하는 중…</small>'}</div><div class="vctl"><span class="note">듣는 크기</span><input type="range" min="0" max="200" step="5" value="${pct(VC.vol[p.nick]??1)}" data-vvol="${esc(p.nick)}" aria-label="${esc(p.nick)}님 소리 크기"><output>${pct(VC.vol[p.nick]??1)}%</output></div></div>`).join('')}
+   <div class="bar"><span class="sp"></span><button type="button" class="vleave" data-act="vleave">${VC.kind=='t'?'음성방 나가기':'통화 끊기'}</button></div>`}
+(function meter(){const lv=(an)=>{if(!an)return 0;const a=new Uint8Array(an.fftSize);an.getByteTimeDomainData(a);let s=0;for(const v of a){const x=(v-128)/128;s+=x*x}return Math.min(1,Math.sqrt(s/a.length)*4)};
+  if(VC.room){const set=(k,v)=>{const i=document.querySelector(`[data-lv="${CSS.escape(k)}"]`);if(i)i.style.width=Math.round(v*100)+'%'};set('me',VC.mute?0:lv(VC.an));Object.values(VC.peers).forEach(p=>set(p.nick,lv(p.an)))}
+  requestAnimationFrame(meter)})();
+document.addEventListener('input',e=>{const t=e.target;if(t.matches('[data-vmic]')){VC.micVol=t.value/100;if(VC.gain&&!VC.mute)VC.gain.gain.value=VC.micVol;t.nextElementSibling.textContent=t.value+'%'}
+  if(t.matches('[data-vvol]')){const n=t.dataset.vvol;VC.vol[n]=t.value/100;const P=VC.peers[n];if(P&&P.g)P.g.gain.value=VC.vol[n];t.nextElementSibling.textContent=t.value+'%'}});
+addEventListener('pagehide',()=>{if(!VC.room)return;const room=VC.room;const post=(fn,b)=>{try{fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',keepalive:true,headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(b)})}catch(e){}};
+  Object.keys(VC.peers).forEach(n=>post('aoj_sig_send',{p_token:TOKEN,p_room:room,p_to:n,p_kind:'bye',p_body:{}}));if(VC.kind=='t')post('aoj_voice_leave',{p_token:TOKEN,p_room:room})});
 const chatUnread=n=>{if(!S.me)return 0;const rd=(S.chatRead=S.chatRead||{})[n]||0;return(S.chats[chatKey(n)]||[]).filter(m=>m.from==n&&(m.id||0)>rd).length};
 const chatTotal=()=>S.me?Object.keys(S.users).filter(n=>n!=S.me).reduce((a,n)=>a+chatUnread(n),0):0;
 function chatReadSet(n){const m=S.chats[chatKey(n)]||[],last=m.length?Math.max(...m.map(x=>x.id||0)):0;if(last>((S.chatRead=S.chatRead||{})[n]||0)){S.chatRead[n]=last;if(ONLINE)rpc('aoj_chat_read_set',{p_token:TOKEN,p_other:n,p_last:last}).catch(()=>{});return true}return false}
@@ -909,11 +998,11 @@ function renderChats(focus){const el=$('#chats'),kv={};el.querySelectorAll('.cwf
   let changed=false,cchg=false;if(!document.hidden){openTeams.forEach(id=>{if(teamRead(id))changed=true});openChats.forEach(n=>{if(chatReadSet(n))cchg=true})}
   const role=(p,n)=>n==p.author?'의뢰자':p.parts.filter(x=>x.taker==n).map(x=>x.role).join(', ')||'나간 회원';
   el.innerHTML=openTeams.map(id=>{const p=S.posts.find(x=>x.id==id),m=teamMsgs(id),mem=[p.author,...new Set(p.parts.map(x=>x.taker).filter(n=>n&&n!=p.author))];
-    return`<section class="cw team" aria-label="${esc(p.title)} 팀 채팅"><header><b>팀 채팅 <small>${esc(p.title)}</small></b><button data-act="teamClose" data-id="${id}" aria-label="채팅창 닫기">닫기</button></header>
+    return`<section class="cw team" aria-label="${esc(p.title)} 팀 채팅"><header><b>팀 채팅 <small>${esc(p.title)}</small></b><button class="vbtn" data-act="vroom" data-id="${id}" title="팀 음성방">${MIC}음성방${((S.voice||{})[id]||[]).length?` <i class="vcount">${(S.voice[id]||[]).length}</i>`:''}</button><button data-act="teamClose" data-id="${id}" aria-label="채팅창 닫기">닫기</button></header>
     <div class="who2">${mem.map(n=>`<span>${S.users[n]?dot(n):''}${esc(n)} <small>${esc(role(p,n))}</small></span>`).join('')}</div>
     <div class="chatlog">${m.map(x=>!x.from?`<p class="sys">${esc(x.text)}</p>`:`<p class="${x.from==S.me?'mine':''}">${x.from==S.me?'':`<em>${esc(x.from)} · ${esc(role(p,x.from))}</em>`}${esc(x.text)}</p>`).join('')||`<span class="note">이 의뢰에 참여한 사람들만 볼 수 있는 방이에요. 첫 말을 남겨보세요.${ONLINE?'':' 체험판에서는 보낸 말이 이 기기에만 남아요.'}</span>`}</div>
     <form class="line cwf" data-key="t:${id}" data-team="${id}"><input maxlength="500" placeholder="팀에게 메시지 쓰기" aria-label="메시지" autocomplete="off"><button class="main">보내기</button></form></section>`}).join('')
-  +openChats.map(n=>{const m=S.chats[chatKey(n)]||[];return`<section class="cw" aria-label="${esc(n)}님과 채팅"><header><b>${dot(n)}${esc(n)} <small>${STN[stOf(n)]}</small></b><button data-act="chatClose" data-nick="${esc(n)}" aria-label="채팅창 닫기">닫기</button></header>
+  +openChats.map(n=>{const m=S.chats[chatKey(n)]||[];return`<section class="cw" aria-label="${esc(n)}님과 채팅"><header><b>${dot(n)}${esc(n)} <small>${STN[stOf(n)]}</small></b><button class="vbtn" data-act="vcall" data-nick="${esc(n)}" title="음성 통화">${MIC}통화</button><button data-act="chatClose" data-nick="${esc(n)}" aria-label="채팅창 닫기">닫기</button></header>
     <div class="chatlog">${m.map(x=>`<p class="${x.from==S.me?'mine':''}">${esc(x.text)}</p>`).join('')||`<span class="note">첫 인사를 보내보세요.${ONLINE?'':' 체험판에서는 보낸 말이 이 기기에만 남고 상대에게는 가지 않아요.'}</span>`}</div>
     <form class="line cwf" data-key="u:${esc(n)}" data-to="${esc(n)}"><input maxlength="300" placeholder="메시지 쓰기" aria-label="메시지" autocomplete="off"><button class="main">보내기</button></form></section>`}).join('');
   el.querySelectorAll('.cwf').forEach(f=>{if(kv[f.dataset.key])f.querySelector('input').value=kv[f.dataset.key]});
@@ -1121,6 +1210,12 @@ document.addEventListener('click',e=>{
     case'chat':if(needJoin())break;{const was=openChats.includes(d.nick);openChats=openChats.filter(n=>n!=d.nick).concat(d.nick).slice(-2);renderChats('u:'+d.nick);if(!was)[...document.querySelectorAll('.cwf')].find(f=>f.dataset.to==d.nick)?.closest('.cw').classList.add('new');break}
     case'team':if(needJoin())break;{const was=openTeams.includes(d.id);openTeams=openTeams.filter(x=>x!=d.id).concat(d.id).slice(-2);renderChats('t:'+d.id);if(!was)[...document.querySelectorAll('.cwf')].find(f=>f.dataset.team==d.id)?.closest('.cw').classList.add('new');break}
     case'teamClose':openTeams=openTeams.filter(x=>x!=d.id);renderChats();break;
+    case'vcall':startCall(d.nick);break;
+    case'vroom':joinRoom(d.id);break;
+    case'vleave':endVoice('');break;
+    case'vmute':VC.mute=!VC.mute;if(VC.gain)VC.gain.gain.value=VC.mute?0:VC.micVol;drawVoice();break;
+    case'vaccept':acceptCall();break;
+    case'vdecline':if(incoming){sigTo(incoming.room,incoming.from,'bye',{decline:1}).catch(()=>{});hideRing()}break;
     case'chatClose':openChats=openChats.filter(n=>n!=d.nick);renderChats();break;
     case'fav':{const F=favs(),i=F.indexOf(d.nick);i<0?F.push(d.nick):F.splice(i,1);pushMe(['favs']);renderRoom();break}
     case'play':playing=d.k;renderFolio();break;
@@ -1210,7 +1305,7 @@ addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if((e.source!==
 function renderAll(){setTimeout(navBadge,0);renderDone();renderWho();renderInfo();renderBoard();renderRoom()}
 document.body.classList.add('boot');
 Promise.race([rpc('aoj_snapshot',{p_token:TOKEN}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('늦음')),8000))]).then(sn=>{ONLINE=true;setTimeout(()=>window.aojHello&&aojHello(),0);drive({action:'ping'}).then(x=>{DRIVE=!!x.connected;if(view.name!='write')renderBoard()}).catch(()=>{});lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);$('#trialNote').parentNode.hidden=true;renderAll();if(S.me){if($('#gate').open)$('#gate').close()}else openGate(gateMode=='join'?'join':'login');
-  let tick=0;setInterval(()=>{tick++;if(!document.hidden||tick%4==0)refresh(true).catch(()=>{})},6000);addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true).catch(()=>{})})}).catch(()=>{renderAll();if(!S.me)openGate('login')}).finally(()=>document.body.classList.remove('boot'));
+  sigLoop();let tick=0;setInterval(()=>{tick++;if(!document.hidden||tick%4==0)refresh(true).catch(()=>{})},6000);addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true).catch(()=>{})})}).catch(()=>{renderAll();if(!S.me)openGate('login')}).finally(()=>document.body.classList.remove('boot'));
 (()=>{let lastAct=Date.now(),hb=null;const IDLE=180000;
   const send=(st,keep)=>{if(!ONLINE||!TOKEN)return;if(keep){try{fetch(SB.url+'/rest/v1/rpc/aoj_ping',{method:'POST',keepalive:true,headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({p_token:TOKEN,p_state:st})})}catch(e){}}else rpc('aoj_ping',{p_token:TOKEN,p_state:st}).catch(()=>{})};
   const set=st=>{if(st==myState)return;myState=st;send(st);if(S.me){renderMembers();renderChats();if(roomOf==S.me)renderRoom()}};
