@@ -232,6 +232,15 @@ body[data-tab=room] .wrap{max-width:1180px}
 .add{display:flex;gap:6px}.add select{flex:0 0 38%;min-width:0}.add input{flex:1;min-width:0}
 .pf{margin-bottom:12px}.pf .bar{margin-bottom:2px}.pf b{overflow-wrap:anywhere}
 .playbtn{width:100%;text-align:left;font-family:inherit;margin:4px 0}
+.pfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.pf .bar{margin-bottom:0}.pf .bar b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.thumb{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:0;border-radius:10px;overflow:hidden;background:#11131c;margin:8px 0 4px;cursor:pointer}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s var(--ease),filter .3s}
+.thumb:hover img{transform:scale(1.05);filter:brightness(.8)}
+.thumb i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(0,0,0,.62);box-shadow:0 6px 20px rgba(0,0,0,.4);transition:transform .3s var(--ease),background-color .3s}
+.thumb i::after{content:"";position:absolute;left:23px;top:17px;border-style:solid;border-width:12px 0 12px 19px;border-color:transparent transparent transparent #fff}
+.thumb:hover i{transform:scale(1.12);background:#e02a2a}
+.thumb small{position:absolute;left:0;right:0;bottom:0;padding:6px 10px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;text-align:center}
 #members{margin-top:0;padding:14px}
 .mem{list-style:none;margin:0;padding:0}
 .mem li{display:flex;align-items:center;border-bottom:1px solid var(--line)}
@@ -796,10 +805,10 @@ function renderFolio(){const el=$('#folio'),n=roomOf,u=S.users[n];if(!u){el.hidd
   el.innerHTML=`<h2>${mine?'내':esc(n)+'님의'} 링크와 포트폴리오</h2>
   <h3 class="sec" style="margin-top:6px">소셜 링크</h3>${L.length?`<ul class="lk">${L.map((x,i)=>`<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(x.label)}</b><span>${esc(x.url.replace(/^https?:\/\/(www\.)?/,''))}</span></a>${mine?`<button data-act="rmLink" data-i="${i}">빼기</button>`:''}</li>`).join('')}</ul>`:`<p class="note">${mine?'인스타그램이나 유튜브 채널 주소를 추가해 보세요.':'아직 등록한 링크가 없어요.'}</p>`}
   ${mine&&L.length<8?`<form class="form add" id="lkForm"><select id="lkLabel" aria-label="링크 종류">${SOCIAL.map(k=>`<option>${k}</option>`).join('')}</select><input id="lkUrl" inputmode="url" placeholder="주소 붙여넣기" aria-label="링크 주소"><button>추가</button></form>`:''}
-  <h3 class="sec">포트폴리오 영상</h3>${P.length?P.map((x,i)=>{const id=ytId(x.url),k=n+'|'+i;return`<div class="pf"><div class="bar"><b>${esc(x.title||'포트폴리오 '+(i+1))}</b><span class="sp"></span>${mine?`<button data-act="rmFolio" data-i="${i}">빼기</button>`:''}</div>
+  <h3 class="sec">포트폴리오 영상</h3>${P.length?'<div class="pfgrid">'+P.map((x,i)=>{const id=ytId(x.url),k=n+'|'+i;return`<div class="pf"><div class="bar"><b>${esc(x.title||'포트폴리오 '+(i+1))}</b><span class="sp"></span>${mine?`<button data-act="rmFolio" data-i="${i}">빼기</button>`:''}</div>
     ${playing==k&&!ytBlocked?`<div class="ytbox"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1" title="${esc(x.title||'포트폴리오 영상')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`
-    :ytBlocked?`<a class="yt" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener"><i></i><span>유튜브에서 보기<br><small class="note">지금 미리보기 화면은 바깥 영상을 막아요. 진짜 사이트에서는 이 자리에서 재생됩니다.</small></span></a>`
-    :`<button class="yt playbtn" data-act="play" data-k="${esc(k)}"><i></i><span>여기서 바로 재생</span></button>`}</div>`}).join(''):`<p class="note">${mine?'내 연주 영상의 유튜브 주소를 넣으면 여기서 바로 재생돼요.':'아직 등록한 영상이 없어요.'}</p>`}
+    :ytBlocked?`<a class="thumb" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" aria-label="${esc(x.title||'포트폴리오 영상')} 유튜브에서 보기"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><i></i><small>미리보기 화면에서는 유튜브로 열려요</small></a>`
+    :`<button class="thumb" data-act="play" data-k="${esc(k)}" aria-label="${esc(x.title||'포트폴리오 영상')} 재생"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><i></i></button>`}</div>`}).join('')+'</div>':`<p class="note">${mine?'내 연주 영상의 유튜브 주소를 넣으면 여기서 바로 재생돼요.':'아직 등록한 영상이 없어요.'}</p>`}
   ${mine&&P.length<10?`<form class="form add2" id="pfForm"><input id="pfTitle" maxlength="40" placeholder="영상 제목 (예: 드럼 커버)" aria-label="영상 제목"><div class="line" style="margin-top:6px"><input id="pfUrl" inputmode="url" placeholder="유튜브 주소 붙여넣기" aria-label="유튜브 주소"><button>추가</button></div></form>`:''}
   <p class="err" id="pfErr" role="alert"></p>`}
 
