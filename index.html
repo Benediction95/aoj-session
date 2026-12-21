@@ -154,6 +154,9 @@ body[data-tab=room] .wrap{max-width:1180px}
 @media (min-width:900px){body[data-tab=room] #side{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:14px;align-items:start}body[data-tab=room] #side>.card{margin-top:0}
   body[data-tab=members] .mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}body[data-tab=members] .mem li{border:1px solid var(--line);border-radius:12px;padding:4px 8px}}
 #members{padding:22px}
+@media (min-width:1100px){body[data-tab=board] .wrap{grid-template-columns:270px minmax(0,1fr) 360px!important;max-width:1840px}
+  body[data-tab=board] #members,body[data-tab=board] #side{display:block}body[data-tab=board] #members{padding:14px}
+  body[data-tab=board] #info,body[data-tab=board] #folio{display:none!important}}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:none;background:var(--paper);border-top:1px solid var(--line);padding:8px;gap:8px;z-index:5}
 .tabs button{flex:1;min-height:46px;font-weight:600}
 .tabs button[aria-pressed=true]{background:var(--pt);color:var(--onpt);border-color:var(--pt)}
@@ -932,7 +935,7 @@ document.addEventListener('click',e=>{
     case'guideOpen':{const f=$('#guideFrame');if(!f.getAttribute('src'))f.src='guide.html';$('#guideWin').showModal();break}
     case'guideClose':$('#guideWin').close();break;
     case'rmFile':draftFiles.splice(+d.i,1);drawDraft();break;
-    case'visit':e.preventDefault();roomOf=d.nick;gbPage=0;playing=null;editing=false;sel=-1;showTab('room');renderRoom();break;
+    case'visit':e.preventDefault();roomOf=d.nick;gbPage=0;playing=null;editing=false;sel=-1;if(!(document.body.dataset.tab=='board'&&innerWidth>=1100))showTab('room');renderRoom();break;
     case'edit':editing=true;sel=-1;renderRoom();break;
     case'editDone':r.hello=($('#hello')?.value||'').trim();editing=false;sel=-1;save();renderRoom();break;
     case'flip':if(r.items[sel]){r.items[sel].flip=!r.items[sel].flip;clampItem(r.items[sel]);save();drawRoom()}break;
