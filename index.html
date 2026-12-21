@@ -37,7 +37,7 @@ a{color:var(--mint)}
 .top h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.5px}
 .top p{margin:0;color:var(--sub);font-size:13px;flex:1 1 150px}
 .who{display:flex;gap:6px;align-items:center;font-size:13px}
-.hero{position:relative;min-height:clamp(300px,44vh,440px);overflow:hidden;display:flex;flex-direction:column;background:var(--bg);margin-bottom:22px;color:#fff}
+.hero{position:relative;min-height:clamp(170px,24vh,250px);overflow:hidden;display:flex;flex-direction:column;background:var(--bg);margin-bottom:22px;color:#fff}
 .hero__media{position:absolute;inset:0;animation:fade 1.4s both}
 .hero__media img,.hero__media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 38%}
 .hero__media::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(8,12,34,.55) 0%,rgba(8,12,34,.28) 40%,rgba(8,12,34,.2) 72%,var(--bg) 100%)}
@@ -72,7 +72,7 @@ a{color:var(--mint)}
 .rise{opacity:0;transform:translateY(-14px);animation:riseIn .95s var(--ease) forwards}
 @keyframes riseIn{to{opacity:1;transform:translateY(0)}}
 .d1{animation-delay:.18s}.d2{animation-delay:.26s}.d3{animation-delay:.32s}.d4{animation-delay:.38s}.d5{animation-delay:.44s}.d6{animation-delay:.72s}
-@media (max-width:900px){.nav__links{display:none}.hero{min-height:clamp(300px,46vh,420px)}.headline{font-size:clamp(1.5rem,7.4vw,3rem)}}
+@media (max-width:900px){.nav__links{display:none}.hero{min-height:clamp(150px,22vh,200px)}.headline{font-size:clamp(1.5rem,7.4vw,3rem)}}
 @media (prefers-reduced-motion:reduce){.line>span,.rise{transform:none;opacity:1}.bloom,.sweep{display:none}.wave i{animation:none}}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}}
@@ -100,12 +100,6 @@ dialog::backdrop{animation:fade .2s}
     <a class="logo rise d1" href="#" aria-label="AOJ Session 처음으로"><i class="tile"><b></b><b></b><b></b></i>AOJ Session</a>
     <ul class="nav__links"><li class="rise d2"><a href="#boardBox" data-go="board">의뢰 게시판</a></li><li class="rise d3"><a href="#members" data-go="members">회원</a></li><li class="rise d4"><a href="#roomBox" data-go="room">마이룸</a></li><li class="rise d5"><a href="#info" data-go="room">내 정보</a></li></ul>
     <div class="nav__right rise d6"><span class="who" id="who"></span></div>
-  </div>
-  <div class="hero__inner">
-    <h1 class="headline"><span class="line"><span>함께 연주할 세션을</span></span><span class="line"><span>지금 여기서 만나세요</span></span></h1>
-    <p class="sub rise d6">곡에 필요한 파트를 올리고, 내 파트로 참여하세요.</p>
-    <div class="cta rise d6"><button class="main" data-act="write">의뢰하기</button><a class="glass" href="#boardBox" data-go="board">게시판 보기</a></div>
-    <div class="wave rise d6" id="wave" aria-hidden="true"></div>
   </div>
 </header>
 <div class="trial"><span id="trialNote">체험판이에요. 쓴 글과 꾸민 방은 지금 이 기기에만 저장되고, 다른 사람에게는 아직 보이지 않아요.</span></div>
@@ -919,11 +913,7 @@ addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if(e.source!==f
   const got=d.files.filter(x=>x&&x.blob instanceof Blob&&typeof x.name=='string').map(x=>new File([x.blob],x.name.slice(0,120),{type:x.blob.type}));if(!got.length)return;
   if(view.name!='write'){if(!S.me)return;draftFiles=[];draftParts=[{role:myRoles()[0]||'드럼',pay:'크래딧'}];view={name:'write'};renderBoard()}
   draftFiles.push(...got);drawDraft();$('#guideWin').close();const n=$('#wGuideNote');if(n)n.textContent='가이드 파일 '+got.length+'개를 첨부했어요: '+got.map(x=>x.name).join(', ')});
-(()=>{const w=$('#wave'),still=matchMedia('(prefers-reduced-motion:reduce)').matches,N=62;let h='';
-  for(let i=0;i<N;i++){const u=i/(N-1),g=(c,wd,a)=>a*Math.exp(-(((u-c)/wd)**2)),v=.14+.1*(hash(i,7)%100/100)+g(.25,.05,.8)+g(.33,.04,.35)+g(.68,.06,.4);
-    const c=u<.5?[85+49*u*2,96+66*u*2,255]:[134+26*(u-.5)*2,162-31*(u-.5)*2,255];
-    h+=`<i style="height:${Math.round(Math.min(1,v)*38)}px;background:rgb(${c.map(Math.round)});animation-delay:${-(hash(i,3)%1600)}ms"></i>`}
-  w.innerHTML=h;const v=$('#heroVideo');v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');let blobbed=false;
+(()=>{const v=$('#heroVideo');v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');let blobbed=false;
   const go=()=>{if(v.paused){const p=v.play();if(p&&p.catch)p.catch(()=>{})}};
   const viaBlob=()=>{if(blobbed)return;blobbed=true;fetch('assets/murmur.mp4').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{v.src=URL.createObjectURL(new Blob([b],{type:'video/mp4'}));v.load();go()}).catch(()=>{})};
   go();v.addEventListener('canplay',go);v.addEventListener('error',viaBlob,true);
