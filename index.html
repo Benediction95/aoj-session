@@ -76,7 +76,9 @@ button.main:hover::after{left:130%}
 .nav__links{display:flex;gap:clamp(1.1rem,2.2vw,2.15rem);list-style:none;margin:0;padding:0;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 .nav__links a{font-size:clamp(.95rem,1.05vw,1.05rem);padding:.15rem 0;display:inline-block;position:relative;color:var(--ink);text-decoration:none}
 .nav__links a::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:right;transition:transform .5s var(--ease)}
-.nav__links a:hover::after{transform:scaleX(1);transform-origin:left}
+.nav__links a:hover::after,.nav__links a[aria-current=page]::after{transform:scaleX(1);transform-origin:left}
+.nav__links a[aria-current=page]{font-weight:700}
+.nav__links a::after{height:2px;bottom:-6px;background:var(--pt)}
 .nav__right{display:flex;align-items:center;gap:.8rem}
 .nav__right .who{font-size:15px;font-weight:600;color:var(--ink)}
 .theme{position:relative}
@@ -126,8 +128,8 @@ dialog::backdrop{animation:fade .2s}
 </style>
 <header class="hero">
   <div class="nav">
-    <a class="logo rise d1" href="#" aria-label="AOJ Session 처음으로"><img class="tile" src="assets/logo-mark.png" alt="" width="34" height="34">AOJ Session</a>
-    <ul class="nav__links"><li class="rise d2"><a href="#boardBox" data-go="board">의뢰 게시판</a></li><li class="rise d3"><a href="#members" data-go="members">회원</a></li><li class="rise d4"><a href="#roomBox" data-go="room">마이룸</a></li><li class="rise d5"><a href="#info" data-go="room">내 정보</a></li></ul>
+    <a class="logo rise d1" href="#board" data-go="board" aria-label="AOJ Session 처음으로"><img class="tile" src="assets/logo-mark.png" alt="" width="34" height="34">AOJ Session</a>
+    <ul class="nav__links"><li class="rise d2"><a href="#board" data-go="board">의뢰 게시판</a></li><li class="rise d3"><a href="#members" data-go="members">회원</a></li><li class="rise d4"><a href="#room" data-go="room">마이룸</a></li><li class="rise d5"><a href="#info" data-go="info">내 정보</a></li></ul>
     <div class="nav__right rise d6"><div class="theme" id="theme"><button type="button" id="themeBtn" aria-haspopup="true" aria-expanded="false"><i id="themeDot"></i>테마</button><ul id="themeList" hidden></ul></div><span class="who" id="who"></span></div>
   </div>
 </header>
@@ -142,13 +144,21 @@ dialog::backdrop{animation:fade .2s}
 #boardBox>.in{border:1px solid var(--line);border-radius:14px;padding:22px}
 #boardBox h2{font-size:24px}
 #roomBox h2{font-size:16px;font-weight:400}
-@media (max-width:1400px){.wrap{grid-template-columns:250px minmax(0,1fr) 350px}}
-@media (max-width:1100px){.wrap{grid-template-columns:200px minmax(0,1fr) 300px}}
-@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}#members,#boardBox,#side{display:none}body[data-tab=members] #members,body[data-tab=board] #boardBox,body[data-tab=room] #side{display:block}}
+.wrap{grid-template-columns:minmax(0,1fr)!important;max-width:1080px}
+#members,#boardBox,#side{display:none}
+body[data-tab=members] #members,body[data-tab=board] #boardBox,body[data-tab=room] #side,body[data-tab=info] #side{display:block}
+body[data-tab=room] #info,body[data-tab=info] #roomBox,body[data-tab=info] #folio{display:none!important}
+body[data-tab=info] .wrap{max-width:720px}
+body[data-tab=info] #info{margin-top:0}
+body[data-tab=room] .wrap{max-width:1180px}
+@media (min-width:900px){body[data-tab=room] #side{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:14px;align-items:start}body[data-tab=room] #side>.card{margin-top:0}
+  body[data-tab=members] .mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}body[data-tab=members] .mem li{border:1px solid var(--line);border-radius:12px;padding:4px 8px}}
+#members{padding:22px}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:none;background:var(--paper);border-top:1px solid var(--line);padding:8px;gap:8px;z-index:5}
 .tabs button{flex:1;min-height:46px;font-weight:600}
 .tabs button[aria-pressed=true]{background:var(--pt);color:var(--onpt);border-color:var(--pt)}
-@media (max-width:860px){.tabs{display:flex}}
+@media (max-width:900px){.tabs{display:flex}}
+.tabs button{padding:7px 4px}
 </style>
 <main class="wrap">
 <section class="card glow" id="members" aria-label="회원"></section>
@@ -232,12 +242,15 @@ body.boot .wrap,body.boot .trial{visibility:hidden}
 body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:grid;place-items:center;color:var(--sub);font-size:16px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:9;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;max-width:min(92vw,420px);box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #chats{position:fixed;right:12px;bottom:12px;display:flex;gap:10px;align-items:flex-end;z-index:6;pointer-events:none}
-.cw{pointer-events:auto;width:290px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgba(20,26,48,.25);display:flex;flex-direction:column;overflow:hidden}
+.cw{pointer-events:auto;width:400px;max-width:calc(100vw - 24px);background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgba(20,26,48,.25);display:flex;flex-direction:column;overflow:hidden}
 .cw header{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 14px;background:var(--ink);color:var(--paper)}.cw header b{flex:1;overflow-wrap:anywhere}
 .cw header button{min-height:30px;padding:2px 10px}
-.cw .chatlog{height:240px;max-height:38vh;padding:10px;margin:0}
+.cw .chatlog{height:460px;max-height:58vh;padding:14px;margin:0;gap:8px}
+.cw .chatlog p{font-size:15px;padding:9px 13px}
+.cw form input{min-height:44px;font-size:15px}
+.cw header{padding:11px 10px 11px 16px}.cw header b{font-size:16px}
 .cw form{padding:8px;border-top:1px solid var(--line);margin:0}
-@media (max-width:860px){#chats{left:8px;right:8px;bottom:72px}.cw{width:100%}.cw:not(:last-child){display:none}}
+@media (max-width:860px){#chats{left:8px;right:8px;bottom:72px}.cw{width:100%}.cw .chatlog{height:56vh;max-height:56vh}.cw:not(:last-child){display:none}}
 .chatlog{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin:8px 0}
 .chatlog p{margin:0;padding:7px 11px;border-radius:12px;background:var(--soft);max-width:85%;align-self:flex-start;overflow-wrap:anywhere}
 .chatlog p.mine{align-self:flex-end;background:var(--pt);color:var(--onpt)}
@@ -300,9 +313,10 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 <div id="toast" role="status" hidden></div>
 <div id="upbox" role="status" hidden></div>
 <nav class="tabs" aria-label="화면 바꾸기">
-  <button data-tab="members" aria-pressed="false">회원</button>
   <button data-tab="board" aria-pressed="true">의뢰 게시판</button>
-  <button data-tab="room" aria-pressed="false">마이룸 · 내 정보</button>
+  <button data-tab="members" aria-pressed="false">회원</button>
+  <button data-tab="room" aria-pressed="false">마이룸</button>
+  <button data-tab="info" aria-pressed="false">내 정보</button>
 </nav>
 
 <style>
@@ -870,13 +884,15 @@ $('#jPay').innerHTML=PAYS_ALL.map(p=>`<option>${p}</option>`).join('');
 async function pwHash(id,pw){const t=id+':'+pw;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('aoj-trial:'+t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const c of t)h=(Math.imul(h,33)^c.codePointAt(0))>>>0;return'x'+h.toString(16)}}
 const byId=id=>Object.entries(S.users).find(([,u])=>u.id&&u.id==id);
 function needJoin(){if(S.me)return false;openGate('login');return true}
-const showTab=t=>{document.body.dataset.tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab==t))};
+const PAGES=['board','members','room','info'];
+const showTab=(t,quiet)=>{if(!PAGES.includes(t))t='board';const ch=document.body.dataset.tab!=t;document.body.dataset.tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab==t));document.querySelectorAll('.nav__links a').forEach(a=>{if(a.dataset.go==t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(!quiet&&location.hash!='#'+t)history.pushState(null,'','#'+t);if(ch)window.scrollTo(0,0);if(t=='room'&&typeof drawRoom=='function')requestAnimationFrame(()=>drawRoom())};
+const goMine=()=>{if(S.me&&roomOf!=S.me){roomOf=S.me;gbPage=0;playing=null;sel=-1;renderRoom()}};
+addEventListener('popstate',()=>showTab(location.hash.slice(1),true));
 
 /* ---------- 누르기 ---------- */
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;ANIM=!!(d.part||d.mine||/^(list|open|write)$/.test(d.act||''));
-  if(d.tab){showTab(d.tab);if(d.tab=='room')drawRoom();return}
-  if(d.go){e.preventDefault();showTab(d.go);if(d.go=='room')drawRoom();document.querySelector(t.getAttribute('href'))?.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(d.tab||d.go){e.preventDefault();const p=d.tab||d.go;if(p=='room')goMine();showTab(p);return}
   if(d.gate)return openGate(d.gate);
   if(d.jrole){const i=jr.indexOf(d.jrole);i<0?jr.push(d.jrole):jr.splice(i,1);$('#jErr').textContent='';return drawJRoles()}
   if(d.part){filt.part=d.part;return renderBoard()}
@@ -916,7 +932,7 @@ document.addEventListener('click',e=>{
     case'guideOpen':{const f=$('#guideFrame');if(!f.getAttribute('src'))f.src='guide.html';$('#guideWin').showModal();break}
     case'guideClose':$('#guideWin').close();break;
     case'rmFile':draftFiles.splice(+d.i,1);drawDraft();break;
-    case'visit':e.preventDefault();roomOf=d.nick;gbPage=0;playing=null;editing=false;sel=-1;showTab('room');renderRoom();$('#roomBox').scrollIntoView({block:'nearest'});break;
+    case'visit':e.preventDefault();roomOf=d.nick;gbPage=0;playing=null;editing=false;sel=-1;showTab('room');renderRoom();break;
     case'edit':editing=true;sel=-1;renderRoom();break;
     case'editDone':r.hello=($('#hello')?.value||'').trim();editing=false;sel=-1;save();renderRoom();break;
     case'flip':if(r.items[sel]){r.items[sel].flip=!r.items[sel].flip;clampItem(r.items[sel]);save();drawRoom()}break;
@@ -983,6 +999,7 @@ function renderAll(){renderWho();renderInfo();renderBoard();renderRoom()}
 document.body.classList.add('boot');
 Promise.race([rpc('aoj_snapshot',{p_token:TOKEN}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('늦음')),8000))]).then(sn=>{ONLINE=true;drive({action:'ping'}).then(x=>{DRIVE=!!x.connected;if(view.name!='write')renderBoard()}).catch(()=>{});lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);$('#trialNote').parentNode.hidden=true;renderAll();if(S.me){if($('#gate').open)$('#gate').close()}else openGate(gateMode=='join'?'join':'login');
   setInterval(()=>{if(!document.hidden)refresh(true).catch(()=>{})},6000);addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true).catch(()=>{})})}).catch(()=>{renderAll();if(!S.me)openGate('login')}).finally(()=>document.body.classList.remove('boot'));
+showTab(location.hash.slice(1)||'board',true);
 </script>
 </body>
 </html>
