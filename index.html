@@ -1005,7 +1005,7 @@ addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if(e.source!==f
   draftFiles.push(...got);drawDraft();$('#guideWin').close();const n=$('#wGuideNote');if(n)n.textContent='가이드 파일 '+got.length+'개를 첨부했어요: '+got.map(x=>x.name).join(', ')});
 (()=>{
   const fine=matchMedia('(hover:hover)').matches;if(fine)addEventListener('pointermove',e=>{document.querySelectorAll('.glow').forEach(el=>{const r=el.getBoundingClientRect();el.style.setProperty('--mx',(e.clientX-r.left)+'px');el.style.setProperty('--my',(e.clientY-r.top)+'px')})},{passive:true})})();
-(()=>{const TH=[["night", "밤", "#0a0f24", "#8fa0ff"], ["day", "낮", "#eef2f9", "#3f55e0"], ["vintage", "빈티지", "#efe4cf", "#b5532a"], ["forest", "숲", "#08140f", "#5fd39a"], ["sunset", "노을", "#1a0d14", "#ff8a5c"]],btn=$('#themeBtn'),ul=$('#themeList'),dot=$('#themeDot');
+(()=>{const TH=[["day", "낮", "#eef2f9", "#3f55e0"], ["night", "밤", "#0a0f24", "#8fa0ff"], ["vintage", "빈티지", "#efe4cf", "#b5532a"], ["forest", "숲", "#08140f", "#5fd39a"], ["sunset", "노을", "#1a0d14", "#ff8a5c"]],btn=$('#themeBtn'),ul=$('#themeList'),dot=$('#themeDot');
   const sw=t=>`linear-gradient(135deg,${t[2]} 50%,${t[3]} 50%)`;
   function set(k,keep){const t=TH.find(x=>x[0]==k)||TH.find(x=>x[0]=='day');document.documentElement.dataset.theme=t[0];if(!keep)try{localStorage.setItem('aoj-theme',t[0])}catch(e){}
     dot.style.background=sw(t);ul.innerHTML=TH.map(x=>`<li><button type="button" data-theme-pick="${x[0]}" aria-pressed="${x[0]==t[0]}"><i style="background:${sw(x)}"></i>${x[1]}</button></li>`).join('')}
