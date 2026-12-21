@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AOJ Session</title>
+<meta name="claude:search" content="AOJ Session은 악기·보컬 세션 연주자들이 서로 의뢰를 주고받는 게시판 체험판입니다. 로그인이나 회원가입을 하고 들어와, 가운데 구인 의뢰 게시판에서 내 파트에 참여하거나 파트별 페이와 마감기한을 정해 의뢰를 올리고 유튜브 주소와 멀티 파일을 붙이며, 오른쪽에서는 옛 미니홈피처럼 도트 그림 미니룸을 악기·가구·조명·식물 같은 수백 가지 꾸미기로 꾸밉니다. 홈페이지는 깔끔한 요즘 화면이고 미니룸만 쿼터뷰 도트 그림입니다. 의뢰 글을 쓸 때 가이드 만들기 창에서 클릭·가이드 음원을 만들어 바로 첨부할 수 있습니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard/dist/web/static/pretendard.css">
+<style>
+/* 설계: 홈페이지는 깔끔한 요즘 화면, 오른쪽 미니룸 상자만 2000년대 미니홈피 도트 느낌 */
+:root{--bg:#f2f3f0;--frame:#5d7fd0;--paper:#fff;--ink:#16181d;--sub:#646b78;--line:#dcdfe4;--pt:#2545d9;--mint:#0d8a6f;--soft:#f1f3f8}
+@media (prefers-color-scheme:dark){:root{--bg:#111318;--frame:#3b55a0;--paper:#1a1d24;--ink:#eceef2;--sub:#9aa1ae;--line:#2e333d;--pt:#7d93ff;--mint:#4fd0b8;--soft:#232730}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 'Pretendard',system-ui,sans-serif;padding-bottom:76px}
+button,select,input,textarea{font-family:inherit}
+.px{font-weight:700}
+#roomBox,#roomBox button,#roomBox input{font-family:'Galmuri11','Pretendard',sans-serif}
+#roomBox{--pt:#f26a0f;--line:#b9c6e6;--soft:#eef3fd}
+@media (prefers-color-scheme:dark){#roomBox{--pt:#ff9040;--line:#37436e;--soft:#232d50}#room{background:linear-gradient(#1b2340,#232d50)!important}}
+#roomBox button{border-radius:4px;border-color:var(--frame)}
+#roomBox .px{font-weight:400}
+button,select,input,textarea{font-size:14px;color:var(--ink)}
+button{cursor:pointer;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 14px;min-height:38px}
+button.main{background:var(--pt);border-color:var(--pt);color:#fff}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,canvas:focus-visible{outline:2px solid var(--pt);outline-offset:2px}
+input,select,textarea{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+a{color:var(--mint)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-tab="board">
+
+<style>
+.top{max-width:1320px;margin:0 auto;padding:14px 12px 8px;display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.top h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.5px}
+.top p{margin:0;color:var(--sub);font-size:13px;flex:1 1 150px}
+.who{display:flex;gap:6px;align-items:center;font-size:13px}
+.trial{max-width:1320px;margin:0 auto 8px;padding:0 12px;font-size:12px;color:var(--sub)}
+.trial span{background:var(--soft);border-radius:8px;padding:6px 10px;display:inline-block}
+</style>
+<header class="top">
+  <h1>AOJ Session</h1>
+  <span class="sp"></span>
+  <div class="who" id="who"></div>
+</header>
+<div class="trial"><span>체험판이에요. 쓴 글과 꾸민 방은 지금 이 기기에만 저장되고, 다른 사람에게는 아직 보이지 않아요.</span></div>
+
+<style>
+.wrap{max-width:1320px;margin:0 auto;padding:0 12px;display:grid;grid-template-columns:210px minmax(0,1fr) 340px;gap:12px;align-items:start}
+.box{background:var(--frame);border-radius:10px;padding:6px}
+.box>.in{background:var(--paper);border:1px dashed var(--line);border-radius:6px;padding:12px;min-width:0}
+.box h2{margin:0 0 10px;font-size:18px}
+#boardBox{background:none;padding:0}
+#boardBox>.in{border:1px solid var(--line);border-radius:14px;padding:18px}
+#roomBox h2{font-size:16px;font-weight:400}
+@media (max-width:1100px){.wrap{grid-template-columns:170px minmax(0,1fr) 300px}}
+@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}#members,#boardBox,#side{display:none}body[data-tab=members] #members,body[data-tab=board] #boardBox,body[data-tab=room] #side{display:block}}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:none;background:var(--paper);border-top:1px solid var(--line);padding:8px;gap:8px;z-index:5}
+.tabs button{flex:1;min-height:46px;font-weight:600}
+.tabs button[aria-pressed=true]{background:var(--pt);color:#fff;border-color:var(--pt)}
+@media (max-width:860px){.tabs{display:flex}}
+</style>
+<main class="wrap">
+<section class="card" id="members" aria-label="회원"></section>
+
+<style>
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.chip{padding:4px 12px;min-height:34px;border-radius:999px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.sp{flex:1}
+.list{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}
+.list li{border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:14px 6px;font-family:inherit;min-height:0}
+.row:hover{background:var(--soft)}
+.row b{font-weight:600;font-size:16px;overflow-wrap:anywhere}
+.row small{grid-column:2/4;color:var(--sub);font-size:13px}
+.kind{font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;color:#fff;background:var(--pt);align-self:start;margin-top:3px;white-space:nowrap}
+.kind.give{background:var(--mint)}
+.pay{font-size:14px;font-weight:700;white-space:nowrap}
+.ex{font-size:11px;font-weight:400;border:1px solid var(--line);border-radius:999px;padding:0 6px;color:var(--sub);margin-left:6px;white-space:nowrap}
+.empty{padding:28px 8px;text-align:center;color:var(--sub)}
+.post h3{margin:8px 0;font-size:22px;line-height:1.35;overflow-wrap:anywhere}
+.meta{color:var(--sub);font-size:13px;display:flex;gap:4px 12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px}
+.body{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;font-size:15px}
+.yt{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px;text-decoration:none;color:var(--ink);background:var(--soft);margin:8px 0}
+.yt i{flex:none;width:52px;height:36px;border-radius:8px;background:#e02a2a;position:relative}
+.yt i::after{content:"";position:absolute;left:21px;top:10px;border:8px solid transparent;border-left:13px solid #fff;border-right:0}
+.yt span{min-width:0;overflow-wrap:anywhere;font-size:13px}
+.ytbox{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000;margin:8px 0 4px}
+.ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.fk{font-style:normal;font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;color:#fff;background:var(--sub);white-space:nowrap}
+.fk-음원{background:var(--mint)}.fk-영상{background:var(--pt)}
+.files{list-style:none;margin:8px 0;padding:0}
+.files li{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:14px}
+.files li span{flex:1;min-width:0;overflow-wrap:anywhere}
+.files li button{min-height:28px;padding:2px 8px}
+.note{font-size:12px;color:var(--sub)}
+.cm{border-top:1px solid var(--line);margin-top:18px;padding-top:12px}
+.cm p{margin:0;padding:10px 2px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.cm p b{font-weight:700;margin-right:8px}
+.line{display:flex;gap:6px;margin-top:8px}
+.line input{flex:1;min-width:0}
+.acc{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between;background:var(--soft);border-radius:10px;padding:12px 14px;margin:14px 0}
+.sec{margin:26px 0 6px;font-size:16px}
+.row{display:block}.row b{display:block}.row small{display:block;margin-top:3px}
+.ty{display:inline-block;font-size:12px;font-weight:700;background:var(--pt);color:#fff;border-radius:999px;padding:1px 9px;margin-right:6px;vertical-align:2px}
+.ex.end{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.ex.open{color:var(--mint);border-color:var(--mint)}
+.slots{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.slot{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;padding:12px 4px;border-bottom:1px solid var(--line)}
+.slot>b{min-width:6.5em}.slot .st{flex:1;min-width:8em;text-align:right}
+.slot .up{flex-basis:100%;background:var(--soft);border-radius:10px;padding:12px}
+.slot .up .files li{background:var(--paper)}
+.upbtn{display:inline-block;background:var(--pt);color:#fff;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:600;position:relative}
+.upbtn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.upbtn:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.prow{display:flex;gap:6px;margin-bottom:6px}.prow select{flex:1;min-width:0}
+#side{min-width:0}
+.lk{list-style:none;margin:0 0 8px;padding:0}
+.lk li{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.lk a{flex:1;min-width:0;display:block;border:1px solid var(--line);border-radius:8px;padding:8px 12px;text-decoration:none;color:var(--ink)}
+.lk a:hover{background:var(--soft)}.lk b{display:block}.lk span{display:block;color:var(--mint);font-size:13px;overflow-wrap:anywhere}
+.add{display:flex;gap:6px}.add select{flex:0 0 38%;min-width:0}.add input{flex:1;min-width:0}
+.pf{margin-bottom:12px}.pf .bar{margin-bottom:2px}.pf b{overflow-wrap:anywhere}
+.playbtn{width:100%;text-align:left;font-family:inherit;margin:4px 0}
+#members{margin-top:0;padding:14px}
+.mem{list-style:none;margin:0;padding:0}
+.mem li{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.mem li:hover,.mem li[aria-current=true]{background:var(--soft)}
+.mem .mwho{display:block;flex:1;min-width:0;text-align:left;border:0;border-radius:0;padding:10px 4px;background:none}
+.mem b{display:block;overflow-wrap:anywhere}.mem span{display:block;color:var(--sub);font-size:13px}
+.mem .ib{border:0;background:none;padding:4px 6px;min-height:36px;font-size:13px;color:var(--sub)}
+.mem .ib.on,.star{color:#e0a400;font-style:normal;margin-right:3px}
+#chats{position:fixed;right:12px;bottom:12px;display:flex;gap:10px;align-items:flex-end;z-index:6;pointer-events:none}
+.cw{pointer-events:auto;width:290px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgba(20,26,48,.25);display:flex;flex-direction:column;overflow:hidden}
+.cw header{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 14px;background:var(--ink);color:var(--paper)}.cw header b{flex:1;overflow-wrap:anywhere}
+.cw header button{min-height:30px;padding:2px 10px}
+.cw .chatlog{height:240px;max-height:38vh;padding:10px;margin:0}
+.cw form{padding:8px;border-top:1px solid var(--line);margin:0}
+@media (max-width:860px){#chats{left:8px;right:8px;bottom:72px}.cw{width:100%}.cw:not(:last-child){display:none}}
+.chatlog{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.chatlog p{margin:0;padding:7px 11px;border-radius:12px;background:var(--soft);max-width:85%;align-self:flex-start;overflow-wrap:anywhere}
+.chatlog p.mine{align-self:flex-end;background:var(--pt);color:#fff}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:12px}
+.card h2{margin:0 0 8px;font-size:18px}
+.me{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 12px}.me dt{color:var(--sub)}.me dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.mini{list-style:none;margin:0;padding:0}
+.mini button{display:block;width:100%;text-align:left;margin-bottom:6px;padding:9px 12px}
+.mini b{display:block}.mini span{display:block;color:var(--sub);font-size:13px;overflow-wrap:anywhere}
+.form label{display:block;margin:14px 0 4px;font-size:14px;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{display:flex;gap:6px}
+.seg label{flex:1;margin:0;border:1px solid var(--line);border-radius:8px;padding:10px;text-align:center;cursor:pointer}
+.seg input{position:absolute;opacity:0;width:1px}
+.seg label:has(input:checked){background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.seg label:has(input:focus-visible){outline:2px solid var(--pt)}
+.err{color:#d02020;font-size:13px;min-height:1.2em}
+</style>
+<section class="box" id="boardBox"><div class="in" id="board" aria-live="polite"></div></section>
+
+<style>
+#room{width:100%;aspect-ratio:200/172;image-rendering:pixelated;border:2px solid var(--frame);border-radius:4px;display:block;background:linear-gradient(#dfe9fb,#f6f9ff)}
+#room.edit{touch-action:none;border-color:var(--pt);cursor:grab}
+.hello{margin:8px 0;padding:8px;background:var(--soft);border-radius:4px;font-size:13px;overflow-wrap:anywhere}
+.inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;margin:8px 0;max-height:300px;overflow:auto;padding:2px}
+.cats{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+#roomBox .cats .chip{padding:2px 8px;min-height:30px;font-size:13px}
+.inv .grp{grid-column:1/-1;font-size:13px;margin-top:4px}
+.sws{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px}
+#roomBox .swb{width:30px;height:30px;min-height:30px;padding:0;border:1px solid var(--ink);border-radius:4px}
+#roomBox .swb[aria-pressed=true]{outline:3px solid var(--pt);outline-offset:1px}
+.pick{background:var(--soft);border-radius:4px;padding:8px;margin:8px 0}
+.pick .sws{margin:6px 0}
+.inv small{font-size:10px;color:var(--sub)}
+.inv button.it{padding:4px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;font-size:11px;min-height:62px;border-color:var(--line)}
+
+.inv canvas{image-rendering:pixelated;max-width:54px;max-height:46px}
+.sw{width:28px;height:28px;border-radius:3px;border:1px solid var(--ink)}
+.gb{margin-top:12px;border-top:2px solid var(--frame);padding-top:8px}
+.gb p{margin:0;padding:6px 2px;border-bottom:1px dotted var(--line);font-size:13px;overflow-wrap:anywhere}
+.gb p b{font-weight:normal;color:var(--frame);margin-right:6px}
+.pg{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:8px 0}
+#roomBox .pg button{min-height:30px;min-width:30px;padding:0 6px}
+#roomBox .pg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.gb p .del{float:right;min-height:26px;padding:1px 8px;font-size:12px;margin-left:6px}
+.visit{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+</style>
+<aside id="side"><div class="box" id="roomBox"><div class="in">
+  <h2 id="roomTitle">미니룸</h2>
+  <canvas id="room" width="200" height="172" tabindex="0" aria-label="도트 그림 미니룸"></canvas>
+  <div id="roomUI"></div>
+</div></div><section class="card" id="folio" hidden></section><section class="card" id="info"></section></aside>
+</main>
+
+<dialog id="guideWin" aria-label="Super Fast Guide Amen">
+  <header><b>Super Fast Guide Amen</b><span>가이드를 다 만들면 위쪽의 "AOJ 첨부하기"를 누르세요</span><button data-act="guideClose">닫기</button></header>
+  <iframe id="guideFrame" title="Super Fast Guide Amen 가이드 만들기"></iframe>
+</dialog>
+<div id="chats"></div>
+<nav class="tabs" aria-label="화면 바꾸기">
+  <button data-tab="members" aria-pressed="false">회원</button>
+  <button data-tab="board" aria-pressed="true">의뢰 게시판</button>
+  <button data-tab="room" aria-pressed="false">마이룸 · 내 정보</button>
+</nav>
+
+<style>
+dialog{border:0;border-radius:16px;padding:0;background:var(--paper);color:var(--ink);width:min(92vw,380px)}
+dialog::backdrop{background:rgba(20,26,48,.55)}
+dialog .gin{padding:22px}
+#guideWin{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border-radius:0;background:#0e1013}
+#guideWin[open]{display:flex;flex-direction:column}
+#guideWin header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--ink);color:var(--paper)}
+#guideWin header span{flex:1;font-size:13px;opacity:.8;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#guideWin header button{min-height:32px}
+#guideWin iframe{flex:1;width:100%;border:0;background:#0e1013}
+dialog h2{font-weight:800}
+.wide{flex:1;width:100%;margin-top:6px;min-height:44px}
+.seg button{flex:1}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+[hidden]{display:none!important}
+dialog h2{margin:0 0 6px;font-size:17px}
+</style>
+<dialog id="gate"><div class="gin">
+  <h2 id="gTitle">AOJ Session</h2>
+  <div class="seg" id="gTabs"><button type="button" data-gate="login" aria-pressed="true">로그인</button><button type="button" data-gate="join" aria-pressed="false">회원가입</button></div>
+  <form class="form" id="loginForm">
+    <label for="lId">아이디</label><input id="lId" maxlength="20" required autocomplete="username" autocapitalize="off">
+    <label for="lPw">비밀번호</label><input id="lPw" type="password" maxlength="40" required autocomplete="current-password">
+    <p class="err" id="lErr" role="alert"></p>
+    <button class="main wide">로그인</button>
+  </form>
+  <form class="form" id="joinForm" hidden>
+    <div id="jAcct"><label for="jId">아이디</label><input id="jId" maxlength="20" autocomplete="username" autocapitalize="off" placeholder="영문·숫자 4자 이상">
+    <label for="jPw">비밀번호</label><input id="jPw" type="password" maxlength="40" autocomplete="new-password" placeholder="6자 이상"></div>
+    <label for="jNick">닉네임</label><input id="jNick" maxlength="30" autocomplete="off">
+    <p class="note" id="jNote">체험판에서는 가입 정보가 이 기기에만 저장돼요. 다른 곳에서 쓰는 비밀번호는 넣지 마세요.</p>
+    <label>내 파트 (여러 개 골라도 돼요)</label><div class="bar" id="jRoles"></div>
+    <label>성별</label><div class="seg"><label><input type="radio" name="sex" value="남">남</label><label><input type="radio" name="sex" value="여">여</label></div>
+    <label for="jPay">희망 페이</label><select id="jPay"></select>
+    <label for="jBio">한 줄 소개</label><input id="jBio" maxlength="40" placeholder="예) 가스펠 드럼 10년차">
+    <p class="err" id="jErr" role="alert"></p>
+    <div class="bar"><button type="button" id="jClose" data-act="gClose" hidden>닫기</button><button class="main wide" id="jGo">가입하기</button></div>
+  </form>
+</div></dialog>
+
+<script>
+const PARTS=['작곡가','편곡가','믹싱·마스터링','보컬','기타','드럼','베이스','건반'];
+const INST=['기타','드럼','베이스','건반'],PAYS=['크래딧',...Array.from({length:9},(_,i)=>(i+1)*5+'만원')];
+const KEY='aoj-session-v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const day=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()};
+const size=n=>n>1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
+const ytId=u=>(String(u).match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/)||[])[1];
+
+/* ---------- 쿼터뷰 도트 그림: 작은 입체 덩어리를 쌓아 비스듬한 시점으로 찍어낸다 ---------- */
+const O='#2a2440',FL=96,WH=64,RW=200,RH=172,CX=100,OY=70;
+const rgbC={},rgb=h=>rgbC[h]||(rgbC[h]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
+const hash=(a,b)=>(Math.imul(a|0,73856093)^Math.imul(b|0,19349663))>>>0;
+const B=(x,y,z,w,d,h,c)=>['b',x,y,z,w,d,h,c],C=(cx,cy,z,r,h,c)=>['c',cx,cy,z,r,h,c],Sp=(cx,cy,cz,r,c)=>['s',cx,cy,cz,r,c],
+  HY=(cx,cz,r,y0,y1,c)=>['hy',cx,cz,r,y0,y1,c],HX=(cy,cz,r,x0,x1,c)=>['hx',cy,cz,r,x0,x1,c];
+function at(P,x,y,z){for(let i=P.length-1;i>=0;i--){const p=P[i];switch(p[0]){
+  case'b':if(x>=p[1]&&x<p[1]+p[4]&&y>=p[2]&&y<p[2]+p[5]&&z>=p[3]&&z<p[3]+p[6])return p[7];break;
+  case'c':if(z>=p[3]&&z<p[3]+p[5]&&(x-p[1])**2+(y-p[2])**2<p[4]*p[4])return p[6];break;
+  case's':if((x-p[1])**2+(y-p[2])**2+(z-p[3])**2<p[4]*p[4])return p[5];break;
+  case'hy':if(y>=p[4]&&y<p[5]&&(x-p[1])**2+(z-p[2])**2<p[3]*p[3])return p[6];break;
+  case'hx':if(x>=p[4]&&x<p[5]&&(y-p[1])**2+(z-p[2])**2<p[3]*p[3])return p[6];break}}return null}
+const RED='#c8302c',CRM='#f4ead8',GLD='#e8c33a',MT='#7c7c88',WD='#a8743c',WD2='#8a5a2b',DK='#33333c',BK='#15151a',WHT='#f4f4f6';
+const tintC={},tint=(h,k)=>tintC[h+k]||(tintC[h+k]='#'+rgb(h).map(v=>Math.max(0,Math.min(255,Math.round(v*k))).toString(16).padStart(2,'0')).join(''));
+const PAL={빨강:'#c8302c',주황:'#e2672b',노랑:'#e8c33a',초록:'#2f9a57',민트:'#39b8a6',하늘:'#59b8f0',파랑:'#2f6fd0',남색:'#34406b',보라:'#7b3fd1',분홍:'#f08aa8',흰색:'#f1f1f4',회색:'#8a8a96',검정:'#2a2a32',갈색:'#8a5a2b',베이지:'#e3cfa8'};
+const WOODS={나무:'#a8743c',밝은나무:'#d8b27a',짙은나무:'#6b4423',흰색:'#f1f1f4',검정:'#33333c',체리:'#9a4a3a'};
+const V=(s,P=PAL)=>s.split(' ').map(n=>[n,P[n]]),ALLC=Object.keys(PAL).join(' '),WV=s=>V(s,WOODS),ALLW=Object.keys(WOODS).join(' ');
+const legs=(w,d,h,c,t=1.2)=>[B(0,0,0,t,t,h,c),B(w-t,0,0,t,t,h,c),B(0,d-t,0,t,t,h,c),B(w-t,d-t,0,t,t,h,c)];
+const gtr=(col,n)=>[B(.2,4.2,0,.8,.8,5,MT),B(5,4.2,0,.8,.8,5,MT),B(2.6,.6,0,.8,.8,12,MT),B(.2,1,4,5.6,4,.8,MT),
+  HY(3,8,3.6,2,3.6,col),HY(3,12.5,2.6,2,3.6,col),HY(3,8.5,1.1,3.6,3.9,O),B(1.8,3.6,5.6,2.4,.3,.8,CRM),
+  B(2.4,2.2,13,1.2,1.2,n,'#7a4a22'),B(2.8,3.4,6,.4,.2,n+7,'#e8e8e8'),B(1.9,2,13+n,2.2,1.4,3,O)];
+const bkeys=(x0,y,z,st)=>[0,1,3,4,5,7,8,10,11,12,14,15].map(i=>B(x0+i*st,y,z,st*.58,2.4,.5,O));
+const meParts=c=>{const H=c.hair||'#3a2a1a',T=c.shirt||'#f26a0f',K='#ffd9b8',J=c.pants||'#34406b',st=c.style|0;const P=[
+  B(2,3,0,2.4,3,4,J),B(5.6,3,0,2.4,3,4,J),B(2,3,0,2.4,3.6,1,O),B(5.6,3,0,2.4,3.6,1,O),
+  B(1.5,2.2,4,7,5,6,T),B(.3,3,5,1.2,3,5,T),B(8.5,3,5,1.2,3,5,T),B(.3,3,4,1.2,3,1,K),B(8.5,3,4,1.2,3,1,K),
+  B(0,0,10,10,9,9,K),B(0,0,17,10,9,2.6,H),B(0,0,11,10,3.5,6,H),B(0,8,15.6,10,1.4,2,H),B(9.4,1,12.5,1,5,5,H),
+  B(2,9,12.6,1.6,.5,2.2,O),B(6.4,9,12.6,1.6,.5,2.2,O),B(1,9,11.2,1.4,.3,1,'#ff9aa2'),B(7.6,9,11.2,1.4,.3,1,'#ff9aa2'),B(4.4,9,11,1.2,.3,.6,'#c0504a')];
+  if(st==1)P.push(B(0,0,5,10,2.5,6,H),B(9.4,1,7,1,4,6,H));
+  if(st==2)P.push(B(0,0,17,10,9,3,T),B(0,9,17,10,2.4,.8,tint(T,.8)),C(5,4.5,20,1,.5,tint(T,.8)));
+  if(st==3)P.push(B(1,3.6,18.6,8.6,1.6,1.4,DK),B(9.6,2.6,12,1.4,3.6,6.8,DK),B(9.9,3.2,13,1.4,2.4,4,'#e33333'));
+  if(st==4)P.push(Sp(5,4,18.5,6.4,H),Sp(1.5,4,15,3.2,H),Sp(9.5,4,15,3.2,H));
+  return P};
+const SPR={
+ me:{n:'나',s:[12,11,25],v:[['','']],p:()=>[]},
+ /* 악기 */
+ drum:{n:'드럼',c:'악기',s:[25,20,22],v:V('빨강 파랑 검정 흰색 노랑 초록 보라 분홍'),p:c=>[
+  C(12,3,0,.7,6,MT),C(12,3,6,3.2,1.6,DK),C(3,5,0,.6,18,MT),C(3,5,18,4.2,.6,GLD),C(22,5,0,.6,19,MT),C(22,5,19,4.6,.6,GLD),
+  C(2.5,13,0,.6,11,MT),C(2.5,13,11,3,.5,GLD),C(2.5,13,12,3,.5,GLD),
+  HY(12,6.5,6.4,7,16,c),HY(12,6.5,6.4,7,7.8,'#d8d8de'),HY(12,6.5,6.4,15.2,16,'#d8d8de'),HY(12,6.5,5.4,16,16.4,CRM),HY(12,6.5,1.6,16.4,16.7,c),
+  B(5.5,15,0,.8,.8,4,MT),B(18,15,0,.8,.8,4,MT),
+  C(8.5,10,13.5,2.7,3,c),C(8.5,10,16.5,2.7,.5,CRM),C(15.5,10,13.5,2.7,3,c),C(15.5,10,16.5,2.7,.5,CRM),B(11.6,10,12,.8,.8,3,MT),
+  C(6,14.5,0,.6,8,MT),C(6,14.5,8,3,3,'#d8d8de'),C(6,14.5,11,3,.5,CRM),
+  C(20.5,12,0,.5,5,MT),C(18.5,14,0,.5,5,MT),C(20,13,5,3.4,6,c),C(20,13,11,3.4,.5,CRM)]},
+ guitar:{n:'일렉 기타',c:'악기',s:[6,6,29],v:V('주황 빨강 노랑 초록 민트 하늘 파랑 보라 분홍 흰색 검정'),p:c=>gtr(c,11)},
+ bass:{n:'베이스',c:'악기',s:[6,6,32],v:V('파랑 빨강 주황 노랑 초록 흰색 검정 갈색'),p:c=>gtr(c,14)},
+ acoustic:{n:'통기타',c:'악기',s:[6,6,29],v:WV('밝은나무 나무 짙은나무 체리 검정'),p:c=>[B(.2,4.6,0,.8,.8,5,MT),B(5,4.6,0,.8,.8,5,MT),B(2.6,.6,0,.8,.8,12,MT),B(.2,1,4,5.6,4.4,.8,MT),
+  HY(3,8.5,4,1.6,4,c),HY(3,13.5,3,1.6,4,c),HY(3,9.8,1.3,4,4.3,O),B(1.6,4,6.2,2.8,.3,.8,'#3a2a1a'),B(2.4,2.2,15,1.2,1.2,10,'#5b3a1c'),B(2.8,3.4,6.5,.4,.2,18,'#e8e8e8'),B(1.9,2,25,2.2,1.4,3,'#3a2a1a')]},
+ keys:{n:'건반',c:'악기',s:[28,9,13],v:V('검정 흰색 빨강 남색 회색'),p:c=>[
+  B(3,2,0,1,1,8,MT),B(3,6,0,1,1,8,MT),B(24,2,0,1,1,8,MT),B(24,6,0,1,1,8,MT),B(3,4,3.5,22,1,1,MT),
+  B(0,0,8,28,9,2.6,c),B(1,4.4,10.6,26,4.2,.6,'#ffffff'),...bkeys(2.3,4.4,11.2,1.56),
+  B(2,1,10.6,2,1.4,.5,'#e33333'),B(5,1,10.6,1.2,1.4,.5,'#ffd35a'),B(10,1,10.6,7,1.8,.4,'#59d0ff'),B(19,1,10.6,1,1,.7,'#d8d8de'),B(21,1,10.6,1,1,.7,'#d8d8de'),B(23,1,10.6,1,1,.7,'#d8d8de')]},
+ piano:{n:'업라이트 피아노',c:'악기',s:[26,12,23],v:WV('검정 흰색 나무 짙은나무 체리'),p:c=>[B(0,0,0,26,7,22,c),B(0,0,22,26,7.5,1,tint(c,1.15)),B(0,7,9,26,4,2,c),B(1,7.4,11,24,3.3,.5,'#ffffff'),...bkeys(2,7.4,11.5,1.45),
+  B(0,9,0,1.6,2,9,c),B(24.4,9,0,1.6,2,9,c),B(7,7,14,12,.5,5,tint(c,1.25)),B(8,7.5,14.5,4,.3,4,'#ffffff'),B(13.5,7.5,14.5,4,.3,4,'#ffffff'),B(11,7,0,1.2,1.6,.6,GLD),B(13.8,7,0,1.2,1.6,.6,GLD)]},
+ cajon:{n:'카혼',c:'악기',s:[10,10,12],v:WV('나무 밝은나무 짙은나무 체리 검정'),p:c=>[B(0,0,0,9,9,12,c),B(.5,9,.5,8,.4,11,tint(c,1.3)),HX(4.5,7,1.9,9,9.3,O),B(1,9.4,10,.6,.3,.6,MT),B(7.4,9.4,10,.6,.3,.6,MT)]},
+ mic:{n:'마이크',c:'악기',s:[7,7,25],v:V('회색 검정 노랑 빨강'),p:c=>[C(3.5,3.5,0,3.2,1,'#44444e'),C(3.5,3.5,1,.7,17,MT),B(2.9,2.9,18,1.2,2.4,1.2,O),B(2.8,3.6,18,1.4,1.4,3.2,DK),Sp(3.5,4.4,22.3,2,tint(c,1.35)),C(3.5,4.4,21.6,2.1,.6,c)]},
+ condenser:{n:'녹음 마이크',c:'악기',s:[8,8,25],v:V('회색 검정 노랑 분홍'),p:c=>[C(4,4,0,3.4,1,'#44444e'),C(4,4,1,.7,15,MT),C(4,3.4,16,1.9,6,c),C(4,3.4,19,2,.5,tint(c,.7)),C(4,3.4,22,1.9,.6,tint(c,1.3)),B(3.7,3.4,17.5,.6,3.4,.6,MT),HY(4,19.5,3.6,6.6,7.1,BK),HY(4,19.5,3,7.1,7.3,'#55555f')]},
+ mstand:{n:'보면대',c:'악기',s:[9,7,22],v:V('검정 회색 흰색'),p:c=>[B(1,3,0,7,1,.8,MT),B(4,1,0,1,5,.8,MT),C(4.5,3.5,.8,.6,14,MT),B(0,3.6,14,9,.8,7,c),B(0,4.4,14,9,1,.7,c),B(1,4.4,15,3.2,.3,5,'#ffffff'),B(4.8,4.4,15,3.2,.3,5,'#ffffff'),B(1.5,4.7,18.5,2.2,.2,.4,O),B(1.5,4.7,17,2.2,.2,.4,O),B(5.3,4.7,18.5,2.2,.2,.4,O)]},
+ pedal:{n:'페달보드',c:'악기',s:[18,8,3],v:V('주황 초록 파랑 보라'),p:c=>[B(0,0,0,18,8,1,DK),...[c,'#e8c33a','#39b8a6','#f08aa8'].flatMap((k,i)=>[B(1+i*4.2,1.5,1,3.2,5,1.6,k),B(1.6+i*4.2,2,2.6,.8,.8,.5,WHT),B(2.8+i*4.2,2,2.6,.8,.8,.5,WHT),B(1.8+i*4.2,4.6,2.6,1.6,1.4,.3,MT)])]},
+ /* 음향 장비 */
+ amp:{n:'앰프',c:'음향 장비',s:[15,10,15],v:V('검정 빨강 주황 흰색 민트 갈색'),p:c=>[B(0,0,0,15,9,14,c),B(1,9,1,13,.5,9,'#6b5a45'),...[3,5,7].map(z=>B(1,9.5,z,13,.2,.5,'#57483a')),
+  B(1,9,11,13,.5,2,'#c9a24a'),...[2,5,8].map(x=>B(x,9.5,11.5,1.2,.4,1.2,O)),B(11.5,9.5,11.6,1,.4,1,'#e33333'),B(4,3,14,7,2,.8,'#44444e')]},
+ spk:{n:'모니터 스피커',c:'음향 장비',s:[10,10,21],v:V('검정 흰색 회색 빨강 갈색'),p:c=>[B(0,0,0,10,9,20,c),HY(5,6.5,3.8,9,9.4,BK),HY(5,6.5,1.4,9.4,9.8,'#8a8a96'),HY(5,15,2.2,9,9.4,BK),HY(5,15,.8,9.4,9.8,'#c8c8d0'),B(8,9,1,1,.4,1,'#4fd0b8')]},
+ mixer:{n:'믹싱 콘솔',c:'음향 장비',s:[26,14,14],v:V('회색 검정 남색 흰색'),p:c=>[B(1,1,0,1.5,11,8,DK),B(23.5,1,0,1.5,11,8,DK),B(0,0,8,26,13,1.6,c),B(0,0,9.6,26,3,4,tint(c,.6)),
+  ...[0,1,2,3,4,5,6,7].flatMap(i=>[B(2+i*2.9,3,12,1.6,.4,1.2,i%3?'#4fd0b8':'#e8c33a'),B(2.3+i*2.9,4.5,9.6,1,6.5,.3,BK),B(2+i*2.9,5+(i*37%5),9.9,1.6,1.4,.6,WHT),B(2.3+i*2.9,11.6,9.6,1,.8,.6,['#e33333','#ffd35a','#59d0ff'][i%3])])]},
+ rack:{n:'랙 장비',c:'음향 장비',s:[10,10,24],v:V('검정 회색 남색 갈색'),p:c=>[B(0,0,0,10,9,24,c),...[0,1,2,3,4,5].flatMap(i=>[B(1,9,1+i*3.8,8,.4,3,BK),B(1.6,9.4,2+i*3.8,1,.3,.9,i%2?'#4fd0b8':'#e8c33a'),B(3.4,9.4,2+i*3.8,1,.3,.9,'#e33333'),B(5.4,9.4,1.8+i*3.8,3,.3,1.3,i%3?'#59d0ff':'#8a8a96')])]},
+ sub:{n:'서브우퍼',c:'음향 장비',s:[14,13,13],v:V('검정 흰색 갈색'),p:c=>[B(0,0,0,14,12,13,c),HY(7,6.5,5,12,12.4,BK),HY(7,6.5,3.6,12.4,12.6,'#33333c'),HY(7,6.5,1.6,12.6,12.9,'#8a8a96')]},
+ turntable:{n:'턴테이블',c:'음향 장비',s:[16,13,12],v:WV('나무 밝은나무 짙은나무 흰색 검정'),p:c=>[B(0,0,0,16,12,8,c),B(7.8,12,1,.4,.3,6,tint(c,.7)),B(6.4,12.2,4,.8,.3,1.4,GLD),B(8.8,12.2,4,.8,.3,1.4,GLD),B(0,0,8,16,12,1.5,DK),C(6.5,6,9.5,5,.6,BK),C(6.5,6,10.1,1.6,.2,RED),B(13,2,9.5,1,7,.8,MT),B(12.6,1.6,9.5,1.8,1.8,1.4,'#55555f')]},
+ hpstand:{n:'헤드폰 걸이',c:'음향 장비',s:[8,7,17],v:V('검정 흰색 빨강 파랑 분홍 노랑'),p:c=>[C(4,3.5,0,3,1,'#44444e'),C(4,3.5,1,.7,12,MT),B(2.4,3,13,3.2,1,1,MT),B(1,2.8,14,6,1.4,1.3,c),B(.2,2.8,10,1.2,1.4,4.5,c),B(6.6,2.8,10,1.2,1.4,4.5,c),B(0,2,7,1.8,3,4,tint(c,.75)),B(6.2,2,7,1.8,3,4,tint(c,.75))]},
+ /* 의자·소파 */
+ sofa:{n:'소파',c:'의자·소파',s:[30,13,14],v:V('파랑 빨강 주황 노랑 초록 민트 보라 분홍 회색 검정 베이지'),p:c=>[B(0,0,0,30,12.5,5,tint(c,.8)),B(2.5,3,5,25,9.5,2,tint(c,1.2)),B(0,0,5,30,3,9,c),B(0,3,5,2.5,9.5,4,tint(c,.8)),B(27.5,3,5,2.5,9.5,4,tint(c,.8)),B(14.7,3,6.8,.6,9.5,.3,tint(c,.8)),B(4,3.2,7,6,2.5,5,'#ffd35a')]},
+ arm1:{n:'1인 소파',c:'의자·소파',s:[16,13,14],v:V('분홍 빨강 주황 노랑 초록 민트 파랑 보라 회색 베이지'),p:c=>[B(0,0,0,16,12.5,5,tint(c,.8)),B(2.5,3,5,11,9.5,2,tint(c,1.2)),B(0,0,5,16,3,9,c),B(0,3,5,2.5,9.5,4,tint(c,.8)),B(13.5,3,5,2.5,9.5,4,tint(c,.8))]},
+ chair:{n:'의자',c:'의자·소파',s:[9,9,18],v:V('빨강 노랑 초록 민트 파랑 흰색 검정 갈색'),p:c=>[...legs(9,9,7,WD2),B(0,0,7,9,9,1.6,c),B(0,0,8.6,9,1.4,9,c),B(1.5,1.4,10,6,.3,6,tint(c,1.15))]},
+ stool:{n:'스툴',c:'의자·소파',s:[8,8,9],v:V('빨강 주황 노랑 초록 파랑 보라 검정 갈색'),p:c=>[B(1.5,1.5,0,1,1,7,WD2),B(5.5,1.5,0,1,1,7,WD2),B(1.5,5.5,0,1,1,7,WD2),B(5.5,5.5,0,1,1,7,WD2),B(1.5,1.5,3,5,1,.6,WD2),C(4,4,7,3.8,1.8,c)]},
+ beanbag:{n:'빈백',c:'의자·소파',s:[14,14,12],v:V('노랑 빨강 주황 초록 민트 하늘 파랑 보라 분홍 회색'),p:c=>[Sp(7,7,3.5,7,c),Sp(7,5.5,8,4.6,tint(c,1.1)),Sp(7,8.5,5.5,4,tint(c,.9))]},
+ bench:{n:'벤치',c:'의자·소파',s:[26,9,9],v:WV('나무 밝은나무 짙은나무 흰색 검정'),p:c=>[B(0,0,7,26,9,1.5,c),B(1,1,0,2,7,7,tint(c,.8)),B(23,1,0,2,7,7,tint(c,.8)),B(8.6,0,8.5,.3,9,.1,tint(c,.7)),B(17.3,0,8.5,.3,9,.1,tint(c,.7))]},
+ /* 침대·수납 */
+ bed:{n:'싱글 침대',c:'침대·수납',s:[20,36,13],v:V('분홍 빨강 주황 노랑 초록 민트 하늘 파랑 보라 회색'),p:c=>[B(0,0,0,20,35,4,WD),B(1,1,4,18,33,3,'#ffffff'),B(0,0,4,20,2,9,WD2),B(1,0,11,18,2,1,WD),B(4,3.5,7,12,6,2,'#ffe9a8'),B(.5,13,7,19,21.5,1.2,c),B(.5,13,8.2,19,3,.3,tint(c,1.3)),B(.5,34,4,19,.6,4.2,c)]},
+ dbed:{n:'더블 침대',c:'침대·수납',s:[32,36,13],v:V('파랑 분홍 빨강 노랑 초록 민트 보라 회색'),p:c=>[B(0,0,0,32,35,4,WD2),B(1,1,4,30,33,3,'#ffffff'),B(0,0,4,32,2,9,'#6b4423'),B(3,3.5,7,11,6,2,'#ffe9a8'),B(18,3.5,7,11,6,2,'#ffe9a8'),B(.5,13,7,31,21.5,1.2,c),B(.5,13,8.2,31,3,.3,tint(c,1.3)),B(.5,34,4,31,.6,4.2,c)]},
+ wardrobe:{n:'옷장',c:'침대·수납',s:[22,11,31],v:WV(ALLW),p:c=>[B(0,0,0,22,10,30,c),B(0,0,30,22,10.5,1,tint(c,.85)),B(10.8,10,1,.4,.3,28,tint(c,.65)),B(9,10,13,.8,.5,3,GLD),B(12.2,10,13,.8,.5,3,GLD),B(1,10,1,9,.2,.6,tint(c,.8)),B(12,10,1,9,.2,.6,tint(c,.8))]},
+ drawer:{n:'서랍장',c:'침대·수납',s:[16,10,16],v:WV(ALLW),p:c=>[B(0,0,0,16,9,14,c),...[0,1,2].flatMap(i=>[B(1,9,1+i*4.3,14,.5,3.7,tint(c,1.14)),B(7.3,9.5,2.4+i*4.3,1.4,.5,1,GLD)]),B(3,3,14,5,4,.8,'#e33333'),B(3.4,3.2,14.8,4.2,3.6,.6,'#ffffff'),C(12,4.5,14,1.4,1.8,'#59b8f0')]},
+ bookcase:{n:'책장',c:'침대·수납',s:[18,8,28],v:WV(ALLW),p:c=>[B(0,0,0,18,1,28,tint(c,.75)),B(0,0,0,1,7,28,c),B(17,0,0,1,7,28,c),...[0,9,18,27].map(z=>B(0,0,z,18,7,1,c)),
+  ...[1,10,19].flatMap((z,r)=>[0,1,2,3,4,5,6].map(j=>B(1.4+j*2.2,2,z,1.9,4.6,5+((j*7+r*3)%3),['#e33333','#39b8a6','#ffd35a','#5d7fd0','#f08aa8','#f4f4f6','#7b3fd1'][(j+r*2)%7])))]},
+ sbox:{n:'수납 박스',c:'침대·수납',s:[10,11,8],v:V('노랑 빨강 주황 초록 민트 파랑 보라 분홍'),p:c=>[B(0,0,0,10,10,7,c),B(0,0,7,10,10,1,tint(c,1.2)),B(3,10,2.6,4,.3,2.2,'#ffffff'),B(3.6,10.3,3.4,2.8,.2,.5,MT)]},
+ /* 책상·테이블 */
+ desk:{n:'작업 책상',c:'책상·테이블',s:[28,13,20],v:WV(ALLW),p:c=>[...legs(28,12,9,tint(c,.8),1.5),B(0,0,9,28,12,1.5,c),
+  B(8,2,11.5,12,1.2,8,'#22222a'),B(9,3.2,12.5,10,.3,6,'#59d0ff'),B(10,3.5,16,6,.2,.8,'#ffffff'),B(10,3.5,14,4,.2,.8,'#d6f3ff'),B(13,2,10.5,2,2,1,'#44444e'),
+  B(2,2,10.5,3.5,3.5,6,DK),HY(3.7,14,1.2,5.5,5.8,'#8a8a96'),B(22.5,2,10.5,3.5,3.5,6,DK),HY(24.2,14,1.2,5.5,5.8,'#8a8a96'),
+  B(8,7.5,10.5,10,3.2,.5,'#e4e4ea'),B(20,8,10.5,1.6,2.2,.7,WHT),C(4,9,10.5,1.4,2.4,'#e2572b')]},
+ ltable:{n:'낮은 테이블',c:'책상·테이블',s:[22,14,9],v:WV(ALLW),p:c=>[...legs(22,14,5.5,tint(c,.8),1.4),B(0,0,5.5,22,14,1.5,c),C(6,7,7,1.4,1.9,'#ffffff'),C(6,7,8.6,1,.3,'#6b4423'),B(12,4,7,6,7,.8,RED),B(12.4,4.3,7.8,5.2,6.4,.4,'#ffffff')]},
+ rtable:{n:'원형 테이블',c:'책상·테이블',s:[16,16,14],v:WV(ALLW),p:c=>[C(8,8,0,3.4,1,tint(c,.7)),C(8,8,1,1.1,7.5,tint(c,.8)),C(8,8,8.5,8,1.5,c),C(8,8,10,1.3,2.2,'#ffffff'),Sp(8,8,13,1.3,'#f08aa8')]},
+ side:{n:'협탁',c:'책상·테이블',s:[9,10,10],v:WV(ALLW),p:c=>[B(0,0,0,9,9,10,c),B(1,9,5.4,7,.4,3.6,tint(c,1.14)),B(3.8,9.4,6.8,1.4,.5,.9,GLD),B(1,9,1,7,.3,3.6,tint(c,.8))]},
+ dining:{n:'식탁',c:'책상·테이블',s:[26,16,16],v:WV(ALLW),p:c=>[...legs(26,16,9.5,tint(c,.8),1.6),B(0,0,9.5,26,16,1.5,c),C(7,8,11,2.6,.4,'#ffffff'),C(19,8,11,2.6,.4,'#ffffff'),Sp(7,8,11.8,1.2,'#e2672b'),C(13,8,11,1.1,4,'#2f9a57'),C(13,8,15,.5,1,'#2f9a57')]},
+ /* 가전 */
+ tv:{n:'텔레비전',c:'가전',s:[26,9,21],v:[['파란 화면','#2f6fd0'],['음악 방송','#7b3fd1'],['뉴스','#2f9a57'],['영화','#26262e']],p:c=>[B(0,0,0,26,8,7,WD),B(12.8,8,1,.4,.3,5,WD2),B(2,2,8.5,22,1.5,12,'#22222a'),B(3,3.5,9.5,20,.3,10,c),B(5,3.8,15,7,.2,3,tint(c,1.5)),B(14,3.8,11,7,.2,2,tint(c,1.3)),Sp(18,3.7,16.5,1.4,'#ffd35a'),B(11,2,7,4,3,1.5,'#44444e')]},
+ fridge:{n:'냉장고',c:'가전',s:[11,11,26],v:V('흰색 민트 분홍 노랑 빨강 회색 검정'),p:c=>[B(0,0,0,11,10,26,c),B(0,10,17,11,.3,.5,tint(c,.65)),B(8.6,10,19,.8,.6,4,MT),B(8.6,10,8,.8,.6,7,MT),B(1.5,10,21,2.4,.3,2.4,'#ffd35a'),B(4.5,10,20,2,.3,1.6,'#f08aa8')]},
+ fan:{n:'선풍기',c:'가전',s:[9,9,23],v:V('흰색 민트 하늘 분홍 노랑'),p:c=>[C(4.5,4.5,0,3.6,1.2,c),C(4.5,4.5,1.2,.8,12,'#d8d8de'),B(3.6,3,14.5,1.8,2,3.5,c),HY(4.5,17.5,4.6,4.6,6.4,'#e4e4ea'),HY(4.5,17.5,3.7,6.4,6.8,tint(c,.9)),HY(4.5,17.5,1.1,6.8,7.2,'#ffffff'),B(4.2,6.8,13.6,.6,.3,7.8,'#ffffff'),B(.6,6.8,17.2,7.8,.3,.6,'#ffffff')]},
+ pc:{n:'컴퓨터 본체',c:'가전',s:[7,13,14],v:V('검정 흰색 회색 분홍'),p:(c,i)=>[B(0,0,0,7,12,14,c),B(.8,12,1,5.4,.4,12,BK),B(1.5,12.4,2,.7,.3,10,['#59d0ff','#f08aa8','#4fd0b8','#ffd35a'][i%4]),B(4.5,12.4,11.5,1,.3,1,'#ffffff'),B(3.4,12.4,3,2.2,.3,2.2,['#f08aa8','#59d0ff','#ffd35a','#4fd0b8'][i%4])]},
+ console:{n:'게임기',c:'가전',s:[10,12,4],v:V('흰색 검정 파랑 빨강'),p:c=>[B(0,0,0,10,7,2.6,c),B(1,7,1,3,.3,.6,'#59d0ff'),B(2,1.5,2.6,6,4,.5,tint(c,.8)),B(2,8.5,0,6,3.2,1.2,tint(c,.9)),C(3.4,10,1.2,.8,.5,BK),B(6,9.6,1.2,1,1,.4,'#e33333')]},
+ radio:{n:'라디오',c:'가전',s:[14,6,15],v:V('빨강 주황 노랑 민트 하늘 갈색'),p:c=>[B(0,0,0,14,5,8,c),HY(4.5,4,2.8,5,5.4,DK),HY(4.5,4,1,5.4,5.7,MT),HY(10.5,5,1.7,5,5.4,'#fdf6e3'),B(10.3,5.4,5,.4,.2,1.4,'#e33333'),B(8.6,5,1.4,4,.3,1,tint(c,.7)),B(12,1,8,.5,.5,7,MT),B(3,2,8,8,1,1,tint(c,.7))]},
+ /* 조명 */
+ lamp:{n:'스탠드',c:'조명',s:[9,9,27],v:V('노랑 주황 빨강 분홍 민트 하늘 보라 흰색'),p:c=>[C(4.5,4.5,0,3.2,1,'#55555f'),C(4.5,4.5,1,.6,18,MT),C(4.5,4.5,19,4.2,2,tint(c,.92)),C(4.5,4.5,21,3.6,2,c),C(4.5,4.5,23,3,2,tint(c,1.12)),C(4.5,4.5,25,2.2,.6,tint(c,1.25))]},
+ mood:{n:'무드등',c:'조명',s:[7,7,9],v:V('노랑 주황 분홍 민트 하늘 보라 흰색 초록'),p:c=>[C(3.5,3.5,0,2.6,1.4,WD),Sp(3.5,3.5,5,3.4,tint(c,1.15)),Sp(4.2,4.4,6,1.6,tint(c,1.4))]},
+ candle:{n:'양초',c:'조명',s:[5,5,9],v:V('흰색 분홍 민트 보라 빨강'),p:c=>[C(2.5,2.5,0,2.2,5,c),C(2.5,2.5,5,2.2,.3,tint(c,1.1)),B(2.3,2.3,5,.4,.4,1,O),Sp(2.5,2.5,7,1.1,'#ffb02e'),Sp(2.5,2.5,7.7,.6,'#fff2c0')]},
+ lantern:{n:'랜턴',c:'조명',s:[7,7,14],v:V('검정 빨강 민트 파랑 갈색'),p:c=>[B(0,0,0,7,7,1.5,c),B(1.2,1.2,1.5,4.6,4.6,7,'#fff2c0'),Sp(3.5,3.5,4.5,1.5,'#ffb02e'),B(.5,.5,1.5,1,1,7,c),B(5.5,.5,1.5,1,1,7,c),B(.5,5.5,1.5,1,1,7,c),B(5.5,5.5,1.5,1,1,7,c),B(0,0,8.5,7,7,1.5,c),B(2,2,10,3,3,1.5,c),B(3,3,11.5,1,1,2.2,MT)]},
+ neon:{n:'네온 사인',c:'조명',wall:1,s:[2,18,11],v:V('분홍 하늘 노랑 민트 보라 주황 빨강 흰색'),p:c=>{const g=tint(c,1.25);return[B(0,0,0,.5,18,11,BK),B(.5,11,3,.6,1.2,6,g),B(.5,11,7.8,.6,4.4,1.2,g),B(.5,14.2,6.4,.6,1.2,1.6,g),HX(9.4,3.2,2,.5,1.1,g),B(.5,2,5,.6,1.2,4,g),B(.5,2,8,.6,3.2,1.2,g),HX(1.6,5.2,1.5,.5,1.1,g)]}},
+ /* 식물 */
+ plant:{n:'화분',c:'식물',s:[10,10,22],v:V('주황 흰색 노랑 민트 파랑 분홍 검정 갈색'),p:c=>[C(5,5,0,3.2,5,c),C(5,5,5,3.6,1,tint(c,1.18)),C(5,5,6,2.8,.4,'#5b3a1c'),C(5,5,6,.6,6,'#2f7a45'),Sp(5,5,13,4.2,'#2f9a57'),Sp(3,6.5,15.5,2.8,'#3fb86a'),Sp(7,4,16.5,3,'#3fb86a'),Sp(5,5.5,19,2.2,'#5fd08a'),Sp(7.5,7,12,2,'#3fb86a')]},
+ cactus:{n:'선인장',c:'식물',s:[9,8,18],v:V('주황 흰색 노랑 하늘 분홍 갈색'),p:c=>[C(4.5,4,0,3,4,c),C(4.5,4,4,3.3,.8,tint(c,1.18)),C(4.5,4,4.8,2.1,9.5,'#3f9a55'),Sp(4.5,4,14.3,2.1,'#3f9a55'),B(1,3.4,8,2,1.3,1.3,'#3f9a55'),B(1,3.4,8,1.3,1.3,4.2,'#3f9a55'),B(6.4,3.4,6.5,2,1.3,1.3,'#3f9a55'),B(7.2,3.4,6.5,1.3,1.3,3.6,'#3f9a55'),Sp(4.5,4,16.6,1,'#f08aa8')]},
+ tree:{n:'큰 나무 화분',c:'식물',s:[14,14,35],v:V('흰색 주황 검정 갈색'),p:c=>[C(7,7,0,4,6,c),C(7,7,6,4.4,1,tint(c,1.15)),C(7,7,7,1.1,12,'#6b4423'),Sp(7,7,23,6.4,'#2f9a57'),Sp(4,8.5,27,4.4,'#3fb86a'),Sp(10,6,28,4.4,'#3fb86a'),Sp(7,7,31,3.8,'#5fd08a')]},
+ vase:{n:'꽃병',c:'식물',s:[6,7,15],v:V('빨강 주황 노랑 분홍 보라 하늘 흰색 파랑'),p:c=>[C(3,3,0,2.3,6,'#f1f1f4'),C(3,3,6,1.3,1.5,'#dcdce4'),B(2.8,2.8,7.5,.5,.5,4,'#2f9a57'),Sp(3,3,12.4,2,c),Sp(1.6,3.8,10.8,1.4,tint(c,1.18)),Sp(4.5,2.6,11,1.4,tint(c,.85)),Sp(3,4.2,12.8,.8,'#ffd35a')]},
+ /* 러그·방석 */
+ rug:{n:'사각 러그',c:'러그·방석',flat:1,s:[40,26,1],v:V('분홍 빨강 주황 노랑 초록 민트 하늘 파랑 보라 회색 베이지 검정'),p:c=>[B(0,0,0,40,26,.5,c),B(2,2,.5,36,22,.2,tint(c,1.3)),B(3.5,3.5,.7,33,19,.2,c),B(15,8,.9,10,10,.1,tint(c,1.3)),B(17,10,1,6,6,.1,c)]},
+ rrug:{n:'원형 러그',c:'러그·방석',flat:1,s:[30,30,1],v:V('민트 빨강 주황 노랑 초록 하늘 파랑 보라 분홍 회색 베이지 검정'),p:c=>[C(15,15,0,15,.5,c),C(15,15,.5,12.5,.2,tint(c,1.3)),C(15,15,.7,10,.2,c),C(15,15,.9,5,.1,tint(c,1.3)),C(15,15,1,2.5,.05,c)]},
+ srug:{n:'줄무늬 러그',c:'러그·방석',flat:1,s:[36,22,1],v:V('파랑 빨강 노랑 초록 보라 분홍 검정 갈색'),p:c=>[B(0,0,0,36,22,.5,c),...[0,1,2,3,4,5].map(i=>B(3+i*6,0,.5,3,22,.2,'#f4f4f6'))]},
+ cushion:{n:'방석',c:'러그·방석',s:[10,10,3],v:V('빨강 주황 노랑 초록 민트 하늘 파랑 보라 분홍 베이지'),p:c=>[B(.5,.5,0,9,9,2,c),B(1.5,1.5,2,7,7,.8,tint(c,1.15)),C(5,5,2.8,.9,.3,tint(c,.7))]},
+ /* 벽 장식 */
+ poster:{n:'포스터',c:'벽 장식',wall:1,s:[2,13,17],v:V('보라 빨강 주황 노랑 초록 민트 파랑 분홍 검정 남색'),p:c=>[B(0,0,0,.8,13,17,'#ffffff'),B(.8,1,1,.3,11,15,c),HX(6.5,10.5,3.2,1.1,1.4,'#ffd35a'),HX(6.5,10.5,1.2,1.4,1.6,c),B(1.1,2.5,4.4,.3,8,1,'#ffffff'),B(1.1,3.5,2.6,.3,6,.8,tint(c,1.5))]},
+ frame:{n:'풍경 액자',c:'벽 장식',wall:1,s:[2,16,13],v:[['낮','#8fd3ff'],['노을','#ffb38a'],['밤','#34406b'],['새벽','#c9c4f2'],['바다','#39b8a6'],['눈','#dfe9fb'],['사막','#f6d28a'],['숲','#bfe9a8']],p:c=>[B(0,0,0,1,16,13,WD2),B(1,1,1,.3,14,11,'#fdf6e3'),B(1.3,2,2,.2,12,9,c),B(1.5,2,2,.2,12,2.5,'#3fb86a'),B(1.5,4,4.5,.2,5,1.5,'#2f9a57'),B(1.5,5,6,.2,3,1.2,'#2f9a57'),HX(10.5,8.6,1.4,1.5,1.7,'#fff2c0')]},
+ window:{n:'창문',c:'벽 장식',wall:1,s:[3,22,22],v:[['흰 틀','#ffffff'],['나무 틀','#a8743c'],['검은 틀','#33333c'],['민트 틀','#39b8a6'],['분홍 틀','#f08aa8']],p:c=>[B(0,0,0,1.5,22,22,c),B(1.5,2,2,.3,18,18,'#8fd3ff'),B(1.8,5,13,.2,6,2,'#ffffff'),B(1.8,6.5,15,.2,3,1,'#ffffff'),B(1.8,12,6,.2,5,1.6,'#ffffff'),B(1.8,2,2,.2,18,3,'#bfe9a8'),
+  B(1.5,10.3,2,.8,1.4,18,c),B(1.5,2,10.3,.8,18,1.4,c),B(1.5,0,0,1.4,22,1.2,tint(c,.88))]},
+ clock:{n:'시계',c:'벽 장식',wall:1,s:[2,12,12],v:V('갈색 검정 빨강 민트 파랑 분홍 노랑'),p:c=>[HX(6,6,5.8,0,1.2,c),HX(6,6,4.8,1.2,1.5,'#fdf6e3'),...[[6,10],[6,2],[2,6],[10,6]].map(([y,z])=>B(1.5,y-.4,z-.4,.2,.8,.8,O)),B(1.5,5.6,6,.3,.8,3.4,O),B(1.5,6,5.6,.3,2.8,.8,'#e33333')]},
+ shelf:{n:'음반 선반',c:'벽 장식',wall:1,s:[6,25,10],v:WV(ALLW),p:c=>[B(0,0,0,5,25,1,c),B(0,0,1,.5,25,8,tint(c,.8)),...['#e33333','#39b8a6','#ffd35a','#5d7fd0','#f08aa8','#f4f4f6','#7b3fd1'].map((k,i)=>B(.8,1.5+i*3.2,1,3.6,2.2,6.5+(i%2),k))]},
+ gold:{n:'기념 디스크',c:'벽 장식',wall:1,s:[2,13,13],v:[['골드','#e8c33a'],['실버','#c8c8d0'],['플래티넘','#dff3f5'],['로즈','#f0a8a0']],p:c=>[B(0,0,0,1,13,13,'#3a2a1a'),B(1,1,1,.3,11,11,BK),HX(6.5,7.4,3.8,1.3,1.6,c),HX(6.5,7.4,2.4,1.6,1.7,tint(c,1.12)),HX(6.5,7.4,1.2,1.7,1.9,BK),B(1.3,3.5,1.8,.3,6,1.2,c)]},
+ mirror:{n:'거울',c:'벽 장식',wall:1,s:[2,12,22],v:[['나무','#a8743c'],['흰색','#f1f1f4'],['검정','#33333c'],['골드','#e8c33a'],['분홍','#f08aa8'],['민트','#39b8a6']],p:c=>[B(0,0,0,1,12,22,c),B(1,1,1,.3,10,20,'#cfe8f5'),B(1.3,2.5,11,.2,1.2,7,'#ffffff'),B(1.3,4.5,13,.2,1,4,'#ffffff')]},
+ calendar:{n:'달력',c:'벽 장식',wall:1,s:[2,10,13],v:V('빨강 파랑 초록 주황'),p:c=>[B(0,0,0,.6,10,13,'#ffffff'),B(.6,0,10,.3,10,3,c),B(.9,2,12.4,.3,.8,1.4,MT),B(.9,7,12.4,.3,.8,1.4,MT),...[0,1,2].flatMap(r=>[0,1,2,3].map(k=>B(.6,1.1+k*2.1,1.2+r*2.8,.2,1.3,1.5,r==1&&k==2?'#e33333':'#b9c6e6')))]},
+ wallgtr:{n:'벽걸이 기타',c:'벽 장식',wall:1,s:[3,8,27],v:V('주황 빨강 노랑 민트 파랑 보라 흰색 검정'),p:c=>[B(0,3,19,1.6,2,1.5,MT),HX(4,6,3.7,1,2.4,c),HX(4,10.6,2.6,1,2.4,c),HX(4,6.5,1.1,2.4,2.7,O),B(1.2,3.4,12,1,1.2,11.5,'#7a4a22'),B(1,3,23.5,1.2,2,3,O),B(2.4,3.2,3.6,.3,1.6,.8,CRM)]},
+ foam:{n:'흡음판',c:'벽 장식',wall:1,s:[2,14,14],v:V('회색 검정 남색 빨강 보라 민트'),p:c=>[B(0,0,0,.6,14,14,tint(c,.65)),...[0,1,2].flatMap(i=>[0,1,2].flatMap(j=>[B(.6,.6+i*4.4,.6+j*4.4,.5,4,4,tint(c,.85)),B(1.1,1.6+i*4.4,1.6+j*4.4,.5,2,2,tint(c,1.1))]))]},
+ garland:{n:'가랜드',c:'벽 장식',wall:1,s:[2,30,8],v:[['알록달록','#e33333'],['파스텔','#f08aa8'],['바다','#59b8f0'],['숲','#2f9a57'],['금빛','#e8c33a']],p:(c,i)=>{const K=[['#e33333','#ffd35a','#39b8a6','#5d7fd0'],['#f08aa8','#ffe9a8','#c9efe2','#ddd0f7'],['#59b8f0','#2f6fd0','#dff3f5','#39b8a6'],['#2f9a57','#5fd08a','#e3cfa8','#8a5a2b'],['#e8c33a','#f6dc6a','#f4f4f6','#c9a24a']][i];return[B(0,0,7,.4,30,.6,MT),...[0,1,2,3,4,5].flatMap(k=>[B(.4,1+k*4.9,3.6,.4,3.6,3.6,K[k%4]),B(.4,2+k*4.9,1.6,.4,1.6,2,K[k%4])])]}},
+ /* 동물·인형 */
+ cat:{n:'고양이',c:'동물·인형',s:[6,14,9],v:[['치즈','#f2a33a'],['까망','#33333c'],['하양','#f4f4f6'],['회색','#9a9aa5'],['갈색','#8a5a2b'],['크림','#f6e3b8']],p:c=>[B(1,3,0,1,1,2,'#ffffff'),B(4,3,0,1,1,2,'#ffffff'),B(1,8,0,1,1,2,'#ffffff'),B(4,8,0,1,1,2,'#ffffff'),B(1,2.5,2,4,7.5,3.4,c),B(1,5,5.4,4,1.5,.2,tint(c,.85)),
+  B(.5,9,3,5,3.6,4.4,c),B(.5,10.5,7.4,1.3,1.6,1.3,c),B(4.2,10.5,7.4,1.3,1.6,1.3,c),B(2.5,1.5,4,1,1.2,1,c),B(2.5,.8,5,1,1,3.4,c),
+  B(1.3,12.6,5.2,.9,.3,1.1,c=='#33333c'?'#ffd35a':O),B(3.8,12.6,5.2,.9,.3,1.1,c=='#33333c'?'#ffd35a':O),B(2.6,12.6,4.2,.8,.4,.6,'#ff9aa2')]},
+ dog:{n:'강아지',c:'동물·인형',s:[7,17,11],v:[['갈색','#b5793a'],['하양','#f4f4f6'],['까망','#33333c'],['크림','#f0d9a8'],['회색','#9a9aa5']],p:c=>[B(1,3.5,0,1.2,1.2,2.6,c),B(4.8,3.5,0,1.2,1.2,2.6,c),B(1,9,0,1.2,1.2,2.6,c),B(4.8,9,0,1.2,1.2,2.6,c),B(1,3,2.6,5,8,4,c),
+  B(.5,10,5,6,4.6,5,c),B(2,14.6,5.4,3,1.4,2.3,tint(c,1.2)),B(3,16,6.9,1,.4,.8,O),B(0,10.6,6,1,3,3.6,tint(c,.7)),B(6,10.6,6,1,3,3.6,tint(c,.7)),
+  B(1.6,14.6,8.2,.9,.3,1,c=='#33333c'?'#ffffff':O),B(4.5,14.6,8.2,.9,.3,1,c=='#33333c'?'#ffffff':O),B(3,2,6,1,1.2,3.2,c),B(1,9.4,6.6,5,.8,.9,'#e33333')]},
+ teddy:{n:'곰인형',c:'동물·인형',s:[9,9,14],v:[['갈색','#b5793a'],['크림','#f0d9a8'],['하양','#f4f4f6'],['분홍','#f08aa8'],['민트','#8fd8c8'],['회색','#9a9aa5']],p:c=>{const L=tint(c,1.22);return[Sp(4.5,4,4,3.9,c),Sp(4.5,4.3,9.6,3.1,c),Sp(2.2,4,12.2,1.3,c),Sp(6.8,4,12.2,1.3,c),Sp(4.5,6.6,9,1.4,L),B(4.1,7.7,9.3,.8,.4,.7,O),
+  B(3.1,6.9,10.5,.7,.5,.8,O),B(5.2,6.9,10.5,.7,.5,.8,O),Sp(1.3,5,5.6,1.6,c),Sp(7.7,5,5.6,1.6,c),Sp(2.8,6.6,1.5,1.7,c),Sp(6.2,6.6,1.5,1.7,c),Sp(4.5,6.6,4.2,1.8,L)]}},
+ tank:{n:'어항',c:'동물·인형',s:[16,10,16],v:WV('나무 흰색 검정 짙은나무'),p:c=>[B(0,0,0,16,9,7,c),B(7.8,9,1,.4,.3,5,tint(c,.7)),B(.5,.5,7,15,8,8,'#8fd3ff'),B(.5,.5,14.4,15,8,.6,'#d6f3ff'),B(.5,8.5,7,15,.3,1.6,'#e8d29a'),B(4,8.5,10.6,2.6,.3,1.5,'#f26a0f'),B(3.2,8.5,10.9,.9,.3,.9,'#f26a0f'),B(10,8.5,12.2,2.2,.3,1.2,'#ffd35a'),B(12,8.5,12.4,.8,.3,.8,'#ffd35a'),B(12.8,8.5,8.6,.8,.3,4,'#2f9a57'),B(2,8.5,8.6,.6,.3,2.6,'#3fb86a'),B(0,0,15,16,9,1,DK)]},
+ duck:{n:'오리 인형',c:'동물·인형',s:[6,9,8],v:V('노랑 흰색 분홍 하늘'),p:c=>[Sp(3,3.5,2.8,2.9,c),Sp(3,5.6,5.6,2,c),B(2.3,7.2,5,1.4,1.3,.8,'#f26a0f'),B(1.6,7,6.1,.5,.4,.6,O),B(3.9,7,6.1,.5,.4,.6,O),Sp(3,1.2,3.4,1.2,tint(c,.9))]},
+ /* 파티·계절 */
+ xtree:{n:'크리스마스 트리',c:'파티·계절',s:[14,14,30],v:[['빨강 장식','#e33333'],['금빛 장식','#e8c33a'],['파랑 장식','#59b8f0'],['분홍 장식','#f08aa8']],p:c=>[C(7,7,0,2.6,3,'#8a5a2b'),C(7,7,3,1,3,'#6b4423'),...[0,1,2,3,4,5,6].map(i=>C(7,7,6+i*3,6.5-i*.9,3,i%2?'#2f9a57':'#3fb86a')),Sp(7,7,28,1.5,'#ffd35a'),
+  ...[[10,11.6,8],[5,12.6,8.5],[11.6,8,11],[7,11.6,14],[10,8.6,17],[6.4,9.6,20]].map(([x,y,z],i)=>Sp(x,y,z,1,i%2?'#ffffff':c))]},
+ gift:{n:'선물 상자',c:'파티·계절',s:[9,9,10],v:V('빨강 주황 노랑 초록 민트 하늘 파랑 보라 분홍 흰색'),p:c=>{const r=c=='#f1f1f4'?'#e33333':c=='#e8c33a'?'#e33333':'#ffd35a';return[B(0,0,0,8,8,7,c),B(3.3,0,0,1.4,8.2,7.2,r),B(0,3.3,0,8.2,1.4,7.2,r),Sp(2.8,4,8,1.4,r),Sp(5.2,4,8,1.4,r)]}},
+ balloon:{n:'풍선',c:'파티·계절',s:[8,8,27],v:V('빨강 주황 노랑 초록 민트 하늘 파랑 보라 분홍 흰색'),p:c=>[B(3,3,0,2,2,1.5,MT),B(3.5,3.5,1.5,1,1,15,'#d8d8de'),B(3.5,3.5,16.4,1,1,1,tint(c,.8)),Sp(4,4,21.4,4,c),Sp(5.2,5.4,23,1.1,tint(c,1.35))]},
+ cake:{n:'케이크',c:'파티·계절',s:[10,10,13],v:[['딸기','#f08aa8'],['초코','#6b4423'],['바닐라','#fff2c0'],['민트초코','#8fd8c8'],['블루베리','#7b6fd8']],p:c=>[C(5,5,0,5,.6,'#ffffff'),C(5,5,.6,4.2,4,c),C(5,5,4.6,4.2,.8,'#ffffff'),C(5,5,5.4,3,3,c),C(5,5,8.4,3,.6,'#ffffff'),B(4.7,4.7,9,.6,.6,2.2,RED),Sp(5,5,11.8,.7,'#ffb02e'),...[[7,6],[3.4,7],[6.6,3.4]].map(([x,y])=>Sp(x,y,9.4,.8,'#e33333'))]},
+ snowman:{n:'눈사람',c:'파티·계절',s:[9,9,18],v:V('빨강 초록 파랑 노랑'),p:c=>[Sp(4.5,4.5,4,4.5,'#f8f8fc'),Sp(4.5,4.5,10.6,3.3,'#f8f8fc'),C(4.5,4.5,7.6,3.3,1.3,c),B(5.5,7,5,1.4,.8,3,c),C(4.5,4.5,13.6,2.9,.6,O),C(4.5,4.5,14.2,1.9,3,O),C(4.5,4.5,14.8,2,.7,c),B(4.2,7.6,10.4,.7,1.7,.7,'#f26a0f'),B(3.2,7.4,11.6,.7,.4,.7,O),B(5.3,7.4,11.6,.7,.4,.7,O),B(4.2,8.6,5.6,.7,.4,.7,O),B(4.2,8.9,3.6,.7,.4,.7,O)]}
+};
+const DEF={};
+function SP(t){if(DEF[t])return DEF[t];const[b,i]=String(t).split(':'),m=SPR[b];if(!m)return null;const k=Math.min(m.v.length-1,+i||0),v=m.v[k];return DEF[t]={n:m.n,c:m.c,s:m.s,wall:m.wall,flat:m.flat,base:b,vi:k,vn:v[0],p:m.p(v[1],k)}}
+const CATS=['악기','음향 장비','의자·소파','침대·수납','책상·테이블','가전','조명','식물','러그·방석','벽 장식','동물·인형','파티·계절','벽지','바닥','캐릭터'];
+const WALLV={
+ plain:['민무늬',[['크림','#f6ead2'],['하늘','#bfe3ff'],['민트','#c9efe2'],['분홍','#ffd6e0'],['라벤더','#ddd0f7'],['레몬','#fff3b8'],['회색','#d9dbe2'],['남색','#34406b'],['숯색','#33333c'],['흰색','#f8f8fa']]],
+ cloud:['구름',[['낮','#bfe3ff'],['노을','#ffc9a8'],['새벽','#c9c4f2'],['민트 하늘','#c9efe2']]],
+ stripe:['줄무늬',[['분홍','#ffe3ec','#ffc9d8'],['하늘','#e3f1ff','#c4defa'],['민트','#e2f7ef','#bfe9d8'],['레몬','#fff8d6','#ffe99a'],['회색','#eeeef2','#d5d7df'],['라벤더','#eee6fb','#d6c8f4']]],
+ dot:['물방울',[['분홍','#ffe3ec','#f08aa8'],['하늘','#e3f1ff','#59b8f0'],['민트','#e2f7ef','#39b8a6'],['레몬','#fff8d6','#e8c33a'],['남색','#34406b','#ffd35a'],['숯색','#33333c','#f08aa8']]],
+ brick:['벽돌',[['빨강','#b5553c'],['흰색','#e3ddd2'],['회색','#8a8a96'],['갈색','#8a5a3c'],['검정','#3c3c46']]],
+ panel:['나무 패널',[['나무','#b9824a'],['밝은나무','#dcb884'],['짙은나무','#6b4423'],['흰색','#eeeae2']]],
+ tile:['타일',[['흰색','#f1f4f8'],['민트','#bfe9d8'],['하늘','#c4defa'],['분홍','#ffc9d8'],['검정','#3c3c46']]],
+ foam:['방음벽',[['숯색','#39394a'],['남색','#2b3560'],['와인','#6a2a3a'],['회색','#77777f'],['숲','#2a4a3a']]],
+ night:['밤 도시',[['남색','#1b2150'],['보라','#2a1b50'],['청록','#123a4a']]]};
+const FLOORV={
+ wood:['나무 마루',[['밝은나무','#dcb884'],['나무','#c98f52'],['짙은나무','#7a5030'],['체리','#a85a42'],['회색','#a9a39a'],['흰색','#e9e2d6']]],
+ check:['체크',[['하늘','#a9bade'],['빨강','#d0554a'],['검정','#3c3c46'],['민트','#7fd0bb'],['분홍','#f0a0b8'],['노랑','#e8cc5a']]],
+ carpet:['카펫',[['보라','#7d5bbf'],['빨강','#b8443c'],['파랑','#3f6fc4'],['초록','#3f8a5a'],['분홍','#e88aa8'],['회색','#8a8a96'],['베이지','#d8c4a0'],['남색','#34406b']]],
+ tile:['큰 타일',[['흰색','#e9edf2'],['베이지','#e3d6bc'],['회색','#a6a6b0'],['민트','#bfe9d8'],['검정','#44444e']]],
+ stone:['콘크리트',[['회색','#9a9aa5'],['밝은 회색','#c2c2ca'],['숯색','#55555f']]],
+ tatami:['돗자리',[['풀빛','#c9c98a'],['볏짚','#e0cc92']]]};
+const LEGW={sky:'cloud:0',stripe:'stripe:0',brick:'brick:0',foam:'foam:0',night:'night:0'},LEGF={wood:'wood:1',check:'check:0',carpet:'carpet:0',stone:'stone:0'};
+const wkey=k=>LEGW[k]||(WALLV[String(k).split(':')[0]]?k:'cloud:0'),fkey=k=>LEGF[k]||(FLOORV[String(k).split(':')[0]]?k:'wood:1');
+const vres=(T,key)=>{const[k,i]=key.split(':');return[k,T[k][1][+i||0]||T[k][1][0]]};
+const HAIRS=['#3a2a1a','#111118','#6b4423','#c9862b','#e8d24a','#f1f1f4','#d0406a','#f08aa8','#5d7fd0','#39b8a6','#7b3fd1','#8a8a96'];
+const SHIRTS=['#f26a0f','#c8302c','#e8c33a','#2f9a57','#158f7b','#59b8f0','#5d7fd0','#7b3fd1','#d0406a','#f08aa8','#f4f4f4','#26262e'];
+const PANTS=['#34406b','#26262e','#8a8a96','#8a5a2b','#e3cfa8','#2f6fd0','#c8302c','#f4f4f4'];
+const STYLES=['기본 머리','긴 머리','모자','헤드폰','뽀글 머리'];
+const TOTAL=Object.entries(SPR).reduce((a,[k,m])=>a+(k=='me'?0:m.v.length),0)+Object.values(WALLV).reduce((a,w)=>a+w[1].length,0)+Object.values(FLOORV).reduce((a,w)=>a+w[1].length,0)+HAIRS.length+SHIRTS.length+PANTS.length+STYLES.length;
+function wallCol(k,p,u,z,side){u|=0;z|=0;const a=p[1],b=p[2];
+  if(z<3)return rgb(a)[0]+rgb(a)[1]+rgb(a)[2]<300?'#555560':'#ffffff';
+  if(k=='plain')return a;
+  if(k=='cloud'){const x=(u+(side?13:0))%32,y=z%24;return(y>=12&&y<15&&x>=6&&x<18)||(y>=15&&y<17&&x>=9&&x<15)?'#ffffff':a}
+  if(k=='stripe'){if(z<20)return z>=18?tint(b,.88):tint(a,1.04);return u%8<4?a:b}
+  if(k=='dot'){const r=(z/8)|0,x=(u+(r%2)*5)%10-4.5,y=z%8-3.5;return x*x+y*y<3.2?b:a}
+  if(k=='brick'){const r=(z/5)|0,uu=u+(r%2)*5;if(z%5==0||uu%10==0)return tint(a,.74);return tint(a,[1,1.06,.93][hash(r,(uu/10)|0)%3])}
+  if(k=='panel'){if(u%8==0)return tint(a,.72);if(z==40||z==41)return tint(a,.8);return tint(a,[1,1.05,.95][hash((u/8)|0,side)%3])}
+  if(k=='tile'){return u%8==0||z%8==3?tint(a,.82):hash((u/8)|0,((z+5)/8)|0)%7==0?tint(a,.93):a}
+  if(k=='foam'){const m=Math.max(Math.abs(u%8-3.5),Math.abs(z%8-3.5));return tint(a,[1.4,1.2,1,.78][Math.min(3,m|0)])}
+  if(side&&(u-70)**2+(z-48)**2<40&&(u-73)**2+(z-50)**2>=34)return'#ffe9a8';
+  const bw=(u/7)|0,bh=8+hash(bw,side+5)%22;if(z<bh)return z%4==1&&u%7>1&&u%7<5&&hash(u,z)%3==0?'#ffd35a':tint(a,.55);
+  return hash(u,z+side*99)%61==0?'#ffffff':a}
+function floorCol(k,p,x,y){x|=0;y|=0;const a=p[1];
+  if(k=='wood'){const j=(y/6)|0,xx=x+(j%2)*12;if(y%6==0||xx%24==0)return tint(a,.82);return hash((x/3)|0,j)%7==0?tint(a,.93):tint(a,[1,1.05,.97][hash(j,(xx/24)|0)%3])}
+  if(k=='check'){if(x%12==0||y%12==0)return tint(a,.82);return(((x/12)|0)+((y/12)|0))%2?'#f4f4f4':a}
+  if(k=='carpet'){const e=Math.min(x,y,95-x,95-y);if(e==4||e==5)return tint(a,1.45);const n=hash(x,y)%9;return n==0?tint(a,1.1):n==1?tint(a,.9):a}
+  if(k=='tile'){if(x%16==0||y%16==0)return tint(a,.8);return hash((x/16)|0,(y/16)|0)%4==0?tint(a,.95):a}
+  if(k=='tatami'){const bx=(x/48)|0,by=(y/24)|0,lx=x%48,ly=y%24;if(lx<2||ly<2)return'#4a6a3a';return(ly%2)?tint(a,.94):a}
+  if(x%24==0||y%24==0)return tint(a,.84);const n=hash(x,y)%11;return n==0?tint(a,1.08):n==1?tint(a,.93):a}
+const bgC={},sprC={};
+function bg(r){const wk=wkey(r.wall),fk=fkey(r.floor),key=wk+'/'+fk;if(bgC[key])return bgC[key];const[Wk,Wp]=vres(WALLV,wk),[Fk,Fp]=vres(FLOORV,fk);
+  const c=document.createElement('canvas');c.width=RW;c.height=RH;const g=c.getContext('2d'),im=g.createImageData(RW,RH),D=im.data;
+  for(let py=0;py<RH;py++)for(let px=0;px<RW;px++){const sx=px+.5-CX,sy=py+.5-OY,x=(sx+2*sy)/2,y=(2*sy-sx)/2;let col=null,k=1;
+    if(x>=0&&x<FL&&y>=0&&y<FL)col=floorCol(Fk,Fp,x,y);
+    else{const u=Math.abs(sx),z=u/2-sy;if(u<FL&&z>=0&&z<WH){col=wallCol(Wk,Wp,u,z,sx<0?0:1);k=(sx<0?.88:1)*(u<1?.8:1)*(z>=WH-1?1.15:1)}
+      else{const xa=sx+FL,za=(xa+FL)/2-sy,ya=FL-sx,zb=(FL+ya)/2-sy;if(xa>=0&&xa<FL&&za<0&&za>=-4){col='#7a5c3c'}else if(ya>=0&&ya<FL&&zb<0&&zb>=-4){col='#7a5c3c';k=.78}}}
+    if(col){const[a,b,cc]=rgb(col),o=(py*RW+px)*4;D[o]=Math.min(255,a*k);D[o+1]=Math.min(255,b*k);D[o+2]=Math.min(255,cc*k);D[o+3]=255}}
+  g.putImageData(im,0,0);return bgC[key]=c}
+function sprite(type,flip,room){const s=SP(type),ch0=room?.char||{},key=type+(flip?'~':'')+(type=='me'?[ch0.hair,ch0.shirt,ch0.pants,ch0.style].join():'');if(sprC[key])return sprC[key];
+  const P=type=='me'?meParts(ch0):s.p;let[w,d,h]=s.s;if(flip)[w,d]=[d,w];
+  const cw=Math.ceil(w+d)+2,ch=Math.ceil(h+(w+d)/2)+2,c=document.createElement('canvas');c.width=cw;c.height=ch;
+  const g=c.getContext('2d'),im=g.createImageData(cw,ch),D=im.data,A=flip?(x,y,z)=>at(P,y,x,z):(x,y,z)=>at(P,x,y,z);
+  for(let py=0;py<ch;py++)for(let px=0;px<cw;px++){const sx=px+.5-(d+1),sy=py+.5-(h+1),x0=(sx+2*sy)/2,y0=(2*sy-sx)/2;
+    for(let t=h+.5;t>=0;t-=.25){const x=x0+t,y=y0+t;if(x<0||y<0||x>w||y>d)continue;const col=A(x,y,t);if(!col)continue;
+      const k=!A(x,y,t+.3)?1.13:!A(x+.3,y,t)?.78:.96,[a,b,cc]=rgb(col),o=(py*cw+px)*4;D[o]=Math.min(255,a*k);D[o+1]=Math.min(255,b*k);D[o+2]=Math.min(255,cc*k);D[o+3]=255;break}}
+  if(!s.flat){const src=D.slice(),on=(x,y)=>x>=0&&y>=0&&x<cw&&y<ch&&src[(y*cw+x)*4+3];
+    for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const o=(y*cw+x)*4;if(!src[o+3]&&(on(x-1,y)||on(x+1,y)||on(x,y-1)||on(x,y+1))){D[o]=42;D[o+1]=36;D[o+2]=64;D[o+3]=255}}}
+  g.putImageData(im,0,0);return sprC[key]={c,w,d,h,cw,ch,D}}
+const org=it=>SP(it.type).wall?(it.flip?[it.p,0,it.z]:[0,it.p,it.z]):[it.x,it.y,0];
+function spot(it,sp){const[a,b,c]=org(it);return[Math.round(CX+a-b-sp.d-1),Math.round(OY+(a+b)/2-c-sp.h-1)]}
+function paint(ctx,room,sel){ctx.clearRect(0,0,RW,RH);ctx.drawImage(bg(room),0,0);
+  order(room).forEach(i=>{const it=room.items[i];if(!SP(it.type))return;const sp=sprite(it.type,it.flip,room),[dx,dy]=spot(it,sp);ctx.drawImage(sp.c,dx,dy);
+    if(i===sel){const[a,b,c]=org(it),wl=SP(it.type).wall;ctx.fillStyle='#f26a0f';
+      for(const z of wl?[c,c+sp.h]:[c])for(let t=0;t<=1;t+=.02)for(const[x,y]of[[a+sp.w*t,b],[a+sp.w*t,b+sp.d],[a,b+sp.d*t],[a+sp.w,b+sp.d*t]])ctx.fillRect(Math.round(CX+x-y),Math.round(OY+(x+y)/2-z),1,1)}})}
+function order(room){const key=it=>{const s=SP(it.type);if(!s)return 0;if(s.flat)return-2e3+it.x+it.y;if(s.wall)return-1e3;return it.x+it.y+(s.s[0]+s.s[1])/2};
+  return room.items.map((_,i)=>i).sort((a,b)=>key(room.items[a])-key(room.items[b])||a-b)}
+function clampItem(it){const s=SP(it.type);let[w,d,h]=s.s;if(it.flip)[w,d]=[d,w];const cl=(v,a,b)=>Math.round(Math.max(a,Math.min(b,v||0)));
+  if(s.wall){it.p=cl(it.p,1,FL-s.s[1]-1);it.z=cl(it.z,8,WH-h-2)}else{it.x=cl(it.x,0,FL-w);it.y=cl(it.y,0,FL-d)}}
+const newRoom=(hair,shirt)=>({wall:'cloud:0',floor:'wood:1',char:{hair:hair||HAIRS[0],shirt:shirt||SHIRTS[0]},hello:'',guest:[],items:[{type:'me',x:42,y:44}]});
+const SEEDROOM={
+ '드럼치는곰':{wall:'brick',floor:'wood',char:{hair:'#111118',shirt:'#158f7b'},items:[{type:'rug',x:34,y:46},{type:'drum',x:6,y:8},{type:'amp',x:44,y:3},{type:'guitar',x:63,y:4},{type:'bass',x:72,y:4},{type:'plant',x:84,y:4},{type:'me',x:50,y:54},{type:'spk',x:4,y:62},{type:'gold',p:14,z:34},{type:'gold',p:32,z:34},{type:'clock',p:58,z:40,flip:true},{type:'poster',p:20,z:30,flip:true}]},
+ '건반요정':{wall:'stripe',floor:'check',char:{hair:'#d0406a',shirt:'#f4f4f4'},items:[{type:'keys',x:8,y:20},{type:'me',x:16,y:34},{type:'sofa',x:44,y:3},{type:'lamp',x:84,y:4},{type:'cat',x:62,y:40},{type:'rug',x:44,y:30},{type:'plant',x:4,y:76},{type:'window',p:30,z:26},{type:'poster',p:14,z:30,flip:true},{type:'shelf',p:44,z:36,flip:true}]},
+ '베이스형':{wall:'foam',floor:'carpet',char:{hair:'#c9862b',shirt:'#26262e'},items:[{type:'desk',x:40,y:3},{type:'spk',x:74,y:4},{type:'spk',x:26,y:4},{type:'bass',x:6,y:6},{type:'amp',x:4,y:22},{type:'mixer',x:10,y:54},{type:'me',x:52,y:28},{type:'mic',x:70,y:50},{type:'shelf',p:44,z:38},{type:'gold',p:22,z:36,flip:true}]}
+};
+
+/* ---------- 자료 ---------- */
+const TYPES=['Single','EP','Album','Cover'];
+const PAYS_ALL=['크래딧',...Array.from({length:20},(_,i)=>(i+1)*5+'만원'),'협의'];
+const paysFor=role=>INST.includes(role)?PAYS:PAYS_ALL;
+const fkind=n=>/\.(wav|mp3|flac|aiff?|m4a|ogg|aac|mid|midi)$/i.test(n)?'음원':/\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(n)?'영상':'기타';
+const ftag=n=>`<em class="fk fk-${fkind(n)}">${fkind(n)}</em>`;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function samplePosts(){const h=36e5,now=Date.now(),d=n=>new Date(now+n*864e5).toISOString().slice(0,10),P=o=>Object.assign({id:uid(),sample:1,files:[],comments:[],yt:''},o),s=(role,pay,taker)=>({role,pay,taker:taker||null});
+  return[
+  P({type:'Single',title:'발라드 한 곡 밴드 녹음 세션 구합니다',body:'템포 72, 4분 정도 되는 발라드입니다.\n가이드와 클릭 들어간 멀티 드려요. 드럼은 브러시 느낌이면 더 좋습니다.',due:d(14),author:'건반요정',t:now-3*h,parts:[s('드럼','15만원','드럼치는곰'),s('베이스','15만원'),s('기타','10만원')],files:[{name:'ballad_guide.wav',size:41200000},{name:'click_72.wav',size:38800000}],comments:[{author:'드럼치는곰',text:'드럼 참여했습니다. 이번 주 안에 보내드릴게요.',t:now-2*h}]}),
+  P({type:'Album',title:'5인조 밴드 라이브 실황 믹싱',body:'멀티 24채널, 4곡입니다. 현장감 살리는 방향으로 부탁드려요.',due:d(25),author:'드럼치는곰',t:now-5*h,parts:[s('믹싱·마스터링','40만원')],files:[{name:'live_multitrack.zip',size:1840000000}]}),
+  P({type:'EP',title:'가스펠 코러스 3성부와 건반 반주',body:'후렴 두 번, 브리지 한 번입니다. 악보와 가이드 있어요.',due:d(10),author:'드럼치는곰',t:now-26*h,parts:[s('보컬','10만원'),s('건반','크래딧')],files:[{name:'chorus_score.pdf',size:820000}]}),
+  P({type:'Single',title:'예배 오프닝 연주곡 1분 30초 작곡',body:'밝고 힘 있는 분위기, 밴드 편성으로 써주세요.',due:d(30),author:'베이스형',t:now-30*h,parts:[s('작곡가','협의')]}),
+  P({type:'Cover',title:'어쿠스틱 팝 기타 스트로크와 솔로 8마디',body:'미디엄 템포 팝입니다. 스트로크는 두 번 겹쳐서 부탁드려요.',due:d(-2),author:'건반요정',t:now-200*h,parts:[s('기타','10만원')]})]}
+const SEX={'드럼치는곰':'남','건반요정':'여','베이스형':'남'};
+function seed(){
+  const U={};const mk=(nick,part,pay,bio,room)=>{U[nick]={roles:[part],sex:SEX[nick],pay,bio,sample:1,room:Object.assign(newRoom(),room,JSON.parse(JSON.stringify(SEEDROOM[nick])))}};
+  mk('드럼치는곰','드럼','10만원','가스펠·팝 드럼 녹음합니다',{hello:'녹음실 겸 연습실이에요. 놀러오세요!',guest:[{from:'건반요정',text:'드럼 방 멋져요. 다음 곡도 같이 해요!',t:Date.now()-864e5}]});
+  mk('건반요정','건반','크래딧','교회 반주·코드 편곡',{hello:'건반 의뢰 언제든 환영합니다.'});
+  mk('베이스형','베이스','15만원','펑크·알앤비 베이스',{hello:'낮은 소리 담당.'});
+  return{me:null,users:U,posts:samplePosts(),chats:{},v:7}}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.posts||!S.users)S=seed();
+if(!S.v){Object.values(S.users).forEach(u=>{if(!u.roles)u.roles=PARTS.includes(u.part)?[u.part]:[]});S.v=2}
+if(S.v<3){Object.entries(S.users).forEach(([n,u])=>{if(SEEDROOM[n]&&u.sample)Object.assign(u.room,JSON.parse(JSON.stringify(SEEDROOM[n])));
+    else u.room.items=u.room.items.filter(it=>SP(it.type)).map(it=>SP(it.type).wall?{type:it.type,p:it.x*.55,z:30,flip:!!it.flip}:{type:it.type,x:it.x*.55,y:(it.y-68)*1.9,flip:!!it.flip});
+    u.room.items.forEach(clampItem)});S.v=3}
+if(S.v<4){S.posts=S.posts.filter(p=>!p.sample&&p.kind!='해드려요').map(p=>{p.parts=[{role:p.part,pay:PAYS_ALL.includes(p.pay)?p.pay:'협의',taker:p.taker||null}];return p}).concat(samplePosts());
+  const sp={'드럼치는곰':'10만원','건반요정':'크래딧','베이스형':'15만원'};Object.entries(S.users).forEach(([n,u])=>{u.pay=u.pay||sp[n]||'협의'});S.v=4}
+if(S.v<5){const ty={'발라드':'Single','5인조':'Album','가스펠':'EP','예배':'Single','어쿠스틱':'Cover'};S.posts.forEach(p=>{if(p.sample&&!p.type)p.type=Object.entries(ty).find(([k])=>p.title.startsWith(k))?.[1]});S.v=5}
+if(S.v<6){S.posts.forEach(p=>p.parts.forEach(x=>{if(x.pay=='크레'+'딧만')x.pay='크래딧'}));Object.values(S.users).forEach(u=>{if(u.pay=='크레'+'딧만')u.pay='크래딧'});S.v=6}
+if(S.v<7){Object.entries(S.users).forEach(([n,u])=>{if(!u.sex&&SEX[n])u.sex=SEX[n]});S.chats=S.chats||{};S.v=7}
+if(S.v<8){const d={'드럼치는곰':['https://www.youtube.com/watch?v=aqz-KE-bpKQ','드럼 연주 예시 영상'],'건반요정':['https://www.youtube.com/watch?v=aqz-KE-bpKQ','건반 연주 예시 영상']};Object.entries(S.users).forEach(([n,u])=>{if(u.sample&&d[n]&&!u.folio){u.folio=[{title:d[n][1],url:d[n][0]}];u.links=[{label:'인스타그램',url:'https://www.instagram.com/'}]}});S.v=8}
+const myRoles=()=>S.users[S.me]?.roles||[];
+const past=p=>!!p.due&&p.due<today();
+const closed=p=>past(p)||p.parts.every(s=>s.taker);
+const END='<span class="ex end">모집 마감</span>';
+const rowHtml=p=>`<li><button class="row" data-act="open" data-id="${p.id}"><b>${p.type?`<span class="ty">${esc(p.type)}</span>`:''}제목 : ${esc(p.title)}${closed(p)?END:''}${p.sample?'<span class="ex">예시</span>':''}</b>
+  <small>${p.parts.map(s=>esc(s.role)+(s.taker?'(마감)':'')).join(', ')}${p.due?' · 기한 '+esc(p.due.slice(5).replace('-','/')):''} · ${esc(p.author)}${p.files.length?' · 파일 '+p.files.length:''}${p.comments.length?' · 댓글 '+p.comments.length:''}</small></button></li>`;
+const listHtml=(a,empty)=>a.length?`<ul class="list">${a.map(rowHtml).join('')}</ul>`:`<p class="empty">${empty}</p>`;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let ytBlocked=false;
+document.addEventListener('securitypolicyviolation',e=>{if(!ytBlocked&&/frame|child|default/.test(e.effectiveDirective||e.violatedDirective||'')){ytBlocked=true;if(view.name=='post')renderBoard();renderFolio()}});
+let gbPage=0;
+let view={name:'list'},filt={part:'전체',mine:false},draftFiles=[],draftParts=[],roomOf=null,editing=false,sel=-1,invTab='악기',gateMode='login',jr=[];
+
+/* ---------- 위쪽과 내 정보 ---------- */
+function renderWho(){$('#who').innerHTML=S.me?`<span class="px">${esc(S.me)}님</span>`:''}
+function renderInfo(){const el=$('#info');if(!S.me){el.innerHTML='<p class="note">로그인하면 내 정보가 여기에 보여요.</p>';return}
+  const u=S.users[S.me],got=[],mine=S.posts.filter(p=>p.author==S.me).sort((a,b)=>b.t-a.t);
+  S.posts.forEach(p=>p.parts.forEach(s=>{if(s.taker==S.me)got.push([p,s])}));
+  el.innerHTML=`<h2>내 정보</h2>
+  <dl class="me"><dt>닉네임</dt><dd>${esc(S.me)}</dd>${u.id?`<dt>아이디</dt><dd>${esc(u.id)}</dd>`:''}<dt>파트</dt><dd>${esc(u.roles.join(', ')||'아직 없음')}</dd><dt>성별</dt><dd>${esc(u.sex||'-')}</dd><dt>희망 페이</dt><dd>${esc(u.pay||'협의')}</dd>${u.bio?`<dt>소개</dt><dd>${esc(u.bio)}</dd>`:''}</dl>
+  <div class="bar"><button data-act="editMe">정보 수정</button><button data-act="logout">로그아웃</button></div>
+  <h3 class="sec">내가 받은 의뢰 ${got.length}</h3>${got.length?`<ul class="mini">${got.map(([p,s])=>`<li><button data-act="open" data-id="${p.id}"><b>${esc(s.role)} · ${esc(s.pay)}</b><span>${(s.files||[]).length?'올린 파일 '+s.files.length+'개 · ':''}${esc(p.title)}${p.due?' (기한 '+esc(p.due.slice(5).replace('-','/'))+')':''}</span></button></li>`).join('')}</ul>`:'<p class="note">게시판에서 내 파트에 참여하면 여기에 표시돼요.</p>'}
+  <h3 class="sec">내가 올린 의뢰 ${mine.length}</h3>${mine.length?`<ul class="mini">${mine.map(p=>`<li><button data-act="open" data-id="${p.id}"><b>${esc(p.title)}</b><span>${p.parts.map(s=>esc(s.role)+' '+(s.taker?esc(s.taker):'모집 중')).join(', ')}</span></button></li>`).join('')}</ul>`:'<p class="note">아직 올린 의뢰가 없어요.</p>'}`}
+
+const favs=()=>S.me?(S.users[S.me].favs=S.users[S.me].favs||[]):[];
+function renderMembers(){const F=favs(),rank=n=>n==S.me?-1:F.includes(n)?F.indexOf(n):1e6,names=Object.keys(S.users).sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b,'ko'));
+  $('#members').innerHTML=`<h2>회원 ${names.length}</h2><ul class="mem">${names.map(n=>{const u=S.users[n],me=n==S.me,f=F.includes(n);return`<li aria-current="${n==roomOf}"><button class="mwho" data-act="visit" data-nick="${esc(n)}"><b>${f?'<i class="star">★</i>':''}${esc(n)}${me?' (나)':''}</b><span>${esc((u.roles||[]).join(', ')||'파트 없음')} · ${esc(u.sex||'-')}</span></button>
+    ${me||!S.me?'':`<button class="ib ${f?'on':''}" data-act="fav" data-nick="${esc(n)}" aria-pressed="${f}" aria-label="${esc(n)} 즐겨찾기">${f?'★':'☆'}</button><button class="ib" data-act="chat" data-nick="${esc(n)}">채팅</button>`}</li>`}).join('')}</ul>`}
+const chatKey=n=>[S.me,n].sort().join('|');
+let openChats=[];
+function renderChats(focus){const el=$('#chats');openChats=openChats.filter(n=>S.me&&S.users[n]&&n!=S.me);
+  el.innerHTML=openChats.map(n=>{const m=S.chats[chatKey(n)]||[];return`<section class="cw" aria-label="${esc(n)}님과 채팅"><header><b>${esc(n)}</b><button data-act="chatClose" data-nick="${esc(n)}" aria-label="채팅창 닫기">닫기</button></header>
+    <div class="chatlog">${m.map(x=>`<p class="${x.from==S.me?'mine':''}">${esc(x.text)}</p>`).join('')||'<span class="note">첫 인사를 보내보세요. 체험판에서는 보낸 말이 이 기기에만 남고 상대에게는 가지 않아요.</span>'}</div>
+    <form class="line cwf" data-to="${esc(n)}"><input maxlength="300" placeholder="메시지 쓰기" aria-label="메시지" autocomplete="off"><button class="main">보내기</button></form></section>`}).join('');
+  el.querySelectorAll('.chatlog').forEach(l=>l.scrollTop=l.scrollHeight);
+  if(focus){const f=[...el.querySelectorAll('.cwf')].find(x=>x.dataset.to==focus);f?.querySelector('input').focus()}}
+
+const SOCIAL=['인스타그램','유튜브 채널','사운드클라우드','틱톡','블로그','홈페이지','그 밖의 링크'];
+const fixUrl=v=>{v=String(v).trim();if(!v)return'';if(!/^https?:\/\//i.test(v))v='https://'+v;try{const u=new URL(v);return/^https?:$/.test(u.protocol)&&u.hostname.includes('.')?u.href:''}catch(e){return''}};
+let playing=null;
+function renderFolio(){const el=$('#folio'),n=roomOf,u=S.users[n];if(!u){el.hidden=true;return}el.hidden=false;const mine=n==S.me,L=u.links||[],P=u.folio||[];
+  el.innerHTML=`<h2>${mine?'내':esc(n)+'님의'} 링크와 포트폴리오</h2>
+  <h3 class="sec" style="margin-top:6px">소셜 링크</h3>${L.length?`<ul class="lk">${L.map((x,i)=>`<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(x.label)}</b><span>${esc(x.url.replace(/^https?:\/\/(www\.)?/,''))}</span></a>${mine?`<button data-act="rmLink" data-i="${i}">빼기</button>`:''}</li>`).join('')}</ul>`:`<p class="note">${mine?'인스타그램이나 유튜브 채널 주소를 추가해 보세요.':'아직 등록한 링크가 없어요.'}</p>`}
+  ${mine&&L.length<8?`<form class="form add" id="lkForm"><select id="lkLabel" aria-label="링크 종류">${SOCIAL.map(k=>`<option>${k}</option>`).join('')}</select><input id="lkUrl" inputmode="url" placeholder="주소 붙여넣기" aria-label="링크 주소"><button>추가</button></form>`:''}
+  <h3 class="sec">포트폴리오 영상</h3>${P.length?P.map((x,i)=>{const id=ytId(x.url),k=n+'|'+i;return`<div class="pf"><div class="bar"><b>${esc(x.title||'포트폴리오 '+(i+1))}</b><span class="sp"></span>${mine?`<button data-act="rmFolio" data-i="${i}">빼기</button>`:''}</div>
+    ${playing==k&&!ytBlocked?`<div class="ytbox"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1" title="${esc(x.title||'포트폴리오 영상')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`
+    :ytBlocked?`<a class="yt" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener"><i></i><span>유튜브에서 보기<br><small class="note">지금 미리보기 화면은 바깥 영상을 막아요. 진짜 사이트에서는 이 자리에서 재생됩니다.</small></span></a>`
+    :`<button class="yt playbtn" data-act="play" data-k="${esc(k)}"><i></i><span>여기서 바로 재생</span></button>`}</div>`}).join(''):`<p class="note">${mine?'내 연주 영상의 유튜브 주소를 넣으면 여기서 바로 재생돼요.':'아직 등록한 영상이 없어요.'}</p>`}
+  ${mine&&P.length<10?`<form class="form add2" id="pfForm"><input id="pfTitle" maxlength="40" placeholder="영상 제목 (예: 드럼 커버)" aria-label="영상 제목"><div class="line" style="margin-top:6px"><input id="pfUrl" inputmode="url" placeholder="유튜브 주소 붙여넣기" aria-label="유튜브 주소"><button>추가</button></div></form>`:''}
+  <p class="err" id="pfErr" role="alert"></p>`}
+
+/* ---------- 게시판 ---------- */
+function renderBoard(){
+  const el=$('#board');
+  if(view.name=='write'){
+    el.innerHTML=`<h2>의뢰하기</h2><form class="form" id="wForm">
+    <label>종류</label><div class="seg">${TYPES.map((k,i)=>`<label><input type="radio" name="type" value="${k}" ${i?'':'checked'}>${k}</label>`).join('')}</div>
+    <label for="wTitle">제목</label><input id="wTitle" maxlength="60" required>
+    <label for="wBody">내용</label><textarea id="wBody" rows="6" maxlength="2000" required placeholder="곡 분위기, 템포, 원하는 연주를 적어주세요"></textarea>
+    <label>구하는 파트와 페이</label><div id="wParts"></div>
+    <p class="note">악기 연주(기타·드럼·베이스·건반) 페이는 "크래딧"부터 45만원까지 고를 수 있어요. 크래딧은 돈 대신 곡 정보에 연주자 이름을 올려주는 것이에요.</p>
+    <label for="wDue">마감기한</label><input id="wDue" type="date" min="${today()}">
+    <label for="wYt">원곡 확인용 유튜브 주소</label><input id="wYt" inputmode="url" placeholder="https://youtu.be/...">
+    <label for="wFiles">멀티·음원·영상 파일 첨부 (여러 개 고를 수 있어요)</label><input id="wFiles" type="file" multiple accept="audio/*,video/*,.zip,.pdf">
+    <div class="bar" style="margin-top:8px"><button type="button" data-act="guideOpen">가이드 만들기</button><span class="note" id="wGuideNote">원곡 음원으로 클릭·가이드 파일을 만들어 바로 첨부할 수 있어요.</span></div>
+    <ul class="files" id="wList"></ul>
+    <p class="note">체험판에서는 파일 이름과 크기만 글에 남아요. 진짜 사이트에서는 구글드라이브 AOJ Session 폴더에 저장됩니다.</p>
+    <p class="err" id="wErr" role="alert"></p>
+    <div class="bar"><span class="sp"></span><button type="button" data-act="list">취소</button><button class="main">의뢰 올리기</button></div></form>`;
+    drawParts();drawDraft();return;
+  }
+  if(view.name=='post'){
+    const p=S.posts.find(x=>x.id==view.id);if(!p){view={name:'list'};return renderBoard()}
+    const id=ytId(p.yt),R=myRoles(),own=p.author==S.me;
+    const slot=(s,i)=>{let st;
+      if(s.taker)st=`<span class="st"><b>${esc(s.taker)}</b>${END}</span>${s.taker==S.me?`<button data-act="untake" data-i="${i}">참여 취소</button>`:own?`<button data-act="untake" data-i="${i}">다시 모집</button>`:''}`;
+      else if(past(p))st=`<span class="st">기한이 지나 마감됐어요${END}</span>`;
+      else if(own)st='<span class="st">모집 중</span>';
+      else if(R.includes(s.role))st=`<span class="st">모집 중</span><button class="main" data-act="take" data-i="${i}">참여하기</button>`;
+      else st='<span class="st note">내 파트가 아니에요</span>';
+      const F=s.files||[],me=s.taker&&s.taker==S.me;let up='';
+      if(s.taker&&(me||own))up=`<div class="up"><b>${esc(s.taker)}님이 올린 작업 파일 ${F.length}</b>${F.length?`<ul class="files">${F.map((f,j)=>`<li>${ftag(f.name)}<span>${esc(f.name)}</span><small class="note">${size(f.size)} · ${day(f.t)}</small>${me?`<button data-act="rmUp" data-i="${i}" data-j="${j}">빼기</button>`:''}</li>`).join('')}</ul>`:`<p class="note">${me?'녹음한 파일을 여기에 올려주세요.':'아직 올라온 파일이 없어요.'}</p>`}
+        ${me?`<label class="upbtn">음원·영상 파일 올리기<input type="file" multiple accept="audio/*,video/*,.zip" data-up="${i}"></label><p class="note">음원 파일과 영상 파일을 함께, 여러 개 한 번에 고를 수 있어요. 체험판에서는 파일 이름과 크기만 남고, 진짜 사이트에서는 구글드라이브 AOJ Session 폴더에 저장됩니다.</p>`:''}</div>`;
+      return`<li class="slot"><b>${esc(s.role)}</b><span class="pay">${esc(s.pay)}</span>${st}${up}</li>`};
+    el.innerHTML=`<div class="post"><div class="bar"><button data-act="list">목록으로</button><span class="sp"></span>${own?`<button data-act="delPost">글 지우기</button>`:''}</div>
+    ${p.type?`<span class="ty">${esc(p.type)}</span>`:''}${closed(p)?END:'<span class="ex open">모집 중</span>'}${p.sample?'<span class="ex">보기용 예시</span>':''}
+    <h3>${esc(p.title)}</h3>
+    <div class="meta"><span>작성자 <a href="#" data-act="visit" data-nick="${esc(p.author)}">${esc(p.author)}</a></span><span>${day(p.t)} 올림</span>${p.due?`<span>마감기한 ${esc(p.due)}${past(p)?' (지남)':''}</span>`:''}</div>
+    <div class="body">${esc(p.body)}</div>
+    ${p.yt?(id?(ytBlocked?`<a class="yt" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener"><i></i><span>유튜브에서 원곡 듣기<br><small class="note">지금 미리보기 화면은 바깥 영상을 막아서 새 창으로 열려요. 진짜 사이트에서는 이 자리에서 바로 재생됩니다.</small></span></a>`
+      :`<div class="ytbox"><iframe src="https://www.youtube-nocookie.com/embed/${id}" title="원곡 영상" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="note">원곡 확인용 영상이에요. <a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">유튜브에서 열기</a></p>`):`<p class="note">유튜브 주소를 알아볼 수 없어요: ${esc(p.yt)}</p>`):''}
+    ${p.files.length?`<ul class="files">${p.files.map(f=>`<li>${ftag(f.name)}<span>${esc(f.name)}</span><small class="note">${size(f.size)}</small></li>`).join('')}</ul><p class="note">첨부 ${p.files.length}개. 내려받기는 구글드라이브를 연결하면 열립니다.</p>`:''}
+    <h3 class="sec">모집 파트</h3><ul class="slots">${p.parts.map(slot).join('')}</ul>
+    <div class="cm"><b class="px">댓글 ${p.comments.length}</b>${p.comments.map(c=>`<p><b>${esc(c.author)}</b>${esc(c.text)}</p>`).join('')}
+    <form class="line" id="cForm"><input id="cText" maxlength="200" placeholder="궁금한 점을 남겨보세요" aria-label="댓글"><button class="main">남기기</button></form></div></div>`;
+    return;
+  }
+  const R=myRoles(),rows=S.posts.filter(p=>(filt.part=='전체'||p.parts.some(s=>s.role==filt.part))&&(!filt.mine||p.parts.some(s=>R.includes(s.role)&&!s.taker&&!past(p)))).sort((a,b)=>b.t-a.t);
+  el.innerHTML=`<div class="bar"><h2 style="margin:0">구인 의뢰 게시판</h2><span class="sp"></span><button class="main" data-act="write">의뢰하기</button></div>
+  <div class="bar">${['전체',...PARTS].map(k=>`<button class="chip" data-part="${k}" aria-pressed="${filt.part==k}">${k}</button>`).join('')}<button class="chip" data-mine="1" aria-pressed="${filt.mine}">내 파트 모집 중만</button></div>
+  ${listHtml(rows,'이 조건에 맞는 의뢰가 아직 없어요. 첫 의뢰를 올려보세요.')}`;
+}
+function drawParts(){const el=$('#wParts');if(!el)return;el.innerHTML=draftParts.map((s,i)=>`<div class="prow"><select data-pr="${i}" aria-label="파트">${PARTS.map(k=>`<option ${k==s.role?'selected':''}>${k}</option>`).join('')}</select>
+  <select data-pp="${i}" aria-label="페이">${paysFor(s.role).map(k=>`<option ${k==s.pay?'selected':''}>${k}</option>`).join('')}</select>${draftParts.length>1?`<button type="button" data-act="rmPart" data-i="${i}">빼기</button>`:''}</div>`).join('')+`<button type="button" data-act="addPart">파트 더 추가</button>`}
+function drawDraft(){const l=$('#wList');if(l)l.innerHTML=draftFiles.map((f,i)=>`<li>${ftag(f.name)}<span>${esc(f.name)}</span><small class="note">${size(f.size)}</small><button type="button" data-act="rmFile" data-i="${i}">빼기</button></li>`).join('')}
+
+/* ---------- 미니룸 ---------- */
+const cv=$('#room'),ctx=cv.getContext('2d');
+function curRoom(){if(!roomOf||!S.users[roomOf])roomOf=S.me||'드럼치는곰';return S.users[roomOf].room}
+function drawRoom(){paint(ctx,curRoom(),editing?sel:-1)}
+function thumb(type,room){const sp=sprite(type,false,room),c=document.createElement('canvas');c.width=sp.cw;c.height=sp.ch;c.getContext('2d').drawImage(sp.c,0,0);return c}
+function renderRoom(){
+  const r=curRoom(),u=S.users[roomOf],mine=roomOf===S.me;if(!mine)editing=false;
+  $('#roomTitle').textContent=mine?'내 미니룸':roomOf+'님의 미니룸';cv.classList.toggle('edit',editing);drawRoom();
+  const ui=$('#roomUI');let h='';
+  if(editing){
+    const it=r.items[sel];
+    const m=it&&it.type!='me'?SP(it.type):null,vs=m?SPR[m.base].v:[];
+    h+=`<p class="note">꾸미기 모두 ${TOTAL}가지. 분류를 고르고 물건을 누르면 방에 놓여요. 방 안에서 끌어 옮기고, 놓은 물건을 누르면 색을 바꿀 수 있어요.</p>
+    ${m?`<div class="pick"><b>${esc(m.vn)} ${esc(m.n)}</b><div class="sws">${vs.map((v,i)=>`<button class="swb" data-recolor="${i}" aria-pressed="${i==m.vi}" aria-label="${esc(v[0])}" title="${esc(v[0])}" style="background:${v[1]}"></button>`).join('')}</div>
+    <div class="bar"><button data-act="flip">좌우 뒤집기</button><button data-act="rmItem">치우기</button></div></div>`:it?`<div class="pick"><b>내 캐릭터</b><div class="bar"><button data-act="flip">좌우 뒤집기</button><button data-inv="캐릭터">캐릭터 꾸미기</button></div></div>`:''}
+    <div class="cats">${CATS.map(t=>`<button class="chip" data-inv="${t}" aria-pressed="${invTab==t}">${t}</button>`).join('')}</div>
+    <div class="inv" id="inv"></div>
+    <label class="note" for="hello">한 줄 인사말</label><input id="hello" maxlength="50" value="${esc(r.hello)}">
+    <div class="bar"><span class="sp"></span><button class="main" data-act="editDone">꾸미기 끝</button></div>`;
+  }else{
+    h+=`<div class="hello"><b class="px">${esc(roomOf)}</b> · ${esc((u.roles||[]).join(', '))}${u.bio?' · '+esc(u.bio):''}<br>${esc(r.hello||'아직 인사말이 없어요.')}</div>`;
+    h+=mine?`<div class="bar"><button class="main" data-act="edit">내 방 꾸미기</button></div>`:(!S.me?`<div class="bar"><button class="main" data-act="join">가입하고 내 방 받기</button></div>`:`<div class="bar"><button class="main" data-act="chat" data-nick="${esc(roomOf)}">채팅하기</button><button data-act="fav" data-nick="${esc(roomOf)}" aria-pressed="${favs().includes(roomOf)}">${favs().includes(roomOf)?'★ 즐겨찾기 됨':'☆ 즐겨찾기'}</button><button data-act="visit" data-nick="${esc(S.me)}">내 방으로</button></div>`);
+    const G=r.guest.map((g,i)=>[g,i]).reverse(),pages=Math.max(1,Math.ceil(G.length/5));gbPage=Math.min(gbPage,pages-1);
+    h+=`<div class="gb"><b class="px">방명록 ${r.guest.length}</b>${G.slice(gbPage*5,gbPage*5+5).map(([g,i])=>`<p><b>${esc(g.from)}</b>${esc(g.text)}${S.me&&(mine||g.from==S.me)?`<button class="del" data-act="rmGuest" data-i="${i}" aria-label="이 방명록 지우기">지우기</button>`:''}</p>`).join('')||'<p class="note">첫 방명록을 남겨보세요.</p>'}
+    ${pages>1?`<div class="pg" role="navigation" aria-label="방명록 쪽">${Array.from({length:pages},(_,k)=>`<button data-gbp="${k}" aria-pressed="${k==gbPage}" aria-label="${k+1}쪽">${k+1}</button>`).join('')}</div>`:''}
+    <form class="line" id="gForm"><input id="gText" maxlength="100" placeholder="${S.me?'한마디 남기기':'가입하면 쓸 수 있어요'}" aria-label="방명록"><button>남기기</button></form></div>`;
+  }
+  ui.innerHTML=h;renderMembers();renderFolio();
+  if(editing){const inv=$('#inv'),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
+    const grp=(label,list,key,cur)=>{inv.append(el('div','grp',label));const w=el('div','sws');list.forEach((v,i)=>{const b=el('button','swb');b.type='button';b.dataset[key]=typeof v=='string'?v:i;b.style.background=typeof v=='string'?v:v[1];b.title=typeof v=='string'?'':v[0];b.setAttribute('aria-label',typeof v=='string'?label+' '+(i+1):v[0]);b.setAttribute('aria-pressed',cur(v,i));w.append(b)});inv.append(w)};
+    if(invTab=='벽지'||invTab=='바닥'){const T=invTab=='벽지'?WALLV:FLOORV,cur=invTab=='벽지'?wkey(r.wall):fkey(r.floor);
+      Object.entries(T).forEach(([k,[n,vs]])=>{inv.append(el('div','grp',n+' '+vs.length+'가지'));const w=el('div','sws');vs.forEach((v,i)=>{const b=el('button','swb');b.type='button';b.dataset[invTab=='벽지'?'wall':'floor']=k+':'+i;b.style.background=v[2]?`linear-gradient(90deg,${v[1]} 50%,${v[2]} 50%)`:v[1];b.title=v[0];b.setAttribute('aria-label',n+' '+v[0]);b.setAttribute('aria-pressed',cur==k+':'+i);w.append(b)});inv.append(w)})}
+    else if(invTab=='캐릭터'){inv.append(el('div','grp','머리 모양'));const w=el('div','sws');STYLES.forEach((n,i)=>{const b=el('button','chip',n);b.type='button';b.dataset.style=i;b.setAttribute('aria-pressed',(r.char.style|0)==i);w.append(b)});inv.append(w);
+      grp('머리 색',HAIRS,'hair',v=>r.char.hair==v);grp('옷 색',SHIRTS,'shirt',v=>r.char.shirt==v);grp('바지 색',PANTS,'pants',v=>(r.char.pants||PANTS[0])==v)}
+    else Object.entries(SPR).filter(([,s])=>s.c==invTab).forEach(([k,s])=>{const b=el('button','it');b.type='button';b.dataset.add=k;b.append(thumb(k,r),el('span','',s.n),el('small','',s.v.length+'색'));inv.append(b)});
+  }
+}
+let drag=null;
+const pos=e=>{const b=cv.getBoundingClientRect();return[(e.clientX-b.left)*RW/b.width,(e.clientY-b.top)*RH/b.height]};
+const floorAt=(px,py)=>{const sx=px-CX,sy=py-OY;return[(sx+2*sy)/2,(2*sy-sx)/2]};
+function hit(r,px,py){const ord=order(r).reverse();for(const pad of[0,5])for(const i of ord){const it=r.items[i];if(!SP(it.type))continue;const sp=sprite(it.type,it.flip,r),[dx,dy]=spot(it,sp),lx=Math.floor(px-dx),ly=Math.floor(py-dy);
+  if(pad){if(lx>=-pad&&ly>=-pad&&lx<sp.cw+pad&&ly<sp.ch+pad)return i}else if(lx>=0&&ly>=0&&lx<sp.cw&&ly<sp.ch&&sp.D[(ly*sp.cw+lx)*4+3])return i}return-1}
+cv.addEventListener('pointerdown',e=>{if(!editing)return;const r=curRoom(),[x,y]=pos(e);sel=hit(r,x,y);
+  if(sel>=0){const it=r.items[sel],[fx,fy]=floorAt(x,y);drag=SP(it.type).wall?{wall:1}:{dx:fx-it.x,dy:fy-it.y};try{cv.setPointerCapture(e.pointerId)}catch(_){}}
+  renderRoom()});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const it=curRoom().items[sel],[x,y]=pos(e);
+  if(drag.wall){const s=SP(it.type).s,sx=x-CX,sy=y-OY,u=Math.abs(sx);it.flip=sx>=0;it.p=u-s[1]/2;it.z=u/2-sy-s[2]/2}
+  else{const[fx,fy]=floorAt(x,y);it.x=fx-drag.dx;it.y=fy-drag.dy}
+  clampItem(it);drawRoom()});
+const drop=()=>{if(drag){drag=null;save()}};cv.addEventListener('pointerup',drop);cv.addEventListener('pointercancel',drop);
+cv.addEventListener('keydown',e=>{if(!editing||sel<0)return;const it=curRoom().items[sel],w=SP(it.type).wall;
+  const m=(w?{ArrowLeft:['p',it.flip?-2:2],ArrowRight:['p',it.flip?2:-2],ArrowUp:['z',2],ArrowDown:['z',-2]}:{ArrowLeft:[-2,2],ArrowRight:[2,-2],ArrowUp:[-2,-2],ArrowDown:[2,2]})[e.key];if(!m)return;e.preventDefault();
+  if(w)it[m[0]]+=m[1];else{it.x+=m[0];it.y+=m[1]}clampItem(it);drawRoom();save()});
+
+/* ---------- 들어가는 창 ---------- */
+function drawJRoles(){$('#jRoles').innerHTML=PARTS.map(k=>`<button type="button" class="chip" data-jrole="${k}" aria-pressed="${jr.includes(k)}">${k}</button>`).join('')}
+function openGate(mode){gateMode=mode;const ed=mode=='edit',u=S.users[S.me];
+  $('#gTitle').textContent=ed?'내 정보 수정':'AOJ Session';$('#gTabs').hidden=ed;$('#loginForm').hidden=mode!='login';$('#joinForm').hidden=mode=='login';
+  document.querySelectorAll('#gTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.gate==mode));
+  $('#lErr').textContent=$('#jErr').textContent='';$('#jNick').disabled=ed;$('#jAcct').hidden=$('#jNote').hidden=ed;$('#jId').value=$('#jPw').value=$('#lPw').value='';$('#jClose').hidden=!ed;$('#jGo').textContent=ed?'저장':'가입하기';
+  if(mode!='login'){document.querySelectorAll('#joinForm [name=sex]').forEach(x=>x.checked=ed&&x.value==u.sex);jr=ed?[...u.roles]:[];$('#jNick').value=ed?S.me:'';$('#jPay').value=ed?(u.pay||'협의'):'크래딧';$('#jBio').value=ed?(u.bio||''):'';drawJRoles()}
+  if(!$('#gate').open)$('#gate').showModal()}
+$('#gate').addEventListener('cancel',e=>{if(!S.me)e.preventDefault()});
+$('#jPay').innerHTML=PAYS_ALL.map(p=>`<option>${p}</option>`).join('');
+async function pwHash(id,pw){const t=id+':'+pw;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('aoj-trial:'+t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const c of t)h=(Math.imul(h,33)^c.codePointAt(0))>>>0;return'x'+h.toString(16)}}
+const byId=id=>Object.entries(S.users).find(([,u])=>u.id&&u.id==id);
+function needJoin(){if(S.me)return false;openGate('login');return true}
+const showTab=t=>{document.body.dataset.tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab==t))};
+
+/* ---------- 누르기 ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;
+  if(d.tab){showTab(d.tab);if(d.tab=='room')drawRoom();return}
+  if(d.gate)return openGate(d.gate);
+  if(d.jrole){const i=jr.indexOf(d.jrole);i<0?jr.push(d.jrole):jr.splice(i,1);$('#jErr').textContent='';return drawJRoles()}
+  if(d.part){filt.part=d.part;return renderBoard()}
+  if(d.mine){filt.mine=!filt.mine;return renderBoard()}
+  if(d.gbp!=null){gbPage=+d.gbp;return renderRoom()}
+  if(d.inv){invTab=d.inv;return renderRoom()}
+  const r=curRoom(),post=()=>S.posts.find(x=>x.id==view.id);
+  if(d.add){if(r.items.length>=60)return;const s=SP(d.add);const it=s.wall?{type:d.add,p:10+Math.random()*60,z:30,flip:Math.random()<.5}:{type:d.add,x:20+Math.random()*45,y:25+Math.random()*45};clampItem(it);r.items.push(it);sel=r.items.length-1;save();return renderRoom()}
+  if(d.recolor!=null&&r.items[sel]){const it=r.items[sel];it.type=SP(it.type).base+':'+d.recolor;clampItem(it);save();return renderRoom()}
+  if(d.style!=null){r.char.style=+d.style;save();return renderRoom()}
+  if(d.pants){r.char.pants=d.pants;save();return renderRoom()}
+  if(d.wall){r.wall=d.wall;save();return renderRoom()}
+  if(d.floor){r.floor=d.floor;save();return renderRoom()}
+  if(d.hair){r.char.hair=d.hair;save();return renderRoom()}
+  if(d.shirt){r.char.shirt=d.shirt;save();return renderRoom()}
+  switch(d.act){
+    case'join':openGate('join');break;
+    case'editMe':openGate('edit');break;
+    case'gClose':$('#gate').close();break;
+    case'logout':openChats=[];renderChats();S.me=null;editing=false;roomOf=null;view={name:'list'};save();renderAll();openGate('login');break;
+    case'write':if(needJoin())break;draftFiles=[];draftParts=[{role:myRoles()[0]||'드럼',pay:'크래딧'}];view={name:'write'};renderBoard();break;
+    case'addPart':if(draftParts.length<8){draftParts.push({role:'드럼',pay:'크래딧'});drawParts()}break;
+    case'rmPart':draftParts.splice(+d.i,1);drawParts();break;
+    case'list':view={name:'list'};renderBoard();break;
+    case'open':view={name:'post',id:d.id};showTab('board');renderBoard();window.scrollTo(0,0);break;
+    case'take':{const p=post(),s=p?.parts[+d.i];if(s&&!s.taker&&!past(p)&&p.author!=S.me&&myRoles().includes(s.role)){s.taker=S.me;save()}renderBoard();renderInfo();break}
+    case'untake':{const p=post(),s=p?.parts[+d.i];if(s&&(s.taker==S.me||p.author==S.me)){s.taker=null;s.files=[];save()}renderBoard();renderInfo();break}
+    case'delPost':S.posts=S.posts.filter(p=>p.id!=view.id);view={name:'list'};save();renderBoard();renderInfo();break;
+    case'rmGuest':{const g=r.guest[+d.i];if(g&&S.me&&(roomOf==S.me||g.from==S.me)){r.guest.splice(+d.i,1);save()}renderRoom();break}
+    case'rmUp':{const x=post()?.parts[+d.i];if(x&&x.taker==S.me){x.files.splice(+d.j,1);save()}renderBoard();renderInfo();break}
+    case'chat':if(needJoin())break;openChats=openChats.filter(n=>n!=d.nick).concat(d.nick).slice(-3);renderChats(d.nick);break;
+    case'chatClose':openChats=openChats.filter(n=>n!=d.nick);renderChats();break;
+    case'fav':{const F=favs(),i=F.indexOf(d.nick);i<0?F.push(d.nick):F.splice(i,1);save();renderRoom();break}
+    case'play':playing=d.k;renderFolio();break;
+    case'rmLink':if(roomOf==S.me){S.users[S.me].links.splice(+d.i,1);save();renderFolio()}break;
+    case'rmFolio':if(roomOf==S.me){S.users[S.me].folio.splice(+d.i,1);playing=null;save();renderFolio()}break;
+    case'guideOpen':{const f=$('#guideFrame');if(!f.getAttribute('src'))f.src='guide.html';$('#guideWin').showModal();break}
+    case'guideClose':$('#guideWin').close();break;
+    case'rmFile':draftFiles.splice(+d.i,1);drawDraft();break;
+    case'visit':e.preventDefault();roomOf=d.nick;gbPage=0;playing=null;editing=false;sel=-1;showTab('room');renderRoom();$('#roomBox').scrollIntoView({block:'nearest'});break;
+    case'edit':editing=true;sel=-1;renderRoom();break;
+    case'editDone':r.hello=($('#hello')?.value||'').trim();editing=false;sel=-1;save();renderRoom();break;
+    case'flip':if(r.items[sel]){r.items[sel].flip=!r.items[sel].flip;clampItem(r.items[sel]);save();drawRoom()}break;
+    case'rmItem':if(r.items[sel]&&r.items[sel].type!='me'){r.items.splice(sel,1);sel=-1;save();renderRoom()}break;
+  }
+});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+  if(d.pr){const s=draftParts[+d.pr];s.role=t.value;if(!paysFor(s.role).includes(s.pay))s.pay='크래딧';drawParts()}
+  if(d.pp)draftParts[+d.pp].pay=t.value;
+  if(d.up!=null){const p=S.posts.find(x=>x.id==view.id),x=p?.parts[+d.up];if(x&&x.taker==S.me){x.files=(x.files||[]).concat([...t.files].map(f=>({name:f.name,size:f.size,t:Date.now()})));save();renderBoard();renderInfo()}}
+  if(t.id=='wFiles'){draftFiles.push(...t.files);t.value='';drawDraft()}});
+document.addEventListener('submit',e=>{
+  e.preventDefault();const id=e.target.id;
+  if(id=='wForm'){const yt=$('#wYt').value.trim(),due=$('#wDue').value;if(yt&&!ytId(yt)){$('#wErr').textContent='유튜브 주소가 맞는지 확인해 주세요. 주소창의 주소를 그대로 붙여넣으면 됩니다.';return}
+    if(due&&due<today()){$('#wErr').textContent='마감기한은 오늘이나 그 뒤 날짜로 정해주세요.';return}
+    const p={id:uid(),type:e.target.type.value,title:$('#wTitle').value.trim(),body:$('#wBody').value.trim(),yt,due,author:S.me,t:Date.now(),parts:draftParts.map(s=>({role:s.role,pay:s.pay,taker:null})),files:draftFiles.map(f=>({name:f.name,size:f.size})),comments:[]};
+    if(!p.title||!p.body){$('#wErr').textContent='제목과 내용을 적어주세요.';return}
+    S.posts.push(p);draftFiles=[];save();view={name:'post',id:p.id};renderBoard();renderInfo();window.scrollTo(0,0)}
+  if(id=='cForm'){if(needJoin())return;const v=$('#cText').value.trim();if(!v)return;S.posts.find(p=>p.id==view.id).comments.push({author:S.me,text:v,t:Date.now()});save();renderBoard()}
+  if(e.target.classList.contains('cwf')){const to=e.target.dataset.to,v=e.target.querySelector('input').value.trim();if(!v||!S.me)return;(S.chats[chatKey(to)]=S.chats[chatKey(to)]||[]).push({from:S.me,text:v,t:Date.now()});save();renderChats(to)}
+  if(id=='lkForm'&&S.me){const url=fixUrl($('#lkUrl').value);if(!url){$('#pfErr').textContent='주소를 다시 확인해 주세요. 주소창의 주소를 그대로 붙여넣으면 됩니다.';return}
+    const u=S.users[S.me];(u.links=u.links||[]).push({label:$('#lkLabel').value,url});save();renderFolio()}
+  if(id=='pfForm'&&S.me){const url=fixUrl($('#pfUrl').value);if(!url||!ytId(url)){$('#pfErr').textContent='유튜브 영상 주소가 맞는지 확인해 주세요.';return}
+    const u=S.users[S.me];(u.folio=u.folio||[]).push({title:$('#pfTitle').value.trim(),url});save();renderFolio()}
+  if(id=='gForm'){if(needJoin())return;const v=$('#gText').value.trim();if(!v)return;curRoom().guest.push({from:S.me,text:v,t:Date.now()});gbPage=0;save();renderRoom()}
+  if(id=='loginForm'){const lid=$('#lId').value.trim().toLowerCase(),f=byId(lid);
+    if(!f){$('#lErr').textContent='가입한 아이디가 아니에요. 회원가입을 먼저 해주세요.';return}
+    pwHash(lid,$('#lPw').value).then(h=>{if(h!=f[1].pw){$('#lErr').textContent='비밀번호가 맞지 않아요.';return}
+      S.me=f[0];roomOf=f[0];save();e.target.reset();$('#gate').close();renderAll()});return}
+  if(id=='joinForm'){const ed=gateMode=='edit',n=ed?S.me:$('#jNick').value.trim(),jid=$('#jId').value.trim().toLowerCase(),pw=$('#jPw').value,err=m=>{$('#jErr').textContent=m};
+    if(!ed){if(!/^[a-z0-9_]{4,20}$/.test(jid))return err('아이디는 영문·숫자 4자 이상으로 적어주세요.');
+      if(byId(jid))return err('이미 있는 아이디예요.');
+      if(pw.length<6)return err('비밀번호는 6자 이상으로 적어주세요.');
+      if(!n)return err('닉네임을 적어주세요.');
+      if(S.users[n])return err('이미 있는 닉네임이에요. 다른 닉네임을 써주세요.')}
+    if(!jr.length)return err('파트를 하나 이상 골라주세요.');
+    const sex=e.target.sex.value;if(!sex)return err('성별을 골라주세요.');
+    const done=h=>{if(!ed)S.users[n]={id:jid,pw:h,room:newRoom(HAIRS[Math.floor(Math.random()*HAIRS.length)],SHIRTS[Math.floor(Math.random()*SHIRTS.length)])};
+      Object.assign(S.users[n],{sex,roles:PARTS.filter(k=>jr.includes(k)),pay:$('#jPay').value,bio:$('#jBio').value.trim()});
+      S.me=n;if(!ed)roomOf=n;save();$('#jPw').value='';$('#gate').close();renderAll()};
+    ed?done():pwHash(jid,pw).then(done)}
+});
+addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if(e.source!==f.contentWindow||!d||d.type!='aoj-guide-files'||!Array.isArray(d.files))return;
+  const got=d.files.filter(x=>x&&x.blob instanceof Blob&&typeof x.name=='string').map(x=>new File([x.blob],x.name.slice(0,120),{type:x.blob.type}));if(!got.length)return;
+  if(view.name!='write'){if(!S.me)return;draftFiles=[];draftParts=[{role:myRoles()[0]||'드럼',pay:'크래딧'}];view={name:'write'};renderBoard()}
+  draftFiles.push(...got);drawDraft();$('#guideWin').close();const n=$('#wGuideNote');if(n)n.textContent='가이드 파일 '+got.length+'개를 첨부했어요: '+got.map(x=>x.name).join(', ')});
+function renderAll(){renderWho();renderInfo();renderBoard();renderRoom()}
+renderAll();if(!S.me)openGate('login');
+</script>
+</body>
+</html>
