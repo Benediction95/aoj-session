@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AOJ Session</title>
 <meta name="claude:search" content="AOJ Session은 악기·보컬 세션 연주자들이 서로 의뢰를 주고받는 게시판 체험판입니다. 로그인이나 회원가입을 하고 들어와, 가운데 구인 의뢰 게시판에서 내 파트에 참여하거나 파트별 페이와 마감기한을 정해 의뢰를 올리고 유튜브 주소와 멀티 파일을 붙이며, 오른쪽에서는 옛 미니홈피처럼 도트 그림 미니룸을 악기·가구·조명·식물 같은 수백 가지 꾸미기로 꾸밉니다. 홈페이지는 깔끔한 요즘 화면이고 천천히 흐르는 그라데이션 바탕에 테마 5가지를 고를 수 있고, 미니룸만 쿼터뷰 도트 그림입니다. 의뢰 글을 쓸 때 가이드 만들기 창에서 클릭·가이드 음원을 만들어 바로 첨부할 수 있습니다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard/dist/web/static/pretendard.css">
@@ -21,7 +21,7 @@
 :root[data-theme=forest]{--bg:#08140f;--frame:#2f7a5c;--paper:#0f2019;--ink:#e9f3ec;--sub:#8fb09c;--line:#1f3a2e;--pt:#5fd39a;--onpt:#062014;--mint:#5fd39a;--soft:#153026;--cream:#f1f4ea;--mink:#10241a;--mhov:#ffffff;--grad:linear-gradient(160deg,#07130e 0%,#0d2a20 40%,#123a2c 72%,#1c3b22 100%);--b1:40,200,140,.30;--b2:30,140,160,.26;--b3:190,200,80,.16;--b4:20,110,80,.30;--nav:8,20,15,.72;--panel:15,32,25,.74;--s1:95,211,154;--s2:80,190,200;--s3:200,210,110;--r1:#0b1c15;--r2:#17382b;color-scheme:dark}
 :root[data-theme=sunset]{--bg:#1a0d14;--frame:#a8483e;--paper:#26131c;--ink:#fbeee8;--sub:#c79f9a;--line:#45222e;--pt:#ff8a5c;--onpt:#2a0e08;--mint:#ffb08a;--soft:#331a26;--cream:#fbeee8;--mink:#2a1218;--mhov:#ffffff;--grad:linear-gradient(160deg,#160a14 0%,#3a1430 40%,#6a2238 72%,#b5482e 100%);--b1:255,120,80,.34;--b2:230,70,120,.30;--b3:255,190,90,.22;--b4:120,60,180,.26;--nav:26,13,20,.72;--panel:38,19,28,.74;--s1:255,138,92;--s2:255,96,140;--s3:255,200,110;--r1:#1f0e18;--r2:#4a1c2c;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding-bottom:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 button,select,input,textarea{font-family:inherit}
 .px{font-weight:700}
 #roomBox,#roomBox button,#roomBox input{font-family:'Pretendard',sans-serif}
@@ -102,7 +102,9 @@ button.main:hover::after{left:130%}
 .ping b{display:block;font-size:13px;opacity:.8}.ping span{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ping.out{opacity:0;transform:translateX(-14px);transition:all .35s}
 @keyframes pingIn{from{opacity:0;transform:translateY(14px)}}
-@media (max-width:900px){#pings{bottom:78px}}
+@media (max-width:900px){#pings{bottom:calc(84px + env(safe-area-inset-bottom))}}
+.hero{padding-top:env(safe-area-inset-top)}
+.hero .nav{padding-left:max(var(--pad-x),env(safe-area-inset-left));padding-right:max(var(--pad-x),env(safe-area-inset-right))}
 .nav__right .who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
 @media (max-width:600px){.theme>button{font-size:0;gap:0;width:38px;height:38px;padding:0;justify-content:center}.theme>button i{width:16px;height:16px}.nav__right{gap:.4rem}.nav__right .who{max-width:92px;font-size:14px}.logo{font-size:1.05rem}}
 .chatbtn .badge{margin-left:2px}
@@ -140,7 +142,7 @@ button.main:hover::after{left:130%}
 #ringBox{position:fixed;left:50%;top:90px;transform:translateX(-50%);z-index:60;width:min(360px,calc(100vw - 28px));background:var(--ink);color:var(--paper);border-radius:16px;padding:16px 18px;box-shadow:0 22px 50px -16px rgba(0,0,0,.6);animation:pop .2s ease-out}
 #ringBox[hidden]{display:none}#ringBox p{margin:0 0 12px;font-size:16px}#ringBox .bar{margin:0;justify-content:flex-end}
 #ringBox button.main{background:#16a34a;border-color:#16a34a;color:#fff;display:inline-flex;align-items:center;gap:6px}
-@media (max-width:900px){#voice{top:auto;bottom:78px;right:14px}}
+@media (max-width:900px){#voice{top:auto;bottom:calc(84px + env(safe-area-inset-bottom));right:14px;max-height:calc(100dvh - 180px);overflow:auto}}
 .theme>button{display:flex;align-items:center;gap:6px;min-height:34px;padding:5px 10px;border-radius:999px;background:transparent}
 .theme>button i,.theme li i{width:14px;height:14px;border-radius:50%;border:1px solid rgba(128,128,128,.5);flex:none}
 .theme ul{position:absolute;right:0;top:calc(100% + 8px);margin:0;padding:6px;list-style:none;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px -18px rgba(0,0,0,.6);min-width:132px;z-index:30;animation:pop .2s ease-out}
@@ -222,7 +224,7 @@ body[data-tab=board] #contests{display:block;margin-top:0;padding:16px}
   body[data-tab=board] #contests{grid-area:ct}body[data-tab=board] #members{grid-area:mm;align-self:start}body[data-tab=board] #boardBox{grid-area:bd}body[data-tab=board] #side{grid-area:sd}
   body[data-tab=board] #members,body[data-tab=board] #side{display:block}body[data-tab=board] #members{padding:14px}
   body[data-tab=board] #info,body[data-tab=board] #folio{display:none!important}}
-.tabs{position:fixed;left:0;right:0;bottom:0;display:none;background:var(--paper);border-top:1px solid var(--line);padding:8px;gap:8px;z-index:5}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:none;background:var(--paper);border-top:1px solid var(--line);padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));gap:8px;z-index:5}
 .tabs button{flex:1;min-height:46px;font-weight:600}
 .tabs button[aria-pressed=true]{background:var(--pt);color:var(--onpt);border-color:var(--pt)}
 @media (max-width:900px){.tabs{display:flex}}
@@ -366,7 +368,7 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 .cw form input{min-height:44px;font-size:15px}
 .cw header{padding:11px 10px 11px 16px}.cw header b{font-size:16px}
 .cw form{padding:8px;border-top:1px solid var(--line);margin:0}
-@media (max-width:860px){#chats{left:8px;right:8px;bottom:72px}.cw{width:100%}.cw .chatlog{height:56vh;max-height:56vh}.cw:not(:last-child){display:none}}
+@media (max-width:900px){#chats{left:8px;right:8px;bottom:calc(72px + env(safe-area-inset-bottom))}.cw{width:100%}.cw .chatlog{height:50vh;max-height:50vh;height:min(50dvh,460px);max-height:50dvh}.cw:not(:last-child){display:none}}
 .chatlog{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin:8px 0}
 .chatlog p{margin:0;padding:7px 11px;border-radius:12px;background:var(--soft);max-width:85%;align-self:flex-start;overflow-wrap:anywhere}
 .chatlog p.mine{align-self:flex-end;background:var(--pt);color:var(--onpt)}
@@ -448,7 +450,7 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 </nav>
 
 <style>
-dialog{border:0;border-radius:16px;padding:0;background:var(--paper);color:var(--ink);width:min(92vw,380px)}
+dialog{border:0;border-radius:16px;padding:0;background:var(--paper);color:var(--ink);width:min(92vw,380px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 dialog::backdrop{background:rgba(20,26,48,.55)}
 dialog .gin{padding:22px}
 #guideWin{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border-radius:0;background:#0e1013}
