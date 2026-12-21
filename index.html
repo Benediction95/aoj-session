@@ -44,7 +44,7 @@ a{color:var(--mint)}
   <span class="sp"></span>
   <div class="who" id="who"></div>
 </header>
-<div class="trial"><span>체험판이에요. 쓴 글과 꾸민 방은 지금 이 기기에만 저장되고, 다른 사람에게는 아직 보이지 않아요.</span></div>
+<div class="trial"><span id="trialNote">체험판이에요. 쓴 글과 꾸민 방은 지금 이 기기에만 저장되고, 다른 사람에게는 아직 보이지 않아요.</span></div>
 
 <style>
 .wrap{max-width:1320px;margin:0 auto;padding:0 12px;display:grid;grid-template-columns:210px minmax(0,1fr) 340px;gap:12px;align-items:start}
@@ -132,6 +132,7 @@ a{color:var(--mint)}
 .mem b{display:block;overflow-wrap:anywhere}.mem span{display:block;color:var(--sub);font-size:13px}
 .mem .ib{border:0;background:none;padding:4px 6px;min-height:36px;font-size:13px;color:var(--sub)}
 .mem .ib.on,.star{color:#e0a400;font-style:normal;margin-right:3px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:9;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;max-width:min(92vw,420px);box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #chats{position:fixed;right:12px;bottom:12px;display:flex;gap:10px;align-items:flex-end;z-index:6;pointer-events:none}
 .cw{pointer-events:auto;width:290px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgba(20,26,48,.25);display:flex;flex-direction:column;overflow:hidden}
 .cw header{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 14px;background:var(--ink);color:var(--paper)}.cw header b{flex:1;overflow-wrap:anywhere}
@@ -198,6 +199,7 @@ a{color:var(--mint)}
   <iframe id="guideFrame" title="Super Fast Guide Amen 가이드 만들기"></iframe>
 </dialog>
 <div id="chats"></div>
+<div id="toast" role="status" hidden></div>
 <nav class="tabs" aria-label="화면 바꾸기">
   <button data-tab="members" aria-pressed="false">회원</button>
   <button data-tab="board" aria-pressed="true">의뢰 게시판</button>
@@ -234,7 +236,7 @@ dialog h2{margin:0 0 6px;font-size:17px}
     <div id="jAcct"><label for="jId">아이디</label><input id="jId" maxlength="20" autocomplete="username" autocapitalize="off" placeholder="영문·숫자 4자 이상">
     <label for="jPw">비밀번호</label><input id="jPw" type="password" maxlength="40" autocomplete="new-password" placeholder="6자 이상"></div>
     <label for="jNick">닉네임</label><input id="jNick" maxlength="30" autocomplete="off">
-    <p class="note" id="jNote">체험판에서는 가입 정보가 이 기기에만 저장돼요. 다른 곳에서 쓰는 비밀번호는 넣지 마세요.</p>
+    <p class="note" id="jNote">다른 곳에서 쓰는 비밀번호와 다른 것으로 정해주세요.</p>
     <label>내 파트 (여러 개 골라도 돼요)</label><div class="bar" id="jRoles"></div>
     <label>성별</label><div class="seg"><label><input type="radio" name="sex" value="남">남</label><label><input type="radio" name="sex" value="여">여</label></div>
     <label for="jPay">희망 페이</label><select id="jPay"></select>
@@ -526,7 +528,32 @@ const END='<span class="ex end">모집 마감</span>';
 const rowHtml=p=>`<li><button class="row" data-act="open" data-id="${p.id}"><b>${p.type?`<span class="ty">${esc(p.type)}</span>`:''}제목 : ${esc(p.title)}${closed(p)?END:''}${p.sample?'<span class="ex">예시</span>':''}</b>
   <small>${p.parts.map(s=>esc(s.role)+(s.taker?'(마감)':'')).join(', ')}${p.due?' · 기한 '+esc(p.due.slice(5).replace('-','/')):''} · ${esc(p.author)}${p.files.length?' · 파일 '+p.files.length:''}${p.comments.length?' · 댓글 '+p.comments.length:''}</small></button></li>`;
 const listHtml=(a,empty)=>a.length?`<ul class="list">${a.map(rowHtml).join('')}</ul>`:`<p class="empty">${empty}</p>`;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+/* ---------- 저장 창고 연결: 닿으면 실제 저장, 막힌 곳(미리보기)에서는 이 기기에만 저장 ---------- */
+const SB={url:'https://xjteuuudirzoweqchjwb.supabase.co',key:'sb_publishable_jdWYGxzr0wYhAh6rHbAXcg_EdU_EFrV'};
+let ONLINE=false,TOKEN=null,lastSnap='',roomTimer=null,roomSent='';
+try{TOKEN=localStorage.getItem('aoj-token')}catch(e){}
+async function rpc(fn,args){let r;try{r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(args||{})})}catch(e){throw new Error('저장 창고와 연결이 잘 안 돼요. 잠시 뒤 다시 해주세요.')}
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok)throw new Error(j&&j.message||'저장 창고와 연결이 잘 안 돼요. 잠시 뒤 다시 해주세요.');return j}
+function setToken(t){TOKEN=t;roomSent='';try{t?localStorage.setItem('aoj-token',t):localStorage.removeItem('aoj-token')}catch(e){}}
+const roomJson=()=>{const r=Object.assign({},S.users[S.me].room);delete r.guest;return JSON.stringify(r)};
+function applySnap(sn){const keep=S.me&&S.me==sn.me&&(editing||roomTimer)?S.users[S.me]?.room:null,U=sn.users||{};
+  Object.values(U).forEach(u=>{u.room=Object.assign(newRoom(),u.room||{});if(!Array.isArray(u.room.items)||!u.room.items.length)u.room.items=[{type:'me',x:42,y:44}];u.room.guest=u.room.guest||[];u.roles=u.roles||[];u.links=u.links||[];u.folio=u.folio||[]});
+  if(keep&&U[sn.me])U[sn.me].room=Object.assign(keep,{guest:U[sn.me].room.guest});
+  S={me:sn.me&&U[sn.me]?sn.me:null,users:U,posts:(sn.posts||[]).map(p=>{p.parts=p.parts||[];p.files=p.files||[];p.comments=p.comments||[];return p}),chats:{},v:99};
+  if(S.me)for(const[o,m]of Object.entries(sn.chats||{}))S.chats[chatKey(o)]=m;
+  if(!S.me&&TOKEN)setToken(null);
+  if(S.me&&!roomSent)roomSent=roomJson()}
+async function refresh(soft){const sn=await rpc('aoj_snapshot',{p_token:TOKEN}),j=JSON.stringify(sn);if(soft&&j==lastSnap)return;lastSnap=j;applySnap(sn);soft?softRender():renderAll()}
+function softRender(){const busy=el=>{const a=document.activeElement;return a&&el.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)};
+  renderWho();if(!busy($('#info')))renderInfo();if(view.name!='write'&&!busy($('#board')))renderBoard();
+  if(!editing&&!busy($('#roomBox'))&&!busy($('#folio')))renderRoom();else renderMembers();renderChats()}
+function tell(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tell.t);tell.t=setTimeout(()=>{t.hidden=true},4500)}
+const act=(fn,args,after)=>rpc(fn,Object.assign({p_token:TOKEN},args)).then(x=>refresh().then(()=>after&&after(x))).catch(e=>tell(e.message));
+const pushMe=keys=>{if(!ONLINE)return save();const u=S.users[S.me],p={};keys.forEach(k=>p[k]=u[k]||[]);rpc('aoj_save_profile',{p_token:TOKEN,p}).catch(e=>tell(e.message))};
+const save=()=>{if(ONLINE){if(!S.me)return;if(roomJson()==roomSent)return;clearTimeout(roomTimer);
+    roomTimer=setTimeout(()=>{roomTimer=null;if(!S.me)return;const k=roomJson();rpc('aoj_save_room',{p_token:TOKEN,p_room:JSON.parse(k)}).then(()=>{roomSent=k}).catch(e=>tell(e.message))},700);return}
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let ytBlocked=false;
 document.addEventListener('securitypolicyviolation',e=>{if(!ytBlocked&&/frame|child|default/.test(e.effectiveDirective||e.violatedDirective||'')){ytBlocked=true;if(view.name=='post')renderBoard();renderFolio()}});
 let gbPage=0;
@@ -549,10 +576,11 @@ function renderMembers(){const F=favs(),rank=n=>n==S.me?-1:F.includes(n)?F.index
     ${me||!S.me?'':`<button class="ib ${f?'on':''}" data-act="fav" data-nick="${esc(n)}" aria-pressed="${f}" aria-label="${esc(n)} 즐겨찾기">${f?'★':'☆'}</button><button class="ib" data-act="chat" data-nick="${esc(n)}">채팅</button>`}</li>`}).join('')}</ul>`}
 const chatKey=n=>[S.me,n].sort().join('|');
 let openChats=[];
-function renderChats(focus){const el=$('#chats');openChats=openChats.filter(n=>S.me&&S.users[n]&&n!=S.me);
+function renderChats(focus){const el=$('#chats'),kv={};el.querySelectorAll('.cwf').forEach(f=>{const i=f.querySelector('input');kv[f.dataset.to]=i.value;if(!focus&&document.activeElement==i)focus=f.dataset.to});openChats=openChats.filter(n=>S.me&&S.users[n]&&n!=S.me);
   el.innerHTML=openChats.map(n=>{const m=S.chats[chatKey(n)]||[];return`<section class="cw" aria-label="${esc(n)}님과 채팅"><header><b>${esc(n)}</b><button data-act="chatClose" data-nick="${esc(n)}" aria-label="채팅창 닫기">닫기</button></header>
-    <div class="chatlog">${m.map(x=>`<p class="${x.from==S.me?'mine':''}">${esc(x.text)}</p>`).join('')||'<span class="note">첫 인사를 보내보세요. 체험판에서는 보낸 말이 이 기기에만 남고 상대에게는 가지 않아요.</span>'}</div>
+    <div class="chatlog">${m.map(x=>`<p class="${x.from==S.me?'mine':''}">${esc(x.text)}</p>`).join('')||`<span class="note">첫 인사를 보내보세요.${ONLINE?'':' 체험판에서는 보낸 말이 이 기기에만 남고 상대에게는 가지 않아요.'}</span>`}</div>
     <form class="line cwf" data-to="${esc(n)}"><input maxlength="300" placeholder="메시지 쓰기" aria-label="메시지" autocomplete="off"><button class="main">보내기</button></form></section>`}).join('');
+  el.querySelectorAll('.cwf').forEach(f=>{if(kv[f.dataset.to])f.querySelector('input').value=kv[f.dataset.to]});
   el.querySelectorAll('.chatlog').forEach(l=>l.scrollTop=l.scrollHeight);
   if(focus){const f=[...el.querySelectorAll('.cwf')].find(x=>x.dataset.to==focus);f?.querySelector('input').focus()}}
 
@@ -585,7 +613,7 @@ function renderBoard(){
     <label for="wFiles">멀티·음원·영상 파일 첨부 (여러 개 고를 수 있어요)</label><input id="wFiles" type="file" multiple accept="audio/*,video/*,.zip,.pdf">
     <div class="bar" style="margin-top:8px"><button type="button" data-act="guideOpen">가이드 만들기</button><span class="note" id="wGuideNote">원곡 음원으로 클릭·가이드 파일을 만들어 바로 첨부할 수 있어요.</span></div>
     <ul class="files" id="wList"></ul>
-    <p class="note">체험판에서는 파일 이름과 크기만 글에 남아요. 진짜 사이트에서는 구글드라이브 AOJ Session 폴더에 저장됩니다.</p>
+    <p class="note">지금은 파일 이름과 크기만 글에 남아요. 구글드라이브를 연결하면 AOJ Session 폴더에 저장됩니다.</p>
     <p class="err" id="wErr" role="alert"></p>
     <div class="bar"><span class="sp"></span><button type="button" data-act="list">취소</button><button class="main">의뢰 올리기</button></div></form>`;
     drawParts();drawDraft();return;
@@ -601,7 +629,7 @@ function renderBoard(){
       else st='<span class="st note">내 파트가 아니에요</span>';
       const F=s.files||[],me=s.taker&&s.taker==S.me;let up='';
       if(s.taker&&(me||own))up=`<div class="up"><b>${esc(s.taker)}님이 올린 작업 파일 ${F.length}</b>${F.length?`<ul class="files">${F.map((f,j)=>`<li>${ftag(f.name)}<span>${esc(f.name)}</span><small class="note">${size(f.size)} · ${day(f.t)}</small>${me?`<button data-act="rmUp" data-i="${i}" data-j="${j}">빼기</button>`:''}</li>`).join('')}</ul>`:`<p class="note">${me?'녹음한 파일을 여기에 올려주세요.':'아직 올라온 파일이 없어요.'}</p>`}
-        ${me?`<label class="upbtn">음원·영상 파일 올리기<input type="file" multiple accept="audio/*,video/*,.zip" data-up="${i}"></label><p class="note">음원 파일과 영상 파일을 함께, 여러 개 한 번에 고를 수 있어요. 체험판에서는 파일 이름과 크기만 남고, 진짜 사이트에서는 구글드라이브 AOJ Session 폴더에 저장됩니다.</p>`:''}</div>`;
+        ${me?`<label class="upbtn">음원·영상 파일 올리기<input type="file" multiple accept="audio/*,video/*,.zip" data-up="${i}"></label><p class="note">음원 파일과 영상 파일을 함께, 여러 개 한 번에 고를 수 있어요. 지금은 파일 이름과 크기만 남고, 구글드라이브를 연결하면 AOJ Session 폴더에 저장됩니다.</p>`:''}</div>`;
       return`<li class="slot"><b>${esc(s.role)}</b><span class="pay">${esc(s.pay)}</span>${st}${up}</li>`};
     el.innerHTML=`<div class="post"><div class="bar"><button data-act="list">목록으로</button><span class="sp"></span>${own?`<button data-act="delPost">글 지우기</button>`:''}</div>
     ${p.type?`<span class="ty">${esc(p.type)}</span>`:''}${closed(p)?END:'<span class="ex open">모집 중</span>'}${p.sample?'<span class="ex">보기용 예시</span>':''}
@@ -627,11 +655,13 @@ function drawDraft(){const l=$('#wList');if(l)l.innerHTML=draftFiles.map((f,i)=>
 
 /* ---------- 미니룸 ---------- */
 const cv=$('#room'),ctx=cv.getContext('2d');
-function curRoom(){if(!roomOf||!S.users[roomOf])roomOf=S.me||'드럼치는곰';return S.users[roomOf].room}
+const EMPTYROOM=newRoom();
+function curRoom(){if(!roomOf||!S.users[roomOf])roomOf=S.me&&S.users[S.me]?S.me:Object.keys(S.users)[0]||null;return roomOf?S.users[roomOf].room:EMPTYROOM}
 function drawRoom(){paint(ctx,curRoom(),editing?sel:-1)}
 function thumb(type,room){const sp=sprite(type,false,room),c=document.createElement('canvas');c.width=sp.cw;c.height=sp.ch;c.getContext('2d').drawImage(sp.c,0,0);return c}
 function renderRoom(){
-  const r=curRoom(),u=S.users[roomOf],mine=roomOf===S.me;if(!mine)editing=false;
+  const r=curRoom(),u=S.users[roomOf],mine=!!roomOf&&roomOf===S.me;if(!mine)editing=false;
+  if(!u){$('#roomTitle').textContent='미니룸';cv.classList.remove('edit');drawRoom();$('#roomUI').innerHTML='<p class="note">가입하면 내 미니룸이 생겨요.</p>';renderMembers();renderFolio();return}
   $('#roomTitle').textContent=mine?'내 미니룸':roomOf+'님의 미니룸';cv.classList.toggle('edit',editing);drawRoom();
   const ui=$('#roomUI');let h='';
   if(editing){
@@ -717,23 +747,23 @@ document.addEventListener('click',e=>{
     case'join':openGate('join');break;
     case'editMe':openGate('edit');break;
     case'gClose':$('#gate').close();break;
-    case'logout':openChats=[];renderChats();S.me=null;editing=false;roomOf=null;view={name:'list'};save();renderAll();openGate('login');break;
+    case'logout':openChats=[];renderChats();if(ONLINE){const t=TOKEN;setToken(null);lastSnap='';S.chats={};clearTimeout(roomTimer);roomTimer=null;rpc('aoj_logout',{p_token:t}).catch(()=>{})}S.me=null;editing=false;roomOf=null;view={name:'list'};save();renderAll();openGate('login');break;
     case'write':if(needJoin())break;draftFiles=[];draftParts=[{role:myRoles()[0]||'드럼',pay:'크래딧'}];view={name:'write'};renderBoard();break;
     case'addPart':if(draftParts.length<8){draftParts.push({role:'드럼',pay:'크래딧'});drawParts()}break;
     case'rmPart':draftParts.splice(+d.i,1);drawParts();break;
     case'list':view={name:'list'};renderBoard();break;
     case'open':view={name:'post',id:d.id};showTab('board');renderBoard();window.scrollTo(0,0);break;
-    case'take':{const p=post(),s=p?.parts[+d.i];if(s&&!s.taker&&!past(p)&&p.author!=S.me&&myRoles().includes(s.role)){s.taker=S.me;save()}renderBoard();renderInfo();break}
-    case'untake':{const p=post(),s=p?.parts[+d.i];if(s&&(s.taker==S.me||p.author==S.me)){s.taker=null;s.files=[];save()}renderBoard();renderInfo();break}
-    case'delPost':S.posts=S.posts.filter(p=>p.id!=view.id);view={name:'list'};save();renderBoard();renderInfo();break;
-    case'rmGuest':{const g=r.guest[+d.i];if(g&&S.me&&(roomOf==S.me||g.from==S.me)){r.guest.splice(+d.i,1);save()}renderRoom();break}
-    case'rmUp':{const x=post()?.parts[+d.i];if(x&&x.taker==S.me){x.files.splice(+d.j,1);save()}renderBoard();renderInfo();break}
+    case'take':if(ONLINE){act('aoj_part_take',{p_id:view.id,p_idx:+d.i});break}{const p=post(),s=p?.parts[+d.i];if(s&&!s.taker&&!past(p)&&p.author!=S.me&&myRoles().includes(s.role)){s.taker=S.me;save()}renderBoard();renderInfo();break}
+    case'untake':if(ONLINE){act('aoj_part_untake',{p_id:view.id,p_idx:+d.i});break}{const p=post(),s=p?.parts[+d.i];if(s&&(s.taker==S.me||p.author==S.me)){s.taker=null;s.files=[];save()}renderBoard();renderInfo();break}
+    case'delPost':if(ONLINE){const pid=view.id;view={name:'list'};act('aoj_post_delete',{p_id:pid});break}S.posts=S.posts.filter(p=>p.id!=view.id);view={name:'list'};save();renderBoard();renderInfo();break;
+    case'rmGuest':{const g=r.guest[+d.i];if(ONLINE){if(g)act('aoj_guest_rm',{p_gid:g.id});break}if(g&&S.me&&(roomOf==S.me||g.from==S.me)){r.guest.splice(+d.i,1);save()}renderRoom();break}
+    case'rmUp':{const x=post()?.parts[+d.i];if(x&&x.taker==S.me){x.files.splice(+d.j,1);if(ONLINE){act('aoj_part_files',{p_id:view.id,p_idx:+d.i,p_files:x.files});break}save()}renderBoard();renderInfo();break}
     case'chat':if(needJoin())break;openChats=openChats.filter(n=>n!=d.nick).concat(d.nick).slice(-3);renderChats(d.nick);break;
     case'chatClose':openChats=openChats.filter(n=>n!=d.nick);renderChats();break;
-    case'fav':{const F=favs(),i=F.indexOf(d.nick);i<0?F.push(d.nick):F.splice(i,1);save();renderRoom();break}
+    case'fav':{const F=favs(),i=F.indexOf(d.nick);i<0?F.push(d.nick):F.splice(i,1);pushMe(['favs']);renderRoom();break}
     case'play':playing=d.k;renderFolio();break;
-    case'rmLink':if(roomOf==S.me){S.users[S.me].links.splice(+d.i,1);save();renderFolio()}break;
-    case'rmFolio':if(roomOf==S.me){S.users[S.me].folio.splice(+d.i,1);playing=null;save();renderFolio()}break;
+    case'rmLink':if(roomOf==S.me){S.users[S.me].links.splice(+d.i,1);pushMe(['links']);renderFolio()}break;
+    case'rmFolio':if(roomOf==S.me){S.users[S.me].folio.splice(+d.i,1);playing=null;pushMe(['folio']);renderFolio()}break;
     case'guideOpen':{const f=$('#guideFrame');if(!f.getAttribute('src'))f.src='guide.html';$('#guideWin').showModal();break}
     case'guideClose':$('#guideWin').close();break;
     case'rmFile':draftFiles.splice(+d.i,1);drawDraft();break;
@@ -747,7 +777,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   if(d.pr){const s=draftParts[+d.pr];s.role=t.value;if(!paysFor(s.role).includes(s.pay))s.pay='크래딧';drawParts()}
   if(d.pp)draftParts[+d.pp].pay=t.value;
-  if(d.up!=null){const p=S.posts.find(x=>x.id==view.id),x=p?.parts[+d.up];if(x&&x.taker==S.me){x.files=(x.files||[]).concat([...t.files].map(f=>({name:f.name,size:f.size,t:Date.now()})));save();renderBoard();renderInfo()}}
+  if(d.up!=null){const p=S.posts.find(x=>x.id==view.id),x=p?.parts[+d.up];if(x&&x.taker==S.me){x.files=(x.files||[]).concat([...t.files].map(f=>({name:f.name,size:f.size,t:Date.now()})));if(ONLINE)act('aoj_part_files',{p_id:view.id,p_idx:+d.up,p_files:x.files});else{save();renderBoard();renderInfo()}}}
   if(t.id=='wFiles'){draftFiles.push(...t.files);t.value='';drawDraft()}});
 document.addEventListener('submit',e=>{
   e.preventDefault();const id=e.target.id;
@@ -755,14 +785,16 @@ document.addEventListener('submit',e=>{
     if(due&&due<today()){$('#wErr').textContent='마감기한은 오늘이나 그 뒤 날짜로 정해주세요.';return}
     const p={id:uid(),type:e.target.type.value,title:$('#wTitle').value.trim(),body:$('#wBody').value.trim(),yt,due,author:S.me,t:Date.now(),parts:draftParts.map(s=>({role:s.role,pay:s.pay,taker:null})),files:draftFiles.map(f=>({name:f.name,size:f.size})),comments:[]};
     if(!p.title||!p.body){$('#wErr').textContent='제목과 내용을 적어주세요.';return}
+    if(ONLINE){act('aoj_post_create',{p:{type:p.type,title:p.title,body:p.body,yt:p.yt,due:p.due,parts:p.parts,files:p.files}},nid=>{draftFiles=[];view={name:'post',id:nid};renderBoard();renderInfo();window.scrollTo(0,0)});return}
     S.posts.push(p);draftFiles=[];save();view={name:'post',id:p.id};renderBoard();renderInfo();window.scrollTo(0,0)}
-  if(id=='cForm'){if(needJoin())return;const v=$('#cText').value.trim();if(!v)return;S.posts.find(p=>p.id==view.id).comments.push({author:S.me,text:v,t:Date.now()});save();renderBoard()}
-  if(e.target.classList.contains('cwf')){const to=e.target.dataset.to,v=e.target.querySelector('input').value.trim();if(!v||!S.me)return;(S.chats[chatKey(to)]=S.chats[chatKey(to)]||[]).push({from:S.me,text:v,t:Date.now()});save();renderChats(to)}
+  if(id=='cForm'){if(needJoin())return;const v=$('#cText').value.trim();if(!v)return;if(ONLINE){act('aoj_comment',{p_id:view.id,p_text:v});return}S.posts.find(p=>p.id==view.id).comments.push({author:S.me,text:v,t:Date.now()});save();renderBoard()}
+  if(e.target.classList.contains('cwf')){const to=e.target.dataset.to,v=e.target.querySelector('input').value.trim();if(!v||!S.me)return;e.target.querySelector('input').value='';(S.chats[chatKey(to)]=S.chats[chatKey(to)]||[]).push({from:S.me,text:v,t:Date.now()});if(ONLINE)rpc('aoj_chat_send',{p_token:TOKEN,p_to:to,p_text:v}).then(()=>refresh(true)).catch(er=>tell(er.message));else save();renderChats(to)}
   if(id=='lkForm'&&S.me){const url=fixUrl($('#lkUrl').value);if(!url){$('#pfErr').textContent='주소를 다시 확인해 주세요. 주소창의 주소를 그대로 붙여넣으면 됩니다.';return}
-    const u=S.users[S.me];(u.links=u.links||[]).push({label:$('#lkLabel').value,url});save();renderFolio()}
+    const u=S.users[S.me];(u.links=u.links||[]).push({label:$('#lkLabel').value,url});pushMe(['links']);renderFolio()}
   if(id=='pfForm'&&S.me){const url=fixUrl($('#pfUrl').value);if(!url||!ytId(url)){$('#pfErr').textContent='유튜브 영상 주소가 맞는지 확인해 주세요.';return}
-    const u=S.users[S.me];(u.folio=u.folio||[]).push({title:$('#pfTitle').value.trim(),url});save();renderFolio()}
-  if(id=='gForm'){if(needJoin())return;const v=$('#gText').value.trim();if(!v)return;curRoom().guest.push({from:S.me,text:v,t:Date.now()});gbPage=0;save();renderRoom()}
+    const u=S.users[S.me];(u.folio=u.folio||[]).push({title:$('#pfTitle').value.trim(),url});pushMe(['folio']);renderFolio()}
+  if(id=='gForm'){if(needJoin())return;const v=$('#gText').value.trim();if(!v)return;gbPage=0;if(ONLINE){$('#gText').value='';act('aoj_guest_add',{p_owner:roomOf,p_text:v});return}curRoom().guest.push({from:S.me,text:v,t:Date.now()});save();renderRoom()}
+  if(id=='loginForm'&&ONLINE){rpc('aoj_login',{p_id:$('#lId').value.trim().toLowerCase(),p_pw:$('#lPw').value}).then(x=>{setToken(x.token);e.target.reset();return refresh()}).then(()=>{roomOf=S.me;$('#gate').close();renderAll()}).catch(er=>{$('#lErr').textContent=er.message});return}
   if(id=='loginForm'){const lid=$('#lId').value.trim().toLowerCase(),f=byId(lid);
     if(!f){$('#lErr').textContent='가입한 아이디가 아니에요. 회원가입을 먼저 해주세요.';return}
     pwHash(lid,$('#lPw').value).then(h=>{if(h!=f[1].pw){$('#lErr').textContent='비밀번호가 맞지 않아요.';return}
@@ -775,6 +807,9 @@ document.addEventListener('submit',e=>{
       if(S.users[n])return err('이미 있는 닉네임이에요. 다른 닉네임을 써주세요.')}
     if(!jr.length)return err('파트를 하나 이상 골라주세요.');
     const sex=e.target.sex.value;if(!sex)return err('성별을 골라주세요.');
+    if(ONLINE){const prof={sex,roles:PARTS.filter(k=>jr.includes(k)),pay:$('#jPay').value,bio:$('#jBio').value.trim()},nr=newRoom(HAIRS[Math.floor(Math.random()*HAIRS.length)],SHIRTS[Math.floor(Math.random()*SHIRTS.length)]);delete nr.guest;
+      (ed?rpc('aoj_save_profile',{p_token:TOKEN,p:prof}):rpc('aoj_signup',{p_id:jid,p_pw:pw,p_nick:n,p_sex:sex,p_roles:prof.roles,p_pay:prof.pay,p_bio:prof.bio,p_room:nr}).then(x=>setToken(x.token)))
+        .then(()=>refresh()).then(()=>{if(!ed)roomOf=S.me;$('#jPw').value='';$('#gate').close();renderAll()}).catch(er=>err(er.message));return}
     const done=h=>{if(!ed)S.users[n]={id:jid,pw:h,room:newRoom(HAIRS[Math.floor(Math.random()*HAIRS.length)],SHIRTS[Math.floor(Math.random()*SHIRTS.length)])};
       Object.assign(S.users[n],{sex,roles:PARTS.filter(k=>jr.includes(k)),pay:$('#jPay').value,bio:$('#jBio').value.trim()});
       S.me=n;if(!ed)roomOf=n;save();$('#jPw').value='';$('#gate').close();renderAll()};
@@ -786,6 +821,8 @@ addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if(e.source!==f
   draftFiles.push(...got);drawDraft();$('#guideWin').close();const n=$('#wGuideNote');if(n)n.textContent='가이드 파일 '+got.length+'개를 첨부했어요: '+got.map(x=>x.name).join(', ')});
 function renderAll(){renderWho();renderInfo();renderBoard();renderRoom()}
 renderAll();if(!S.me)openGate('login');
+rpc('aoj_snapshot',{p_token:TOKEN}).then(sn=>{ONLINE=true;lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);$('#trialNote').textContent='회원과 글, 채팅이 실제로 저장되고 있어요. 파일은 아직 이름과 크기만 올라갑니다.';renderAll();if(S.me){if($('#gate').open)$('#gate').close()}else openGate(gateMode=='join'?'join':'login');
+  setInterval(()=>{if(!document.hidden)refresh(true).catch(()=>{})},6000);addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true).catch(()=>{})})}).catch(()=>{});
 </script>
 </body>
 </html>
