@@ -94,6 +94,8 @@ button.main:hover::after{left:130%}
 .inlist li button:hover{background:var(--soft)}
 .inlist li b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .inlist li span{display:block;color:var(--sub);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rsbox{margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.rsbox dt{font-size:13px;color:var(--sub)}.rsbox dd{margin:2px 0 8px;font-size:20px;font-weight:700;letter-spacing:.06em;user-select:all}
+.ib.pwr{font-size:12px}
 .inlist li .badge{position:absolute;right:10px;top:50%;transform:translateY(-50%)}
 @media (max-width:700px){body>.inlist{z-index:40}.inlist{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));width:auto;top:var(--ibTop,72px)}.inlist ul{max-height:calc(100dvh - var(--ibTop,72px) - 170px)}}
 .ifoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line);font-size:13px}
@@ -573,6 +575,12 @@ dialog h2{font-weight:800}
 dialog h2{margin:0 0 6px;font-size:17px}
 </style>
 <dialog id="doneWin" aria-labelledby="doneTitle"><div class="gin"><h2 id="doneTitle" style="margin:0 0 8px">의뢰를 완료할까요?</h2><p id="doneMsg" style="margin:0 0 16px"></p><div class="bar"><span class="sp"></span><button data-act="doneNo">아니요</button><button class="main" data-act="doneYes">완료하기</button></div></div></dialog>
+<dialog id="pwWin" aria-labelledby="pwTitle"><form class="gin" id="pwForm" autocomplete="off"><h2 id="pwTitle" style="margin:0 0 6px">비밀번호 바꾸기</h2><p id="pwMsg" class="note" style="margin:0 0 12px"></p>
+<label id="pwOldL">지금 비밀번호<input type="password" id="pwOld" autocomplete="current-password"></label>
+<label>새 비밀번호 (6자 이상)<input type="password" id="pwNew" autocomplete="new-password" minlength="6" maxlength="72" required></label>
+<label>새 비밀번호 한 번 더<input type="password" id="pwNew2" autocomplete="new-password" minlength="6" maxlength="72" required></label>
+<p class="err" id="pwErr" role="alert"></p><div class="bar"><span class="sp"></span><button type="button" data-act="pwClose" id="pwClose">닫기</button><button type="button" data-act="logout" id="pwOut" hidden>로그아웃</button><button class="main" type="submit">바꾸기</button></div></form></dialog>
+<dialog id="resetWin" aria-labelledby="rsTitle"><div class="gin" id="rsBox"></div></dialog>
 <dialog id="gate"><div class="gin">
   <h2 id="gTitle">AOJ Session</h2>
   <div class="seg" id="gTabs"><button type="button" data-gate="login" aria-pressed="true">로그인</button><button type="button" data-gate="join" aria-pressed="false">회원가입</button></div>
@@ -926,12 +934,13 @@ const rowHtml=p=>`<li><button class="row" data-act="open" data-id="${p.id}"><b>$
 const listHtml=(a,empty)=>a.length?`<ul class="list">${a.map(rowHtml).join('')}</ul>`:`<p class="empty">${empty}</p>`;
 /* ---------- 저장 창고 연결: 닿으면 실제 저장, 막힌 곳(미리보기)에서는 이 기기에만 저장 ---------- */
 const SB={url:'https://xjteuuudirzoweqchjwb.supabase.co',key:'sb_publishable_jdWYGxzr0wYhAh6rHbAXcg_EdU_EFrV'};
+let FLAGS={admin:false,must:false},RS=null;
 let ONLINE=false,TOKEN=null,lastSnap='',roomTimer=null,roomSent='';
 try{TOKEN=localStorage.getItem('aoj-token')}catch(e){}
 async function rpc(fn,args){let r;try{r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(args||{})})}catch(e){throw new Error('저장 창고와 연결이 잘 안 돼요. 잠시 뒤 다시 해주세요.')}
   const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
   if(!r.ok)throw new Error(j&&j.message||'저장 창고와 연결이 잘 안 돼요. 잠시 뒤 다시 해주세요.');return j}
-function setToken(t){TOKEN=t;roomSent='';if(t)setTimeout(()=>window.aojHello&&aojHello(),0);try{t?localStorage.setItem('aoj-token',t):localStorage.removeItem('aoj-token')}catch(e){}}
+function setToken(t){TOKEN=t;roomSent='';FLAGS={admin:false,must:false};if(t)setTimeout(loadFlags,0);if(t)setTimeout(()=>window.aojHello&&aojHello(),0);try{t?localStorage.setItem('aoj-token',t):localStorage.removeItem('aoj-token')}catch(e){}}
 const roomJson=()=>{const r=Object.assign({},S.users[S.me].room);delete r.guest;return JSON.stringify(r)};
 function applySnap(sn){const keep=S.me&&S.me==sn.me&&(editing||roomTimer)?S.users[S.me]?.room:null,U=sn.users||{};
   Object.values(U).forEach(u=>{u.room=Object.assign(newRoom(),u.room||{});if(!Array.isArray(u.room.items)||!u.room.items.length)u.room.items=[{type:'me',x:42,y:44}];u.room.guest=u.room.guest||[];u.roles=u.roles||[];u.links=u.links||[];u.folio=u.folio||[]});
@@ -993,19 +1002,25 @@ let view={name:'list'},filt={part:'전체',mine:false},draftFiles=[],draftParts=
 
 /* ---------- 위쪽과 내 정보 ---------- */
 function renderWho(){$('#who').textContent=S.me?S.me+'님':''}
+function loadFlags(){if(!ONLINE||!TOKEN)return;const t=TOKEN;rpc('aoj_flags',{p_token:t}).then(f=>{if(t!==TOKEN)return;FLAGS={admin:!!f.admin,must:!!f.must};if(FLAGS.admin)renderMembers();if(FLAGS.must)openPw(true)}).catch(()=>{})}
+function openPw(force){const d=$('#pwWin');$('#pwForm').reset();$('#pwErr').textContent='';d._force=!!force;$('#pwOldL').hidden=!!force;$('#pwOld').required=!force;$('#pwClose').hidden=!!force;$('#pwOut').hidden=!force;
+  $('#pwMsg').textContent=force?'관리자가 비밀번호를 초기화했어요. 앞으로 쓸 새 비밀번호를 정해주세요.':'지금 비밀번호를 확인한 뒤 새 비밀번호로 바꿔요.';if(!d.open)d.showModal();setTimeout(()=>(force?$('#pwNew'):$('#pwOld')).focus(),50)}
+function drawReset(){const b=$('#rsBox');if(!RS)return;
+  b.innerHTML=RS.done?`<h2 id="rsTitle" style="margin:0 0 6px">초기화했어요</h2><p class="note" style="margin:0">아래 아이디와 임시 비밀번호를 <b>${esc(RS.nick)}</b> 님에게 전해주세요. 로그인하면 바로 새 비밀번호를 정하게 돼요.</p><dl class="rsbox"><dt>아이디</dt><dd>${esc(RS.id)}</dd><dt>임시 비밀번호</dt><dd>${esc(RS.pw)}</dd></dl><p class="note" style="margin:0 0 12px">이 창을 닫으면 임시 비밀번호는 다시 볼 수 없어요. 잊어버리면 한 번 더 초기화하면 돼요.</p><div class="bar"><span class="sp"></span><button type="button" data-act="rsCopy">복사하기</button><button class="main" type="button" data-act="rsClose">닫기</button></div>`
+  :`<h2 id="rsTitle" style="margin:0 0 6px">${esc(RS.nick)} 님 비밀번호를 초기화할까요?</h2><p class="note" style="margin:0 0 12px">지금 쓰던 비밀번호로는 더 이상 로그인할 수 없고, 접속 중이면 로그아웃돼요. 먼저 본인이 맞는지 꼭 확인해주세요. (평소 연락하던 카톡 등)</p><p class="err" role="alert">${esc(RS.err||'')}</p><div class="bar"><span class="sp"></span><button type="button" data-act="rsClose">취소</button><button class="main" type="button" data-act="rsGo" ${RS.busy?'disabled':''}>${RS.busy?'초기화하는 중…':'초기화하기'}</button></div>`}
 function renderInfo(){const el=$('#info');if(!S.me){el.innerHTML='<p class="note">로그인하면 내 정보가 여기에 보여요.</p>';return}
   const u=S.users[S.me],got=[],mine=S.posts.filter(p=>p.author==S.me).sort((a,b)=>b.t-a.t);
   S.posts.forEach(p=>p.parts.forEach(s=>{if(s.taker==S.me)got.push([p,s])}));
   el.innerHTML=`<h2>내 정보</h2>
   <dl class="me"><dt>닉네임</dt><dd>${esc(S.me)}</dd>${u.id?`<dt>아이디</dt><dd>${esc(u.id)}</dd>`:''}<dt>파트</dt><dd>${esc(u.roles.join(', ')||'아직 없음')}</dd><dt>성별</dt><dd>${esc(u.sex||'-')}</dd><dt>희망 페이</dt><dd>${esc(u.pay||'협의')}</dd><dt>영상 촬영</dt><dd>${u.video?'장비 있음':'장비 없음'}</dd><dt>서약</dt><dd>${u.pledged?day(u.pledged)+' 동의':'아직 안 함 (정보 수정에서 체크해 주세요)'}</dd>${u.bio?`<dt>소개</dt><dd>${esc(u.bio)}</dd>`:''}</dl>
-  <div class="bar"><button data-act="editMe">정보 수정</button><button data-act="logout">로그아웃</button></div>
+  <div class="bar"><button data-act="editMe">정보 수정</button>${ONLINE?'<button data-act="pwChange">비밀번호 바꾸기</button>':''}<button data-act="logout">로그아웃</button></div>
   <h3 class="sec">내가 받은 의뢰 ${got.length}</h3>${got.length?`<ul class="mini">${got.map(([p,s])=>`<li><button data-act="open" data-id="${p.id}"><b>${esc(s.role)} · ${esc(s.pay)}</b><span>${(s.files||[]).length?'올린 파일 '+s.files.length+'개 · ':''}${esc(p.title)}${p.due?' (기한 '+esc(p.due.slice(5).replace('-','/'))+')':''}</span></button>${teamBtn(p)}</li>`).join('')}</ul>`:'<p class="note">게시판에서 내 파트에 참여하면 여기에 표시돼요.</p>'}
   <h3 class="sec">내가 올린 의뢰 ${mine.length}</h3>${mine.length?`<ul class="mini">${mine.map(p=>`<li><button data-act="open" data-id="${p.id}"><b>${esc(p.title)}</b><span>${p.parts.map(s=>esc(s.role)+' '+(s.taker?esc(s.taker):'모집 중')).join(', ')}</span></button>${teamBtn(p)}</li>`).join('')}</ul>`:'<p class="note">아직 올린 의뢰가 없어요.</p>'}`}
 
 const favs=()=>S.me?(S.users[S.me].favs=S.users[S.me].favs||[]):[];
 function renderMembers(){const F=favs(),rank=n=>n==S.me?-1:F.includes(n)?F.indexOf(n):1e6,all=Object.keys(S.users).sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b,'ko')),cnt=k=>k=='전체'?all.length:all.filter(n=>(S.users[n].roles||[]).includes(k)).length,names=memPart=='전체'?all:all.filter(n=>(S.users[n].roles||[]).includes(memPart));
   $('#members').innerHTML=`<h2>회원 ${all.length}</h2><div class="bar mbar">${['전체',...PARTS].map(k=>`<button class="chip" data-mpart="${k}" aria-pressed="${memPart==k}">${k} <small>${cnt(k)}</small></button>`).join('')}</div>${names.length?'':`<p class="note">${esc(memPart)} 파트 회원이 아직 없어요.</p>`}<ul class="mem">${names.map(n=>{const u=S.users[n],me=n==S.me,f=F.includes(n);return`<li aria-current="${n==roomOf}"><button class="mwho" data-act="visit" data-nick="${esc(n)}"><b>${dot(n)}${f?'<i class="star">★</i>':''}${esc(n)}${me?' (나)':''}</b><span>${esc((u.roles||[]).join(', ')||'파트 없음')} · ${esc(u.sex||'-')} · ${STN[stOf(n)]}${u.video?' · <em class="vid">영상 촬영 가능</em>':''}</span></button>
-    ${me||!S.me?'':`<button class="ib ${f?'on':''}" data-act="fav" data-nick="${esc(n)}" aria-pressed="${f}" aria-label="${esc(n)} 즐겨찾기">${f?'★':'☆'}</button><button class="ib chatbtn" data-act="chat" data-nick="${esc(n)}">채팅하기${chatUnread(n)?` <i class="badge" aria-label="안 읽은 메시지 ${chatUnread(n)}개">${chatUnread(n)}</i>`:''}</button>`}</li>`}).join('')}</ul>`}
+    ${me||!S.me?'':`<button class="ib ${f?'on':''}" data-act="fav" data-nick="${esc(n)}" aria-pressed="${f}" aria-label="${esc(n)} 즐겨찾기">${f?'★':'☆'}</button>${FLAGS.admin&&ONLINE?`<button class="ib pwr" data-act="pwReset" data-nick="${esc(n)}">비밀번호 초기화</button>`:''}<button class="ib chatbtn" data-act="chat" data-nick="${esc(n)}">채팅하기${chatUnread(n)?` <i class="badge" aria-label="안 읽은 메시지 ${chatUnread(n)}개">${chatUnread(n)}</i>`:''}</button>`}</li>`}).join('')}</ul>`}
 const chatKey=n=>[S.me,n].sort().join('|');
 let memPart='전체';
 const STN={on:'온라인',away:'자리비움',off:'오프라인'};let myState='on';
@@ -1112,7 +1127,7 @@ function notifyNew(){if(!S.me||!ONLINE){seenMax=null;return}const cur={},L=convs
   fresh.slice(-3).forEach(([c,m])=>{const who=c.kind=='u'?m.from:m.from+' ('+c.name.replace(/^팀 · /,'')+')',body=String(m.text).slice(0,80);ping(c,who,body);
     if(document.hidden&&'Notification'in window&&Notification.permission=='granted'){try{const nt=new Notification(who,{body,tag:c.k,icon:'assets/icon-192.png'});nt.onclick=()=>{window.focus();openConv(c);nt.close()}}catch(e){}}})}
 function ping(c,who,body){const box=$('#pings');if(!box)return;const el=document.createElement('button');el.className='ping';el.type='button';el.innerHTML=`<b>${esc(who)}</b><span>${esc(body)}</span>`;
-  el.onclick=()=>{el.remove();openConv(c)};box.appendChild(el);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},7000)}
+  el.onclick=()=>{el.remove();if(c)openConv(c)};box.appendChild(el);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},7000)}
 function alertsUI(){const n=S.me?chatTotal()+teamTotal():0,ib=$('#inbox'),nb=$('#inboxN');if(ib)ib.hidden=!S.me;if(nb){nb.hidden=!n;nb.textContent=n>99?'99+':n}
   document.title=(n?`(${n}) `:'')+'AOJ Session';if(!$('#inboxList')?.hidden)drawInbox()}
 function drawInbox(){const el=$('#inboxList');if(!el)return;const L=convs(),nf='Notification'in window?Notification.permission:'none';
@@ -1330,8 +1345,14 @@ document.addEventListener('click',e=>{
   switch(d.act){
     case'join':openGate('join');break;
     case'editMe':openGate('edit');break;
+    case'pwChange':openPw(false);break;
+    case'pwClose':if(!$('#pwWin')._force)$('#pwWin').close();break;
+    case'pwReset':RS={nick:d.nick};drawReset();$('#resetWin').showModal();break;
+    case'rsClose':RS=null;$('#resetWin').close();break;
+    case'rsCopy':if(RS&&RS.done){const tx=`AOJ Session 아이디: ${RS.id}\n임시 비밀번호: ${RS.pw}\n로그인하면 새 비밀번호를 정해주세요.`;const bt=t;(navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(()=>{bt.textContent='복사했어요'},()=>{bt.textContent='직접 길게 눌러 복사해주세요'})}break;
+    case'rsGo':if(RS&&!RS.busy){RS.busy=true;RS.err='';drawReset();const nk=RS.nick;rpc('aoj_admin_reset',{p_token:TOKEN,p_nick:nk}).then(x=>{if(RS&&RS.nick==nk){RS={nick:x.nick,id:x.id,pw:x.pw,done:true};drawReset()}}).catch(er=>{if(RS){RS.busy=false;RS.err=er.message;drawReset()}})}break;
     case'gClose':$('#gate').close();break;
-    case'logout':openChats=[];renderChats();if(ONLINE){const t=TOKEN;setToken(null);lastSnap='';S.chats={};clearTimeout(roomTimer);roomTimer=null;rpc('aoj_logout',{p_token:t}).catch(()=>{})}S.me=null;editing=false;roomOf=null;view={name:'list'};save();renderAll();openGate('login');break;
+    case'logout':if($('#pwWin').open){$('#pwWin')._force=false;$('#pwWin').close()}FLAGS={admin:false,must:false};openChats=[];renderChats();if(ONLINE){const t=TOKEN;setToken(null);lastSnap='';S.chats={};clearTimeout(roomTimer);roomTimer=null;rpc('aoj_logout',{p_token:t}).catch(()=>{})}S.me=null;editing=false;roomOf=null;view={name:'list'};save();renderAll();openGate('login');break;
     case'write':if(needJoin())break;draftFiles=[];keepOld=[];draftParts=[{role:myRoles()[0]||'드럼',pay:'크래딧'}];view={name:'write'};renderBoard();break;
     case'addPart':if(draftParts.length<8){draftParts.push({role:'드럼',pay:'크래딧'});drawParts()}break;
     case'rmPart':if(!draftParts[+d.i]?.taker){draftParts.splice(+d.i,1);drawParts()}break;
@@ -1382,6 +1403,11 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   if(d.pp)draftParts[+d.pp].pay=t.value;
   if(d.up!=null){const p=S.posts.find(x=>x.id==view.id),x=p?.parts[+d.up];if(x&&x.taker==S.me){const fs=[...t.files];if(ONLINE){if(DRIVE)sendFiles(view.id,+d.up,fs);else fs.reduce((q,f)=>q.then(()=>rpc('aoj_part_file_name',{p_token:TOKEN,p_id:view.id,p_idx:+d.up,p_name:f.name,p_size:f.size})),Promise.resolve()).then(()=>refresh()).catch(er=>tell(er.message))}else{x.files=(x.files||[]).concat(fs.map(f=>({name:f.name,size:f.size,t:Date.now()})));save();renderBoard();renderInfo()}}}
   if(t.id=='wFiles'){draftFiles.push(...t.files);t.value='';drawDraft()}});
+$('#pwWin').addEventListener('cancel',e=>{if($('#pwWin')._force)e.preventDefault()});
+$('#pwForm').addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();const d=$('#pwWin'),er=$('#pwErr'),n=$('#pwNew').value,n2=$('#pwNew2').value;er.textContent='';
+  if(n.length<6)return er.textContent='새 비밀번호는 6자 이상으로 적어주세요.';if(n!==n2)return er.textContent='새 비밀번호 두 개가 서로 달라요.';
+  const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;
+  rpc('aoj_pw_change',{p_token:TOKEN,p_old:d._force?null:$('#pwOld').value,p_new:n}).then(()=>{FLAGS.must=false;d._force=false;d.close();e.target.reset();ping(null,'비밀번호를 바꿨어요','다음부터 새 비밀번호로 로그인하세요.')}).catch(x=>{er.textContent=x.message}).finally(()=>{btn.disabled=false})},true);
 document.addEventListener('submit',e=>{
   e.preventDefault();const id=e.target.id;
   if(id=='wForm'){const raw=$('#wYt').value.trim(),yt=raw?fixUrl(raw):'',due=$('#wDue').value;if(raw&&!yt){$('#wErr').textContent='참고 링크 주소가 맞는지 확인해 주세요. 주소창의 주소를 그대로 붙여넣으면 됩니다.';return}
@@ -1446,7 +1472,7 @@ addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if((e.source!==
   set(document.documentElement.dataset.theme||'day',true)})();
 function renderAll(){setTimeout(navBadge,0);drawContests();renderDone();renderWho();renderInfo();renderBoard();renderRoom()}
 document.body.classList.add('boot');
-Promise.race([rpc('aoj_snapshot',{p_token:TOKEN}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('늦음')),8000))]).then(sn=>{ONLINE=true;setTimeout(()=>window.aojHello&&aojHello(),0);drive({action:'ping'}).then(x=>{DRIVE=!!x.connected;if(view.name!='write')renderBoard()}).catch(()=>{});lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);$('#trialNote').parentNode.hidden=true;renderAll();if(S.me){if($('#gate').open)$('#gate').close()}else openGate(gateMode=='join'?'join':'login');
+Promise.race([rpc('aoj_snapshot',{p_token:TOKEN}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('늦음')),8000))]).then(sn=>{ONLINE=true;setTimeout(()=>window.aojHello&&aojHello(),0);setTimeout(loadFlags,0);drive({action:'ping'}).then(x=>{DRIVE=!!x.connected;if(view.name!='write')renderBoard()}).catch(()=>{});lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);$('#trialNote').parentNode.hidden=true;renderAll();if(S.me){if($('#gate').open)$('#gate').close()}else openGate(gateMode=='join'?'join':'login');
   sigLoop();loadContests();setInterval(loadContests,10*60e3);let tick=0;setInterval(()=>{tick++;if(!document.hidden||tick%4==0)refresh(true).catch(()=>{})},6000);addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true).catch(()=>{})})}).catch(()=>{renderAll();if(!S.me)openGate('login')}).finally(()=>document.body.classList.remove('boot'));
 (()=>{let lastAct=Date.now(),hb=null;const IDLE=180000;
   const send=(st,keep)=>{if(!ONLINE||!TOKEN)return;if(keep){try{fetch(SB.url+'/rest/v1/rpc/aoj_ping',{method:'POST',keepalive:true,headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({p_token:TOKEN,p_state:st})})}catch(e){}}else rpc('aoj_ping',{p_token:TOKEN,p_state:st}).catch(()=>{})};
