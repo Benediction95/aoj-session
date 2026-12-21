@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AOJ Session</title>
-<meta name="claude:search" content="AOJ Session은 악기·보컬 세션 연주자들이 서로 의뢰를 주고받는 게시판 체험판입니다. 로그인이나 회원가입을 하고 들어와, 가운데 구인 의뢰 게시판에서 내 파트에 참여하거나 파트별 페이와 마감기한을 정해 의뢰를 올리고 유튜브 주소와 멀티 파일을 붙이며, 오른쪽에서는 옛 미니홈피처럼 도트 그림 미니룸을 악기·가구·조명·식물 같은 수백 가지 꾸미기로 꾸밉니다. 홈페이지는 깔끔한 요즘 화면이고 비 오는 해 질 녘 창가 영상이 흐르는 어두운 남보라빛 대문이 있고, 미니룸만 쿼터뷰 도트 그림입니다. 의뢰 글을 쓸 때 가이드 만들기 창에서 클릭·가이드 음원을 만들어 바로 첨부할 수 있습니다.">
+<meta name="claude:search" content="AOJ Session은 악기·보컬 세션 연주자들이 서로 의뢰를 주고받는 게시판 체험판입니다. 로그인이나 회원가입을 하고 들어와, 가운데 구인 의뢰 게시판에서 내 파트에 참여하거나 파트별 페이와 마감기한을 정해 의뢰를 올리고 유튜브 주소와 멀티 파일을 붙이며, 오른쪽에서는 옛 미니홈피처럼 도트 그림 미니룸을 악기·가구·조명·식물 같은 수백 가지 꾸미기로 꾸밉니다. 홈페이지는 깔끔한 요즘 화면이고 어두운 남보라빛 바탕에 맨 위 메뉴 줄이 있고, 미니룸만 쿼터뷰 도트 그림입니다. 의뢰 글을 쓸 때 가이드 만들기 창에서 클릭·가이드 음원을 만들어 바로 첨부할 수 있습니다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard/dist/web/static/pretendard.css">
 <style>
 /* 설계: 홈페이지는 깔끔한 요즘 화면, 오른쪽 미니룸 상자만 2000년대 미니홈피 도트 느낌 */
@@ -37,7 +37,7 @@ a{color:var(--mint)}
 .top h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.5px}
 .top p{margin:0;color:var(--sub);font-size:13px;flex:1 1 150px}
 .who{display:flex;gap:6px;align-items:center;font-size:13px}
-.hero{position:relative;min-height:clamp(170px,24vh,250px);overflow:hidden;display:flex;flex-direction:column;background:var(--bg);margin-bottom:22px;color:#fff}
+.hero{position:relative;display:flex;flex-direction:column;background:var(--paper);border-bottom:1px solid var(--line);margin-bottom:18px;color:#fff}
 .hero__media{position:absolute;inset:0;animation:fade 1.4s both}
 .hero__media img,.hero__media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 38%}
 .hero__media::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(8,12,34,.55) 0%,rgba(8,12,34,.28) 40%,rgba(8,12,34,.2) 72%,var(--bg) 100%)}
@@ -72,7 +72,7 @@ a{color:var(--mint)}
 .rise{opacity:0;transform:translateY(-14px);animation:riseIn .95s var(--ease) forwards}
 @keyframes riseIn{to{opacity:1;transform:translateY(0)}}
 .d1{animation-delay:.18s}.d2{animation-delay:.26s}.d3{animation-delay:.32s}.d4{animation-delay:.38s}.d5{animation-delay:.44s}.d6{animation-delay:.72s}
-@media (max-width:900px){.nav__links{display:none}.hero{min-height:clamp(150px,22vh,200px)}.headline{font-size:clamp(1.5rem,7.4vw,3rem)}}
+@media (max-width:900px){.nav__links{display:none}.headline{font-size:clamp(1.5rem,7.4vw,3rem)}}
 @media (prefers-reduced-motion:reduce){.line>span,.rise{transform:none;opacity:1}.bloom,.sweep{display:none}.wave i{animation:none}}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}}
@@ -95,7 +95,6 @@ dialog::backdrop{animation:fade .2s}
 .trial span{background:var(--soft);border-radius:8px;padding:6px 10px;display:inline-block}
 </style>
 <header class="hero">
-  <div class="hero__media" aria-hidden="true"><img src="assets/murmur-poster.webp" alt=""><video id="heroVideo" autoplay muted loop playsinline webkit-playsinline preload="auto" poster="assets/murmur-poster.webp"><source src="assets/murmur.mp4" type="video/mp4"></video><i class="bloom"></i><i class="sweep"></i></div>
   <div class="nav">
     <a class="logo rise d1" href="#" aria-label="AOJ Session 처음으로"><i class="tile"><b></b><b></b><b></b></i>AOJ Session</a>
     <ul class="nav__links"><li class="rise d2"><a href="#boardBox" data-go="board">의뢰 게시판</a></li><li class="rise d3"><a href="#members" data-go="members">회원</a></li><li class="rise d4"><a href="#roomBox" data-go="room">마이룸</a></li><li class="rise d5"><a href="#info" data-go="room">내 정보</a></li></ul>
@@ -913,12 +912,6 @@ addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if(e.source!==f
   const got=d.files.filter(x=>x&&x.blob instanceof Blob&&typeof x.name=='string').map(x=>new File([x.blob],x.name.slice(0,120),{type:x.blob.type}));if(!got.length)return;
   if(view.name!='write'){if(!S.me)return;draftFiles=[];draftParts=[{role:myRoles()[0]||'드럼',pay:'크래딧'}];view={name:'write'};renderBoard()}
   draftFiles.push(...got);drawDraft();$('#guideWin').close();const n=$('#wGuideNote');if(n)n.textContent='가이드 파일 '+got.length+'개를 첨부했어요: '+got.map(x=>x.name).join(', ')});
-(()=>{const v=$('#heroVideo');v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');let blobbed=false;
-  const go=()=>{if(v.paused){const p=v.play();if(p&&p.catch)p.catch(()=>{})}};
-  const viaBlob=()=>{if(blobbed)return;blobbed=true;fetch('assets/murmur.mp4').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{v.src=URL.createObjectURL(new Blob([b],{type:'video/mp4'}));v.load();go()}).catch(()=>{})};
-  go();v.addEventListener('canplay',go);v.addEventListener('error',viaBlob,true);
-  setTimeout(()=>{if(v.currentTime<.05)viaBlob()},2500);
-  ['pointerdown','touchstart','touchend','click','scroll','keydown'].forEach(e=>addEventListener(e,go,{passive:true}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)go()})})();
 function renderAll(){renderWho();renderInfo();renderBoard();renderRoom()}
 document.body.classList.add('boot');
 Promise.race([rpc('aoj_snapshot',{p_token:TOKEN}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('늦음')),8000))]).then(sn=>{ONLINE=true;drive({action:'ping'}).then(x=>{DRIVE=!!x.connected;if(view.name!='write')renderBoard()}).catch(()=>{});lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);$('#trialNote').parentNode.hidden=true;renderAll();if(S.me){if($('#gate').open)$('#gate').close()}else openGate(gateMode=='join'?'join':'login');
