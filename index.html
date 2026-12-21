@@ -81,6 +81,7 @@ button.main:hover::after{left:130%}
 .nav__links a[aria-current=page]{font-weight:700}
 .nav__links a::after{height:2px;bottom:-6px;background:var(--pt)}
 .nav__right{display:flex;align-items:center;gap:.8rem}
+.nav__right.rise{transform:none!important}
 .nav__right .who{font-size:15px;font-weight:600;color:var(--ink)}
 .theme{position:relative}
 .inbox{position:relative}.inbox[hidden]{display:none}
@@ -94,6 +95,7 @@ button.main:hover::after{left:130%}
 .inlist li b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .inlist li span{display:block;color:var(--sub);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .inlist li .badge{position:absolute;right:10px;top:50%;transform:translateY(-50%)}
+@media (max-width:700px){body>.inlist{z-index:40}.inlist{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));width:auto;top:var(--ibTop,72px)}.inlist ul{max-height:calc(100dvh - var(--ibTop,72px) - 170px)}}
 .ifoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line);font-size:13px}
 .ifoot label{display:flex;align-items:center;gap:6px;margin:0;font-weight:400}.ifoot input{width:auto;min-height:0}
 .ifoot button{min-height:30px;padding:3px 10px;font-size:13px}
@@ -160,7 +162,7 @@ button.main:hover::after{left:130%}
 .glass{display:inline-flex;align-items:center;min-height:44px;padding:.7rem 1.25rem;border-radius:8px;border:1px solid rgba(132,146,255,.45);background:rgba(8,21,62,.6);color:#fff;text-decoration:none;font-weight:600;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .45s var(--ease),background-color .3s}
 .glass:hover{transform:translateY(-2px);background:rgba(8,21,62,.85)}
 .rise{opacity:0;transform:translateY(-14px);animation:riseIn .95s var(--ease) forwards}
-@keyframes riseIn{to{opacity:1;transform:translateY(0)}}
+@keyframes riseIn{to{opacity:1;transform:none}}
 .d1{animation-delay:.18s}.d2{animation-delay:.26s}.d3{animation-delay:.32s}.d4{animation-delay:.38s}.d5{animation-delay:.44s}.d6{animation-delay:.72s}
 @media (max-width:900px){.nav__links{display:none}.headline{font-size:clamp(1.5rem,7.4vw,3rem)}}
 @media (prefers-reduced-motion:reduce){.line>span,.rise{transform:none;opacity:1}.bloom,.sweep{display:none}.wave i{animation:none}}
@@ -1118,10 +1120,10 @@ function drawInbox(){const el=$('#inboxList');if(!el)return;const L=convs(),nf='
   <div class="ifoot"><label><input type="checkbox" id="sndToggle" ${soundOn?'checked':''}> 알림 소리</label>${nf=='default'?'<button type="button" id="notifyOn">컴퓨터 알림 켜기</button>':nf=='granted'?'<span class="note">컴퓨터 알림 켜짐</span>':nf=='denied'?'<span class="note">컴퓨터 알림이 막혀 있어요 (브라우저 설정에서 허용)</span>':''}</div>`;
   el._L=L}
 document.addEventListener('click',e=>{const t=e.target;
-  if(t.closest('#inboxBtn')){const l=$('#inboxList'),open=l.hidden;l.hidden=!open;$('#inboxBtn').setAttribute('aria-expanded',String(open));if(open)drawInbox();return}
+  if(t.closest('#inboxBtn')){const l=$('#inboxList'),open=l.hidden;l.style.setProperty('--ibTop',Math.round($('#inboxBtn').getBoundingClientRect().bottom+10)+'px');if(open){const host=innerWidth<=700?document.body:$('#inbox');if(l.parentElement!==host)host.appendChild(l)}l.hidden=!open;$('#inboxBtn').setAttribute('aria-expanded',String(open));if(open)drawInbox();return}
   const it=t.closest('[data-inbox]');if(it){const c=$('#inboxList')._L[+it.dataset.inbox];$('#inboxList').hidden=true;$('#inboxBtn').setAttribute('aria-expanded','false');if(c)openConv(c);return}
   if(t.id=='notifyOn'){try{Notification.requestPermission().then(()=>drawInbox())}catch(er){}return}
-  if(!t.closest('#inbox')){const l=$('#inboxList');if(l&&!l.hidden){l.hidden=true;$('#inboxBtn').setAttribute('aria-expanded','false')}}});
+  if(!t.closest('#inbox,#inboxList')){const l=$('#inboxList');if(l&&!l.hidden){l.hidden=true;$('#inboxBtn').setAttribute('aria-expanded','false')}}});
 document.addEventListener('change',e=>{if(e.target.id=='sndToggle'){soundOn=e.target.checked;try{localStorage.setItem('aoj-sound',soundOn?'1':'0')}catch(er){}if(soundOn){try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();audioCtx.resume().then(ding)}catch(er){}}}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.me){renderChats();alertsUI()}});
 const teamOf=p=>!!S.me&&!!p&&(p.author==S.me||p.parts.some(x=>x.taker==S.me));
