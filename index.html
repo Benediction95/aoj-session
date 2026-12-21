@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <meta name="theme-color" content="#000000">
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('aoj-theme')||'night'}catch(e){document.documentElement.dataset.theme='night'}</script>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('aoj-theme')||'day'}catch(e){document.documentElement.dataset.theme='day'}</script>
 <style>
 /* 설계: 홈페이지는 깔끔한 요즘 화면, 오른쪽 미니룸 상자만 2000년대 미니홈피 도트 느낌 */
 :root{--ease:cubic-bezier(.22,1,.36,1);--pad-x:clamp(1.25rem,4vw,3.6rem);--serif:'Pretendard',system-ui,sans-serif}
@@ -1007,13 +1007,13 @@ addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if(e.source!==f
   const fine=matchMedia('(hover:hover)').matches;if(fine)addEventListener('pointermove',e=>{document.querySelectorAll('.glow').forEach(el=>{const r=el.getBoundingClientRect();el.style.setProperty('--mx',(e.clientX-r.left)+'px');el.style.setProperty('--my',(e.clientY-r.top)+'px')})},{passive:true})})();
 (()=>{const TH=[["night", "밤", "#0a0f24", "#8fa0ff"], ["day", "낮", "#eef2f9", "#3f55e0"], ["vintage", "빈티지", "#efe4cf", "#b5532a"], ["forest", "숲", "#08140f", "#5fd39a"], ["sunset", "노을", "#1a0d14", "#ff8a5c"]],btn=$('#themeBtn'),ul=$('#themeList'),dot=$('#themeDot');
   const sw=t=>`linear-gradient(135deg,${t[2]} 50%,${t[3]} 50%)`;
-  function set(k,keep){const t=TH.find(x=>x[0]==k)||TH[0];document.documentElement.dataset.theme=t[0];if(!keep)try{localStorage.setItem('aoj-theme',t[0])}catch(e){}
+  function set(k,keep){const t=TH.find(x=>x[0]==k)||TH.find(x=>x[0]=='day');document.documentElement.dataset.theme=t[0];if(!keep)try{localStorage.setItem('aoj-theme',t[0])}catch(e){}
     dot.style.background=sw(t);ul.innerHTML=TH.map(x=>`<li><button type="button" data-theme-pick="${x[0]}" aria-pressed="${x[0]==t[0]}"><i style="background:${sw(x)}"></i>${x[1]}</button></li>`).join('')}
   const close=()=>{ul.hidden=true;btn.setAttribute('aria-expanded','false')};
   btn.addEventListener('click',e=>{e.stopPropagation();ul.hidden=!ul.hidden;btn.setAttribute('aria-expanded',String(!ul.hidden))});
   ul.addEventListener('click',e=>{const b=e.target.closest('[data-theme-pick]');if(b){set(b.dataset.themePick);close()}});
   addEventListener('click',e=>{if(!e.target.closest('#theme'))close()});addEventListener('keydown',e=>{if(e.key=='Escape')close()});
-  set(document.documentElement.dataset.theme||'night',true)})();
+  set(document.documentElement.dataset.theme||'day',true)})();
 function renderAll(){renderWho();renderInfo();renderBoard();renderRoom()}
 document.body.classList.add('boot');
 Promise.race([rpc('aoj_snapshot',{p_token:TOKEN}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('늦음')),8000))]).then(sn=>{ONLINE=true;setTimeout(()=>window.aojHello&&aojHello(),0);drive({action:'ping'}).then(x=>{DRIVE=!!x.connected;if(view.name!='write')renderBoard()}).catch(()=>{});lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);$('#trialNote').parentNode.hidden=true;renderAll();if(S.me){if($('#gate').open)$('#gate').close()}else openGate(gateMode=='join'?'join':'login');
