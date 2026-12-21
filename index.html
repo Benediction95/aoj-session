@@ -82,6 +82,27 @@ button.main:hover::after{left:130%}
 .nav__right{display:flex;align-items:center;gap:.8rem}
 .nav__right .who{font-size:15px;font-weight:600;color:var(--ink)}
 .theme{position:relative}
+.inbox{position:relative}.inbox[hidden]{display:none}
+#inboxBtn{position:relative;display:flex;align-items:center;justify-content:center;width:40px;height:38px;min-height:0;padding:0;border-radius:999px;background:transparent;color:var(--ink)}
+#inboxBtn .badge{position:absolute;top:-3px;right:-5px}
+.inlist{position:absolute;right:0;top:calc(100% + 8px);width:min(330px,calc(100vw - 24px));background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px -18px rgba(0,0,0,.6);z-index:30;overflow:hidden;animation:pop .2s ease-out}
+.inlist .ih{margin:0;padding:12px 14px 6px;font-weight:700}
+.inlist ul{list-style:none;margin:0;padding:0 6px 6px;max-height:min(60vh,420px);overflow:auto}
+.inlist li button{position:relative;display:block;width:100%;text-align:left;border:0;background:none;border-radius:10px;padding:8px 40px 8px 10px;min-height:0}
+.inlist li button:hover{background:var(--soft)}
+.inlist li b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inlist li span{display:block;color:var(--sub);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inlist li .badge{position:absolute;right:10px;top:50%;transform:translateY(-50%)}
+.ifoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line);font-size:13px}
+.ifoot label{display:flex;align-items:center;gap:6px;margin:0;font-weight:400}.ifoot input{width:auto;min-height:0}
+.ifoot button{min-height:30px;padding:3px 10px;font-size:13px}
+#pings{position:fixed;left:14px;bottom:14px;display:flex;flex-direction:column;gap:8px;z-index:40;pointer-events:none}
+.ping{pointer-events:auto;display:block;width:300px;max-width:calc(100vw - 28px);text-align:left;padding:10px 14px;border-radius:12px;background:var(--ink);color:var(--paper);border:0;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);animation:pingIn .35s var(--ease) both;min-height:0}
+.ping b{display:block;font-size:13px;opacity:.8}.ping span{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ping.out{opacity:0;transform:translateX(-14px);transition:all .35s}
+@keyframes pingIn{from{opacity:0;transform:translateY(14px)}}
+@media (max-width:900px){#pings{bottom:78px}}
+.chatbtn .badge{margin-left:2px}
 .theme>button{display:flex;align-items:center;gap:6px;min-height:34px;padding:5px 10px;border-radius:999px;background:transparent}
 .theme>button i,.theme li i{width:14px;height:14px;border-radius:50%;border:1px solid rgba(128,128,128,.5);flex:none}
 .theme ul{position:absolute;right:0;top:calc(100% + 8px);margin:0;padding:6px;list-style:none;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px -18px rgba(0,0,0,.6);min-width:132px;z-index:30;animation:pop .2s ease-out}
@@ -130,7 +151,7 @@ dialog::backdrop{animation:fade .2s}
   <div class="nav">
     <a class="logo rise d1" href="#board" data-home="1" aria-label="AOJ Session 처음으로"><img class="tile" src="assets/logo-mark.png" alt="" width="34" height="34">AOJ Session</a>
     <ul class="nav__links"><li class="rise d2"><a href="#board" data-go="board">의뢰 게시판</a></li><li class="rise d2"><a href="#done" data-go="done">완료 게시판</a></li><li class="rise d3"><a href="#members" data-go="members">회원</a></li><li class="rise d4"><a href="#room" data-go="room">마이룸</a></li><li class="rise d5"><a href="#info" data-go="info">내 정보</a></li></ul>
-    <div class="nav__right rise d6"><div class="theme" id="theme"><button type="button" id="themeBtn" aria-haspopup="true" aria-expanded="false"><i id="themeDot"></i>테마</button><ul id="themeList" hidden></ul></div><span class="who" id="who"></span></div>
+    <div class="nav__right rise d6"><div class="inbox" id="inbox" hidden><button type="button" id="inboxBtn" aria-haspopup="true" aria-expanded="false" aria-label="메시지"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg><i class="badge" id="inboxN" hidden></i></button><div class="inlist" id="inboxList" hidden></div></div><div class="theme" id="theme"><button type="button" id="themeBtn" aria-haspopup="true" aria-expanded="false"><i id="themeDot"></i>테마</button><ul id="themeList" hidden></ul></div><span class="who" id="who"></span></div>
   </div>
 </header>
 <div class="trial"><span id="trialNote">체험판이에요. 쓴 글과 꾸민 방은 지금 이 기기에만 저장되고, 다른 사람에게는 아직 보이지 않아요.</span></div>
@@ -370,6 +391,7 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
   <iframe id="guideFrame" title="Super Fast Guide Amen 가이드 만들기"></iframe>
 </dialog>
 <div id="chats"></div>
+<div id="pings" aria-live="polite"></div>
 <div id="toast" role="status" hidden></div>
 <div id="upbox" role="status" hidden></div>
 <nav class="tabs" aria-label="화면 바꾸기">
@@ -749,11 +771,11 @@ const roomJson=()=>{const r=Object.assign({},S.users[S.me].room);delete r.guest;
 function applySnap(sn){const keep=S.me&&S.me==sn.me&&(editing||roomTimer)?S.users[S.me]?.room:null,U=sn.users||{};
   Object.values(U).forEach(u=>{u.room=Object.assign(newRoom(),u.room||{});if(!Array.isArray(u.room.items)||!u.room.items.length)u.room.items=[{type:'me',x:42,y:44}];u.room.guest=u.room.guest||[];u.roles=u.roles||[];u.links=u.links||[];u.folio=u.folio||[]});
   if(keep&&U[sn.me])U[sn.me].room=Object.assign(keep,{guest:U[sn.me].room.guest});
-  S={me:sn.me&&U[sn.me]?sn.me:null,users:U,posts:(sn.posts||[]).map(p=>{p.parts=p.parts||[];p.files=p.files||[];p.comments=p.comments||[];p.result=p.result||[];return p}),chats:{},teams:sn.teams||{},teamRead:sn.teamRead||{},v:99};
+  S={me:sn.me&&U[sn.me]?sn.me:null,users:U,posts:(sn.posts||[]).map(p=>{p.parts=p.parts||[];p.files=p.files||[];p.comments=p.comments||[];p.result=p.result||[];return p}),chats:{},teams:sn.teams||{},teamRead:sn.teamRead||{},chatRead:sn.chatRead||{},v:99};
   if(S.me)for(const[o,m]of Object.entries(sn.chats||{}))S.chats[chatKey(o)]=m;
   if(!S.me&&TOKEN)setToken(null);
   if(S.me&&!roomSent)roomSent=roomJson()}
-async function refresh(soft){const sn=await rpc('aoj_snapshot',{p_token:TOKEN}),j=JSON.stringify(sn);if(soft&&j==lastSnap)return;lastSnap=j;applySnap(sn);soft?softRender():renderAll()}
+async function refresh(soft){const sn=await rpc('aoj_snapshot',{p_token:TOKEN}),j=JSON.stringify(sn);if(soft&&j==lastSnap)return;lastSnap=j;applySnap(sn);notifyNew();soft?softRender():renderAll()}
 function softRender(){const busy=el=>{const a=document.activeElement;return a&&el.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)};
   renderWho();if(!busy($('#info')))renderInfo();if(view.name!='write'&&!busy($('#board')))renderBoard();if(!donePlay)renderDone();
   if(!editing&&!busy($('#roomBox'))&&!busy($('#folio')))renderRoom();else renderMembers();renderChats()}
@@ -818,7 +840,7 @@ function renderInfo(){const el=$('#info');if(!S.me){el.innerHTML='<p class="note
 const favs=()=>S.me?(S.users[S.me].favs=S.users[S.me].favs||[]):[];
 function renderMembers(){const F=favs(),rank=n=>n==S.me?-1:F.includes(n)?F.indexOf(n):1e6,all=Object.keys(S.users).sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b,'ko')),cnt=k=>k=='전체'?all.length:all.filter(n=>(S.users[n].roles||[]).includes(k)).length,names=memPart=='전체'?all:all.filter(n=>(S.users[n].roles||[]).includes(memPart));
   $('#members').innerHTML=`<h2>회원 ${all.length}</h2><div class="bar mbar">${['전체',...PARTS].map(k=>`<button class="chip" data-mpart="${k}" aria-pressed="${memPart==k}">${k} <small>${cnt(k)}</small></button>`).join('')}</div>${names.length?'':`<p class="note">${esc(memPart)} 파트 회원이 아직 없어요.</p>`}<ul class="mem">${names.map(n=>{const u=S.users[n],me=n==S.me,f=F.includes(n);return`<li aria-current="${n==roomOf}"><button class="mwho" data-act="visit" data-nick="${esc(n)}"><b>${dot(n)}${f?'<i class="star">★</i>':''}${esc(n)}${me?' (나)':''}</b><span>${esc((u.roles||[]).join(', ')||'파트 없음')} · ${esc(u.sex||'-')} · ${STN[stOf(n)]}${u.video?' · <em class="vid">영상 촬영 가능</em>':''}</span></button>
-    ${me||!S.me?'':`<button class="ib ${f?'on':''}" data-act="fav" data-nick="${esc(n)}" aria-pressed="${f}" aria-label="${esc(n)} 즐겨찾기">${f?'★':'☆'}</button><button class="ib chatbtn" data-act="chat" data-nick="${esc(n)}">채팅하기</button>`}</li>`}).join('')}</ul>`}
+    ${me||!S.me?'':`<button class="ib ${f?'on':''}" data-act="fav" data-nick="${esc(n)}" aria-pressed="${f}" aria-label="${esc(n)} 즐겨찾기">${f?'★':'☆'}</button><button class="ib chatbtn" data-act="chat" data-nick="${esc(n)}">채팅하기${chatUnread(n)?` <i class="badge" aria-label="안 읽은 메시지 ${chatUnread(n)}개">${chatUnread(n)}</i>`:''}</button>`}</li>`}).join('')}</ul>`}
 const chatKey=n=>[S.me,n].sort().join('|');
 let memPart='전체';
 const STN={on:'온라인',away:'자리비움',off:'오프라인'};let myState='on';
@@ -826,16 +848,50 @@ const stOf=n=>n==S.me?myState:ONLINE?(S.users[n]?.st||'off'):['on','away','off']
 const dot=n=>{const k=stOf(n);return`<i class="st st-${k}" role="img" aria-label="${STN[k]}" title="${STN[k]}"></i>`};
 let openChats=[];
 let openTeams=[];
+const chatUnread=n=>{if(!S.me)return 0;const rd=(S.chatRead=S.chatRead||{})[n]||0;return(S.chats[chatKey(n)]||[]).filter(m=>m.from==n&&(m.id||0)>rd).length};
+const chatTotal=()=>S.me?Object.keys(S.users).filter(n=>n!=S.me).reduce((a,n)=>a+chatUnread(n),0):0;
+function chatReadSet(n){const m=S.chats[chatKey(n)]||[],last=m.length?Math.max(...m.map(x=>x.id||0)):0;if(last>((S.chatRead=S.chatRead||{})[n]||0)){S.chatRead[n]=last;if(ONLINE)rpc('aoj_chat_read_set',{p_token:TOKEN,p_other:n,p_last:last}).catch(()=>{});return true}return false}
+/* ---- 알림: 받은 메시지 함, 아래쪽 알림, 소리, 탭 제목, 컴퓨터 알림 ---- */
+let soundOn=true;try{soundOn=localStorage.getItem('aoj-sound')!='0'}catch(e){}
+let seenMax=null,seenFor=null,audioCtx=null;
+addEventListener('pointerdown',()=>{try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state=='suspended')audioCtx.resume()}catch(e){}},{passive:true});
+function ding(){if(!soundOn||!audioCtx)return;try{const t=audioCtx.currentTime;[[880,0],[1320,.11]].forEach(([f,d])=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.18,t+d+.015);g.gain.exponentialRampToValueAtTime(.001,t+d+.35);o.connect(g).connect(audioCtx.destination);o.start(t+d);o.stop(t+d+.4)})}catch(e){}}
+function convs(){if(!S.me)return[];const L=[];
+  for(const n of Object.keys(S.users)){if(n==S.me)continue;const m=S.chats[chatKey(n)]||[];if(m.length)L.push({k:'u:'+n,kind:'u',n,name:n,last:m[m.length-1],un:chatUnread(n),msgs:m})}
+  for(const p of S.posts){if(!teamOf(p))continue;const m=teamMsgs(p.id);if(m.length)L.push({k:'t:'+p.id,kind:'t',id:p.id,name:'팀 · '+p.title,last:m[m.length-1],un:teamUnread(p.id),msgs:m})}
+  return L.sort((a,b)=>(b.last.t||0)-(a.last.t||0))}
+function openConv(c){if(c.kind=='u'){openChats=openChats.filter(x=>x!=c.n).concat(c.n).slice(-2);renderChats('u:'+c.n)}else{openTeams=openTeams.filter(x=>x!=c.id).concat(c.id).slice(-2);renderChats('t:'+c.id)}}
+function notifyNew(){if(!S.me||!ONLINE){seenMax=null;return}const cur={},L=convs();L.forEach(c=>cur[c.k]=Math.max(0,...c.msgs.map(m=>m.id||0)));
+  if(seenMax===null||seenFor!==S.me){seenMax=cur;seenFor=S.me;return}
+  const fresh=[];L.forEach(c=>{const was=seenMax[c.k]||0,open=c.kind=='u'?openChats.includes(c.n):openTeams.includes(c.id);c.msgs.forEach(m=>{if((m.id||0)>was&&m.from&&m.from!=S.me&&(document.hidden||!open))fresh.push([c,m])})});
+  seenMax=cur;if(!fresh.length)return;ding();
+  fresh.slice(-3).forEach(([c,m])=>{const who=c.kind=='u'?m.from:m.from+' ('+c.name.replace(/^팀 · /,'')+')',body=String(m.text).slice(0,80);ping(c,who,body);
+    if(document.hidden&&'Notification'in window&&Notification.permission=='granted'){try{const nt=new Notification(who,{body,tag:c.k,icon:'assets/icon-192.png'});nt.onclick=()=>{window.focus();openConv(c);nt.close()}}catch(e){}}})}
+function ping(c,who,body){const box=$('#pings');if(!box)return;const el=document.createElement('button');el.className='ping';el.type='button';el.innerHTML=`<b>${esc(who)}</b><span>${esc(body)}</span>`;
+  el.onclick=()=>{el.remove();openConv(c)};box.appendChild(el);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},7000)}
+function alertsUI(){const n=S.me?chatTotal()+teamTotal():0,ib=$('#inbox'),nb=$('#inboxN');if(ib)ib.hidden=!S.me;if(nb){nb.hidden=!n;nb.textContent=n>99?'99+':n}
+  document.title=(n?`(${n}) `:'')+'AOJ Session';if(!$('#inboxList')?.hidden)drawInbox()}
+function drawInbox(){const el=$('#inboxList');if(!el)return;const L=convs(),nf='Notification'in window?Notification.permission:'none';
+  el.innerHTML=`<p class="ih">메시지</p>${L.length?`<ul>${L.slice(0,20).map((c,i)=>`<li><button type="button" data-inbox="${i}"><b>${c.kind=='u'?dot(c.n):''}${esc(c.name)}</b><span>${c.last.from?esc(c.last.from==S.me?'나: ':c.kind=='t'?c.last.from+': ':''):''}${esc(String(c.last.text).slice(0,40))}</span>${c.un?`<i class="badge">${c.un}</i>`:''}</button></li>`).join('')}</ul>`:'<p class="note" style="padding:8px 12px">아직 주고받은 메시지가 없어요. 회원 페이지에서 "채팅하기"를 눌러보세요.</p>'}
+  <div class="ifoot"><label><input type="checkbox" id="sndToggle" ${soundOn?'checked':''}> 알림 소리</label>${nf=='default'?'<button type="button" id="notifyOn">컴퓨터 알림 켜기</button>':nf=='granted'?'<span class="note">컴퓨터 알림 켜짐</span>':nf=='denied'?'<span class="note">컴퓨터 알림이 막혀 있어요 (브라우저 설정에서 허용)</span>':''}</div>`;
+  el._L=L}
+document.addEventListener('click',e=>{const t=e.target;
+  if(t.closest('#inboxBtn')){const l=$('#inboxList'),open=l.hidden;l.hidden=!open;$('#inboxBtn').setAttribute('aria-expanded',String(open));if(open)drawInbox();return}
+  const it=t.closest('[data-inbox]');if(it){const c=$('#inboxList')._L[+it.dataset.inbox];$('#inboxList').hidden=true;$('#inboxBtn').setAttribute('aria-expanded','false');if(c)openConv(c);return}
+  if(t.id=='notifyOn'){try{Notification.requestPermission().then(()=>drawInbox())}catch(er){}return}
+  if(!t.closest('#inbox')){const l=$('#inboxList');if(l&&!l.hidden){l.hidden=true;$('#inboxBtn').setAttribute('aria-expanded','false')}}});
+document.addEventListener('change',e=>{if(e.target.id=='sndToggle'){soundOn=e.target.checked;try{localStorage.setItem('aoj-sound',soundOn?'1':'0')}catch(er){}if(soundOn){try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();audioCtx.resume().then(ding)}catch(er){}}}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.me){renderChats();alertsUI()}});
 const teamOf=p=>!!S.me&&!!p&&(p.author==S.me||p.parts.some(x=>x.taker==S.me));
 const teamMsgs=id=>(S.teams=S.teams||{})[id]||[];
 const teamUnread=id=>{const rd=(S.teamRead=S.teamRead||{})[id]||0;return teamMsgs(id).filter(m=>m.from&&m.from!=S.me&&(m.id||0)>rd).length};
 const teamTotal=()=>S.me?S.posts.filter(teamOf).reduce((a,p)=>a+teamUnread(p.id),0):0;
 const teamBtn=(p,cls)=>{const n=teamUnread(p.id);return`<button class="teambtn ${cls||''}" data-act="team" data-id="${p.id}">팀 채팅${n?` <i class="badge" aria-label="안 읽은 메시지 ${n}개">${n}</i>`:''}</button>`};
 function teamRead(id){const m=teamMsgs(id),last=m.length?Math.max(...m.map(x=>x.id||0)):0;if(last>((S.teamRead||{})[id]||0)){S.teamRead[id]=last;if(ONLINE)rpc('aoj_team_read_set',{p_token:TOKEN,p_pid:id,p_last:last}).catch(()=>{});else save();return true}return false}
-function navBadge(){const a=document.querySelector('.nav__links a[data-go=info]'),t=document.querySelector('.tabs [data-tab=info]'),n=teamTotal(),h=n?` <i class="badge">${n}</i>`:'';if(a)a.innerHTML='내 정보'+h;if(t)t.innerHTML='내 정보'+h}
+function navBadge(){alertsUI();const a=document.querySelector('.nav__links a[data-go=info]'),t=document.querySelector('.tabs [data-tab=info]'),n=teamTotal(),h=n?` <i class="badge">${n}</i>`:'';if(a)a.innerHTML='내 정보'+h;if(t)t.innerHTML='내 정보'+h}
 function renderChats(focus){const el=$('#chats'),kv={};el.querySelectorAll('.cwf').forEach(f=>{const i=f.querySelector('input'),k=f.dataset.key;kv[k]=i.value;if(!focus&&document.activeElement==i)focus=k});
   openChats=openChats.filter(n=>S.me&&S.users[n]&&n!=S.me);openTeams=openTeams.filter(id=>teamOf(S.posts.find(p=>p.id==id)));
-  let changed=false;openTeams.forEach(id=>{if(teamRead(id))changed=true});
+  let changed=false,cchg=false;if(!document.hidden){openTeams.forEach(id=>{if(teamRead(id))changed=true});openChats.forEach(n=>{if(chatReadSet(n))cchg=true})}
   const role=(p,n)=>n==p.author?'의뢰자':p.parts.filter(x=>x.taker==n).map(x=>x.role).join(', ')||'나간 회원';
   el.innerHTML=openTeams.map(id=>{const p=S.posts.find(x=>x.id==id),m=teamMsgs(id),mem=[p.author,...new Set(p.parts.map(x=>x.taker).filter(n=>n&&n!=p.author))];
     return`<section class="cw team" aria-label="${esc(p.title)} 팀 채팅"><header><b>팀 채팅 <small>${esc(p.title)}</small></b><button data-act="teamClose" data-id="${id}" aria-label="채팅창 닫기">닫기</button></header>
@@ -848,7 +904,7 @@ function renderChats(focus){const el=$('#chats'),kv={};el.querySelectorAll('.cwf
   el.querySelectorAll('.cwf').forEach(f=>{if(kv[f.dataset.key])f.querySelector('input').value=kv[f.dataset.key]});
   el.querySelectorAll('.chatlog').forEach(l=>l.scrollTop=l.scrollHeight);
   if(focus){const f=[...el.querySelectorAll('.cwf')].find(x=>x.dataset.key==focus);f?.querySelector('input').focus()}
-  navBadge();if(changed){renderInfo();if(view.name=='post')document.querySelectorAll('#board .teambtn .badge').forEach(b=>b.remove())}}
+  navBadge();if(cchg)renderMembers();if(changed){renderInfo();if(view.name=='post')document.querySelectorAll('#board .teambtn .badge').forEach(b=>b.remove())}}
 
 const SOCIAL=['인스타그램','유튜브 채널','사운드클라우드','틱톡','블로그','홈페이지','그 밖의 링크'];
 const fixUrl=v=>{v=String(v).trim();if(!v)return'';if(!/^https?:\/\//i.test(v))v='https://'+v;try{const u=new URL(v);return/^https?:$/.test(u.protocol)&&u.hostname.includes('.')?u.href:''}catch(e){return''}};
@@ -1139,7 +1195,7 @@ addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if((e.source!==
 function renderAll(){setTimeout(navBadge,0);renderDone();renderWho();renderInfo();renderBoard();renderRoom()}
 document.body.classList.add('boot');
 Promise.race([rpc('aoj_snapshot',{p_token:TOKEN}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('늦음')),8000))]).then(sn=>{ONLINE=true;setTimeout(()=>window.aojHello&&aojHello(),0);drive({action:'ping'}).then(x=>{DRIVE=!!x.connected;if(view.name!='write')renderBoard()}).catch(()=>{});lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);$('#trialNote').parentNode.hidden=true;renderAll();if(S.me){if($('#gate').open)$('#gate').close()}else openGate(gateMode=='join'?'join':'login');
-  setInterval(()=>{if(!document.hidden)refresh(true).catch(()=>{})},6000);addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true).catch(()=>{})})}).catch(()=>{renderAll();if(!S.me)openGate('login')}).finally(()=>document.body.classList.remove('boot'));
+  let tick=0;setInterval(()=>{tick++;if(!document.hidden||tick%4==0)refresh(true).catch(()=>{})},6000);addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true).catch(()=>{})})}).catch(()=>{renderAll();if(!S.me)openGate('login')}).finally(()=>document.body.classList.remove('boot'));
 (()=>{let lastAct=Date.now(),hb=null;const IDLE=180000;
   const send=(st,keep)=>{if(!ONLINE||!TOKEN)return;if(keep){try{fetch(SB.url+'/rest/v1/rpc/aoj_ping',{method:'POST',keepalive:true,headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({p_token:TOKEN,p_state:st})})}catch(e){}}else rpc('aoj_ping',{p_token:TOKEN,p_state:st}).catch(()=>{})};
   const set=st=>{if(st==myState)return;myState=st;send(st);if(S.me){renderMembers();renderChats();if(roomOf==S.me)renderRoom()}};
