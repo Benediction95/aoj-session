@@ -95,7 +95,8 @@ button.main:hover::after{left:130%}
 .inlist li b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .inlist li span{display:block;color:var(--sub);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rsbox{margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.rsbox dt{font-size:13px;color:var(--sub)}.rsbox dd{margin:2px 0 8px;font-size:20px;font-weight:700;letter-spacing:.06em;user-select:all}
-.ib.pwr{font-size:12px}
+.ib.pwr{font-size:12px;display:none}
+body[data-tab=members] .ib.pwr{display:inline-flex}body[data-tab=members] .mem li{flex-wrap:wrap}body[data-tab=members] .mem li .mwho{min-width:120px}
 .inlist li .badge{position:absolute;right:10px;top:50%;transform:translateY(-50%)}
 @media (max-width:700px){body>.inlist{z-index:40}.inlist{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));width:auto;top:var(--ibTop,72px)}.inlist ul{max-height:calc(100dvh - var(--ibTop,72px) - 170px)}}
 .ifoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line);font-size:13px}
@@ -114,6 +115,15 @@ button.main:hover::after{left:130%}
 .chatbtn .badge{margin-left:2px}
 .reflink{display:flex;align-items:center;gap:12px;margin:10px 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);text-decoration:none}
 .reflink:hover{border-color:var(--pt)}
+.notices{list-style:none;margin:4px 0 14px;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--paper)}
+.notices>li+li{border-top:1px solid var(--line)}
+.ntrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;border-radius:0;padding:11px 14px;min-height:0;color:var(--ink)}
+.ntrow:hover{background:var(--soft)}
+.ntag{flex:none;padding:2px 8px;border-radius:999px;background:var(--pt);color:var(--onpt);font-size:12px;font-weight:700}
+.ntrow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ntrow small{flex:none;color:var(--sub);font-size:12px}
+.ntbody{padding:0 14px 14px 14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.ntbody .bar{margin-top:10px}
 .reflink .rli{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:var(--pt);color:var(--onpt);font-weight:700;flex:none}
 .reflink b{display:block}.reflink small{display:block;color:var(--sub);font-size:12px;overflow-wrap:anywhere}
 #wForm label small.note{font-weight:400;font-size:12px;margin-left:4px}
@@ -580,6 +590,10 @@ dialog h2{margin:0 0 6px;font-size:17px}
 <label>새 비밀번호 (6자 이상)<input type="password" id="pwNew" autocomplete="new-password" minlength="6" maxlength="72" required></label>
 <label>새 비밀번호 한 번 더<input type="password" id="pwNew2" autocomplete="new-password" minlength="6" maxlength="72" required></label>
 <p class="err" id="pwErr" role="alert"></p><div class="bar"><span class="sp"></span><button type="button" data-act="pwClose" id="pwClose">닫기</button><button type="button" data-act="logout" id="pwOut" hidden>로그아웃</button><button class="main" type="submit">바꾸기</button></div></form></dialog>
+<dialog id="noticeWin" aria-labelledby="ntTitleH"><form class="gin" id="ntForm" autocomplete="off"><h2 id="ntTitleH" style="margin:0 0 10px">공지 쓰기</h2>
+<label for="ntTitle">제목</label><input id="ntTitle" maxlength="80" required>
+<label for="ntBody">내용</label><textarea id="ntBody" rows="8" maxlength="5000" placeholder="회원들에게 알릴 내용을 적어주세요"></textarea>
+<p class="err" id="ntErr" role="alert"></p><div class="bar"><span class="sp"></span><button type="button" data-act="ntClose">취소</button><button class="main" type="submit" id="ntGo">올리기</button></div></form></dialog>
 <dialog id="resetWin" aria-labelledby="rsTitle"><div class="gin" id="rsBox"></div></dialog>
 <dialog id="gate"><div class="gin">
   <h2 id="gTitle">AOJ Session</h2>
@@ -934,7 +948,7 @@ const rowHtml=p=>`<li><button class="row" data-act="open" data-id="${p.id}"><b>$
 const listHtml=(a,empty)=>a.length?`<ul class="list">${a.map(rowHtml).join('')}</ul>`:`<p class="empty">${empty}</p>`;
 /* ---------- 저장 창고 연결: 닿으면 실제 저장, 막힌 곳(미리보기)에서는 이 기기에만 저장 ---------- */
 const SB={url:'https://xjteuuudirzoweqchjwb.supabase.co',key:'sb_publishable_jdWYGxzr0wYhAh6rHbAXcg_EdU_EFrV'};
-let FLAGS={admin:false,must:false},RS=null;
+let FLAGS={admin:false,must:false},RS=null,NT={items:[],open:null,del:null,edit:null};
 let ONLINE=false,TOKEN=null,lastSnap='',roomTimer=null,roomSent='';
 try{TOKEN=localStorage.getItem('aoj-token')}catch(e){}
 async function rpc(fn,args){let r;try{r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(args||{})})}catch(e){throw new Error('저장 창고와 연결이 잘 안 돼요. 잠시 뒤 다시 해주세요.')}
@@ -1002,7 +1016,11 @@ let view={name:'list'},filt={part:'전체',mine:false},draftFiles=[],draftParts=
 
 /* ---------- 위쪽과 내 정보 ---------- */
 function renderWho(){$('#who').textContent=S.me?S.me+'님':''}
-function loadFlags(){if(!ONLINE||!TOKEN)return;const t=TOKEN;rpc('aoj_flags',{p_token:t}).then(f=>{if(t!==TOKEN)return;FLAGS={admin:!!f.admin,must:!!f.must};if(FLAGS.admin)renderMembers();if(FLAGS.must)openPw(true)}).catch(()=>{})}
+async function loadNotices(){if(!ONLINE)return;try{const L=await rpc('aoj_notice_list',{});const k=JSON.stringify(L);if(k!==NT._k){NT._k=k;NT.items=L||[];if(view.name=='list')renderBoard()}}catch(e){}}
+function noticesHtml(){if(!ONLINE||!NT.items.length)return'';
+  return`<ul class="notices" aria-label="공지">${NT.items.map(n=>{const o=NT.open==n.id;return`<li><button type="button" class="ntrow" data-nt="${n.id}" aria-expanded="${o}"><span class="ntag">공지</span><b>${esc(n.title)}</b><small>${day(n.t)}</small></button>${o?`<div class="ntbody">${esc(n.body||'')}${FLAGS.admin?`<div class="bar"><span class="sp"></span>${NT.del==n.id?`<span class="note">정말 지울까요?</span><button type="button" data-act="ntDelNo">아니요</button><button type="button" class="main" data-act="ntDelYes" data-id="${n.id}">지우기</button>`:`<button type="button" data-act="ntEdit" data-id="${n.id}">고치기</button><button type="button" data-act="ntDel" data-id="${n.id}">지우기</button>`}</div>`:''}</div>`:''}</li>`}).join('')}</ul>`}
+function openNotice(id){const n=id?NT.items.find(x=>x.id==id):null;NT.edit=id||null;$('#ntForm').reset();$('#ntErr').textContent='';$('#ntTitleH').textContent=n?'공지 고치기':'공지 쓰기';$('#ntGo').textContent=n?'저장하기':'올리기';if(n){$('#ntTitle').value=n.title;$('#ntBody').value=n.body||''}$('#noticeWin').showModal();setTimeout(()=>$('#ntTitle').focus(),50)}
+function loadFlags(){if(!ONLINE||!TOKEN)return;const t=TOKEN;rpc('aoj_flags',{p_token:t}).then(f=>{if(t!==TOKEN)return;FLAGS={admin:!!f.admin,must:!!f.must};if(FLAGS.admin){renderMembers();if(view.name=='list')renderBoard()}if(FLAGS.must)openPw(true)}).catch(()=>{})}
 function openPw(force){const d=$('#pwWin');$('#pwForm').reset();$('#pwErr').textContent='';d._force=!!force;$('#pwOldL').hidden=!!force;$('#pwOld').required=!force;$('#pwClose').hidden=!!force;$('#pwOut').hidden=!force;
   $('#pwMsg').textContent=force?'관리자가 비밀번호를 초기화했어요. 앞으로 쓸 새 비밀번호를 정해주세요.':'지금 비밀번호를 확인한 뒤 새 비밀번호로 바꿔요.';if(!d.open)d.showModal();setTimeout(()=>(force?$('#pwNew'):$('#pwOld')).focus(),50)}
 function drawReset(){const b=$('#rsBox');if(!RS)return;
@@ -1233,7 +1251,8 @@ function renderBoard(){
     return;
   }
   const R=myRoles(),rows=S.posts.filter(p=>(filt.part=='전체'||p.parts.some(s=>s.role==filt.part))&&(!filt.mine||p.parts.some(s=>R.includes(s.role)&&!s.taker&&!past(p)&&!p.done))).sort((a,b)=>b.t-a.t);
-  el.innerHTML=`<div class="bar"><h2 style="margin:0">구인 의뢰 게시판</h2><span class="sp"></span><button class="main" data-act="write">의뢰하기</button></div>
+  el.innerHTML=`<div class="bar"><h2 style="margin:0">구인 의뢰 게시판</h2><span class="sp"></span>${FLAGS.admin&&ONLINE?'<button data-act="ntNew">공지 쓰기</button>':''}<button class="main" data-act="write">의뢰하기</button></div>
+  ${noticesHtml()}
   <div class="bar">${['전체',...PARTS].map(k=>`<button class="chip" data-part="${k}" aria-pressed="${filt.part==k}">${k}</button>`).join('')}<button class="chip" data-mine="1" aria-pressed="${filt.mine}">내 파트 모집 중만</button></div>
   ${listHtml(rows,'이 조건에 맞는 의뢰가 아직 없어요. 첫 의뢰를 올려보세요.')}`;
 }
@@ -1324,6 +1343,7 @@ addEventListener('popstate',()=>showTab(location.hash.slice(1),true));
 /* ---------- 누르기 ---------- */
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;ANIM=!!(d.part||d.mine||/^(list|open|write)$/.test(d.act||''));
+  if(d.nt){NT.open=NT.open==d.nt?null:d.nt;NT.del=null;renderBoard();return}
   if(d.home){e.preventDefault();view={name:'list'};filt={part:'전체',mine:false};draftFiles=[];donePlay=null;ANIM=true;showTab('board');renderBoard();window.scrollTo(0,0);return}
   if(d.tab||d.go){e.preventDefault();const p=d.tab||d.go;if(p=='room')goMine();showTab(p);return}
   if(d.gate)return openGate(d.gate);
@@ -1346,6 +1366,12 @@ document.addEventListener('click',e=>{
     case'join':openGate('join');break;
     case'editMe':openGate('edit');break;
     case'pwChange':openPw(false);break;
+    case'ntNew':openNotice(null);break;
+    case'ntEdit':openNotice(d.id);break;
+    case'ntClose':$('#noticeWin').close();break;
+    case'ntDel':NT.del=d.id;renderBoard();break;
+    case'ntDelNo':NT.del=null;renderBoard();break;
+    case'ntDelYes':rpc('aoj_notice_delete',{p_token:TOKEN,p_id:d.id}).then(()=>{NT.del=null;NT.open=null;NT._k='';return loadNotices()}).catch(er=>ping(null,'공지를 지우지 못했어요',er.message));break;
     case'pwClose':if(!$('#pwWin')._force)$('#pwWin').close();break;
     case'pwReset':RS={nick:d.nick};drawReset();$('#resetWin').showModal();break;
     case'rsClose':RS=null;$('#resetWin').close();break;
@@ -1403,6 +1429,8 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   if(d.pp)draftParts[+d.pp].pay=t.value;
   if(d.up!=null){const p=S.posts.find(x=>x.id==view.id),x=p?.parts[+d.up];if(x&&x.taker==S.me){const fs=[...t.files];if(ONLINE){if(DRIVE)sendFiles(view.id,+d.up,fs);else fs.reduce((q,f)=>q.then(()=>rpc('aoj_part_file_name',{p_token:TOKEN,p_id:view.id,p_idx:+d.up,p_name:f.name,p_size:f.size})),Promise.resolve()).then(()=>refresh()).catch(er=>tell(er.message))}else{x.files=(x.files||[]).concat(fs.map(f=>({name:f.name,size:f.size,t:Date.now()})));save();renderBoard();renderInfo()}}}
   if(t.id=='wFiles'){draftFiles.push(...t.files);t.value='';drawDraft()}});
+$('#ntForm').addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();const er=$('#ntErr'),b=$('#ntGo');er.textContent='';b.disabled=true;
+  rpc('aoj_notice_save',{p_token:TOKEN,p_id:NT.edit,p_title:$('#ntTitle').value,p_body:$('#ntBody').value}).then(id=>{$('#noticeWin').close();NT.open=id;NT._k='';return loadNotices()}).catch(x=>{er.textContent=x.message}).finally(()=>{b.disabled=false})},true);
 $('#pwWin').addEventListener('cancel',e=>{if($('#pwWin')._force)e.preventDefault()});
 $('#pwForm').addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();const d=$('#pwWin'),er=$('#pwErr'),n=$('#pwNew').value,n2=$('#pwNew2').value;er.textContent='';
   if(n.length<6)return er.textContent='새 비밀번호는 6자 이상으로 적어주세요.';if(n!==n2)return er.textContent='새 비밀번호 두 개가 서로 달라요.';
@@ -1473,7 +1501,7 @@ addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if((e.source!==
 function renderAll(){setTimeout(navBadge,0);drawContests();renderDone();renderWho();renderInfo();renderBoard();renderRoom()}
 document.body.classList.add('boot');
 Promise.race([rpc('aoj_snapshot',{p_token:TOKEN}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('늦음')),8000))]).then(sn=>{ONLINE=true;setTimeout(()=>window.aojHello&&aojHello(),0);setTimeout(loadFlags,0);drive({action:'ping'}).then(x=>{DRIVE=!!x.connected;if(view.name!='write')renderBoard()}).catch(()=>{});lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);$('#trialNote').parentNode.hidden=true;renderAll();if(S.me){if($('#gate').open)$('#gate').close()}else openGate(gateMode=='join'?'join':'login');
-  sigLoop();loadContests();setInterval(loadContests,10*60e3);let tick=0;setInterval(()=>{tick++;if(!document.hidden||tick%4==0)refresh(true).catch(()=>{})},6000);addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true).catch(()=>{})})}).catch(()=>{renderAll();if(!S.me)openGate('login')}).finally(()=>document.body.classList.remove('boot'));
+  sigLoop();loadContests();setInterval(loadContests,10*60e3);loadNotices();setInterval(loadNotices,60e3);let tick=0;setInterval(()=>{tick++;if(!document.hidden||tick%4==0)refresh(true).catch(()=>{})},6000);addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true).catch(()=>{})})}).catch(()=>{renderAll();if(!S.me)openGate('login')}).finally(()=>document.body.classList.remove('boot'));
 (()=>{let lastAct=Date.now(),hb=null;const IDLE=180000;
   const send=(st,keep)=>{if(!ONLINE||!TOKEN)return;if(keep){try{fetch(SB.url+'/rest/v1/rpc/aoj_ping',{method:'POST',keepalive:true,headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({p_token:TOKEN,p_state:st})})}catch(e){}}else rpc('aoj_ping',{p_token:TOKEN,p_state:st}).catch(()=>{})};
   const set=st=>{if(st==myState)return;myState=st;send(st);if(S.me){renderMembers();renderChats();if(roomOf==S.me)renderRoom()}};
