@@ -190,7 +190,7 @@ dialog::backdrop{animation:fade .2s}
 <header class="hero">
   <div class="nav">
     <a class="logo rise d1" href="#board" data-home="1" aria-label="AOJ Session 처음으로"><img class="tile" src="assets/logo-mark.png" alt="" width="34" height="34"><span class="lt">AOJ Session<small>(아오지)</small></span></a>
-    <ul class="nav__links"><li class="rise d2"><a href="#board" data-go="board">의뢰 게시판</a></li><li class="rise d2"><a href="#done" data-go="done">완료 게시판</a></li><li class="rise d3"><a href="#members" data-go="members">회원</a></li><li class="rise d4"><a href="#room" data-go="room">마이룸</a></li><li class="rise d5"><a href="#info" data-go="info">내 정보</a></li></ul>
+    <ul class="nav__links"><li class="rise d2"><a href="#board" data-go="board">의뢰 게시판</a></li><li class="rise d2"><a href="#done" data-go="done">완료 게시판</a></li><li class="rise d3"><a href="#members" data-go="members">회원</a></li><li class="rise d4"><a href="#room" data-go="room">마이룸</a></li><li class="rise d5"><a href="#info" data-go="info">내 정보</a></li><li class="rise d5"><a href="#guide" data-go="guide">이용 가이드</a></li></ul>
     <div class="nav__right rise d6"><div class="inbox" id="inbox" hidden><button type="button" id="inboxBtn" aria-haspopup="true" aria-expanded="false" aria-label="메시지"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg><i class="badge" id="inboxN" hidden></i></button><div class="inlist" id="inboxList" hidden></div></div><div class="theme" id="theme"><button type="button" id="themeBtn" aria-haspopup="true" aria-expanded="false"><i id="themeDot"></i>테마</button><ul id="themeList" hidden></ul></div><span class="who" id="who"></span></div>
   </div>
 </header>
@@ -206,7 +206,24 @@ dialog::backdrop{animation:fade .2s}
 #boardBox h2{font-size:24px}
 #roomBox h2{font-size:16px;font-weight:400}
 .wrap{grid-template-columns:minmax(0,1fr)!important;max-width:1080px}
-#members,#boardBox,#side,#doneBox{display:none}
+#members,#boardBox,#side,#doneBox,#guidePage{display:none}
+body[data-tab=guide] #guidePage{display:block;margin-top:0;padding:22px}
+body[data-tab=guide] .wrap{max-width:760px}
+#guidePage h2{margin:0 0 4px}
+#guidePage .gl{margin:0 0 16px;color:var(--soft)}
+#guidePage details{border:1px solid var(--line);border-radius:14px;margin:10px 0;background:var(--paper)}
+#guidePage summary{cursor:pointer;padding:14px 16px;font-weight:700;font-size:16px;list-style:none;display:flex;align-items:center;gap:10px}
+#guidePage summary::-webkit-details-marker{display:none}
+#guidePage summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .2s}
+#guidePage details[open] summary::after{transform:rotate(-135deg)}
+#guidePage summary .gi{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--pt);color:var(--onpt);font-size:14px;flex:none}
+#guidePage .gb{padding:0 16px 14px}
+#guidePage .gb h3{font-size:15px;margin:14px 0 6px}
+#guidePage ol,#guidePage ul{margin:0;padding-left:22px}
+#guidePage li{margin:5px 0}
+#guidePage .gtip{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-size:14px}
+#guidePage b.k{display:inline-block;padding:0 7px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-weight:600}
+@media (max-width:420px){.tabs{gap:4px}.tabs button{font-size:12px;padding:7px 2px}}
 body[data-tab=done] #doneBox{display:block;margin-top:0;padding:22px}
 body[data-tab=done] .wrap{max-width:1280px}
 body[data-tab=members] #members,body[data-tab=board] #boardBox,body[data-tab=room] #side,body[data-tab=info] #side{display:block}
@@ -396,6 +413,92 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 </style>
 <section class="box glow" id="boardBox"><div class="in" id="board" aria-live="polite"></div></section>
 <section class="card glow" id="doneBox" aria-label="완료 게시판"></section>
+<section class="card glow" id="guidePage" aria-label="이용 가이드">
+<h2>이용 가이드</h2>
+<p class="gl">궁금한 제목을 누르면 펼쳐져요.</p>
+
+<details open><summary><span class="gi">1</span>휴대폰 바탕화면에 앱처럼 추가하기</summary><div class="gb">
+<h3>아이폰 (사파리)</h3>
+<ol><li>사파리에서 AOJ Session 주소를 열어요.</li>
+<li>아래쪽(또는 주소창 옆)의 <b class="k">공유</b> 버튼(네모에서 화살표가 위로 나온 모양)을 눌러요.</li>
+<li>목록을 내려서 <b class="k">홈 화면에 추가</b>를 눌러요.</li>
+<li>오른쪽 위 <b class="k">추가</b>를 누르면 바탕화면에 AOJ 아이콘이 생겨요.</li></ol>
+<p class="gtip">아이폰 크롬에서도 주소창 옆 공유 버튼 → 홈 화면에 추가로 똑같이 할 수 있어요. 보이지 않으면 사파리로 열어주세요.</p>
+<h3>갤럭시 (삼성 인터넷)</h3>
+<ol><li>삼성 인터넷에서 주소를 열어요.</li>
+<li>아래쪽 <b class="k">≡</b> 메뉴를 눌러요.</li>
+<li><b class="k">현재 페이지 추가</b> → <b class="k">홈 화면</b>을 눌러요.</li></ol>
+<h3>갤럭시 (크롬)</h3>
+<ol><li>크롬에서 주소를 열어요.</li>
+<li>오른쪽 위 <b class="k">⋮</b> (점 세 개)를 눌러요.</li>
+<li><b class="k">홈 화면에 추가</b> → <b class="k">추가</b>를 눌러요. (<b class="k">앱 설치</b>라고 나오면 그걸 눌러도 돼요.)</li></ol>
+</div></details>
+
+<details><summary><span class="gi">2</span>의뢰 올리기</summary><div class="gb">
+<ol><li>위쪽 메뉴에서 <b class="k">의뢰 게시판</b>으로 가서 <b class="k">의뢰하기</b>를 눌러요.</li>
+<li><b>종류</b>를 골라요. (싱글 · EP · 앨범 · 커버)</li>
+<li><b>제목</b>과 <b>내용</b>을 써요. 곡 분위기, 원하는 느낌을 자세히 쓸수록 좋아요.</li>
+<li><b>구하는 파트와 페이</b>에서 필요한 파트를 고르고 파트마다 페이를 정해요.</li>
+<li><b>마감기한</b>을 정해요.</li>
+<li><b>참고 링크</b>에 원곡이나 레퍼런스 주소를 넣어요. 유튜브 주소면 글 안에서 바로 재생되고, 공모전 같은 다른 주소면 그 페이지로 이동해요.</li>
+<li>멀티·음원·영상 파일을 첨부하고 <b class="k">의뢰 올리기</b>를 눌러요.</li></ol>
+<h3>올린 글 고치기</h3>
+<p>내 글에서 <b class="k">글 고치기</b>를 누르면 내용·파트·파일을 바꿀 수 있어요. 이미 누가 참여한 파트는 그대로 지켜져요.</p>
+<h3>의뢰 마무리하기</h3>
+<ol><li>작업이 다 끝나면 내 글에서 <b class="k">완료</b>를 눌러요. 완료하면 참여자와 파일이 고정돼서 더는 바꿀 수 없어요.</li>
+<li>완성 영상의 유튜브나 인스타그램 릴스 주소를 넣고 <b class="k">완료 게시판에 올리기</b>를 누르면, 완료 게시판에 썸네일로 올라가요.</li></ol>
+</div></details>
+
+<details><summary><span class="gi">3</span>의뢰에 참여하기 (수락)</summary><div class="gb">
+<ol><li>의뢰 게시판에서 마음에 드는 글을 눌러요. 위쪽 파트 버튼으로 내 파트만 골라 볼 수도 있어요.</li>
+<li>구하는 파트 목록에서 내 파트 옆 <b class="k">참여하기</b>를 눌러요. 먼저 누른 사람이 그 파트를 맡게 돼요.</li>
+<li>참여하면 그 의뢰의 <b>팀 채팅방</b>에 들어가요. 작성자와 다른 참여자와 바로 이야기할 수 있어요.</li>
+<li>첨부된 멀티 파일을 받아 작업하고, <b class="k">음원·영상 파일 올리기</b>로 결과물을 올려요.</li></ol>
+<p class="gtip">사정이 생기면 완료 전까지 <b class="k">참여 취소</b>를 누를 수 있어요. 다만 마감기한은 꼭 지켜주세요. 약속을 어기면 블랙리스트에 오를 수 있어요.</p>
+</div></details>
+
+<details><summary><span class="gi">4</span>1:1 채팅</summary><div class="gb">
+<ol><li>위쪽 메뉴 <b class="k">회원</b>에서 이야기하고 싶은 사람 옆 <b class="k">채팅하기</b>를 눌러요. 다른 사람의 마이룸에서도 누를 수 있어요.</li>
+<li>오른쪽 아래(휴대폰은 아래쪽)에 채팅창이 열려요.</li>
+<li>새 메시지가 오면 위쪽 <b class="k">말풍선</b> 버튼에 숫자가 떠요. 누르면 받은 메시지를 한 번에 볼 수 있어요.</li></ol>
+<p class="gtip">이름 옆 불빛: 초록 = 접속 중, 주황 = 자리 비움, 빨강 = 접속 안 함</p>
+</div></details>
+
+<details><summary><span class="gi">5</span>팀 채팅</summary><div class="gb">
+<ol><li>참여한 의뢰(또는 내가 올린 의뢰) 글에서 <b class="k">팀 채팅</b>을 눌러요.</li>
+<li>그 의뢰의 작성자와 참여자만 들어올 수 있어요. 나중에 들어온 사람도 앞의 대화를 볼 수 있어요.</li>
+<li>참여를 취소하면 그 팀 채팅방에서도 나가게 돼요.</li>
+<li>안 읽은 팀 메시지가 있으면 <b class="k">내 정보</b> 메뉴와 말풍선 버튼에 숫자가 떠요.</li></ol>
+</div></details>
+
+<details><summary><span class="gi">6</span>음성 통화</summary><div class="gb">
+<h3>1:1 통화</h3>
+<ol><li>1:1 채팅창 위쪽의 <b class="k">마이크</b> 버튼을 눌러요.</li>
+<li>상대방 화면에 "음성 통화를 걸었어요"가 뜨고, 상대가 <b class="k">받기</b>를 누르면 연결돼요.</li>
+<li>처음 한 번은 브라우저가 마이크 사용을 물어봐요. <b class="k">허용</b>을 눌러주세요.</li></ol>
+<h3>팀 음성방</h3>
+<ol><li>팀 채팅창 위쪽의 <b class="k">마이크</b> 버튼을 누르면 팀 음성방에 들어가요. 옆 숫자는 지금 들어와 있는 사람 수예요.</li>
+<li>한 방에 최대 5명까지 들어올 수 있어요.</li></ol>
+<h3>소리 조절</h3>
+<ul><li>통화 창에서 <b>내 마이크 크기</b>와 <b>사람마다 듣는 소리 크기</b>를 따로 조절할 수 있어요.</li>
+<li>음소거 버튼으로 잠깐 내 소리를 끌 수 있어요.</li>
+<li><b class="k">통화 끊기</b>(팀은 <b class="k">음성방 나가기</b>)를 누르면 끝나요.</li></ul>
+<p class="gtip">이어폰을 끼면 소리가 울리지 않아요. 연결이 안 되면 와이파이를 바꾸거나 다시 걸어보세요.</p>
+</div></details>
+
+<details><summary><span class="gi">7</span>알림 받기</summary><div class="gb">
+<ol><li>위쪽 <b class="k">말풍선</b> 버튼을 눌러요.</li>
+<li>알림 소리를 켜고, 브라우저 알림 허용을 눌러두면 다른 화면을 보고 있어도 새 메시지를 알려줘요.</li></ol>
+<p class="gtip">아이폰은 바탕화면에 추가한 AOJ 아이콘으로 열어야 알림이 와요.</p>
+</div></details>
+
+<details><summary><span class="gi">8</span>마이룸 꾸미기</summary><div class="gb">
+<ol><li>위쪽 메뉴 <b class="k">마이룸</b>에서 <b class="k">내 방 꾸미기</b>를 눌러요.</li>
+<li>모니터 스피커, 악기, 벽걸이 모니터 같은 소품을 골라 원하는 자리에 놓아요.</li>
+<li>방명록에는 방문한 사람들이 한마디씩 남길 수 있어요.</li></ol>
+</div></details>
+</section>
+
 
 <style>
 #room{width:100%;aspect-ratio:200/172;image-rendering:pixelated;border:2px solid var(--frame);border-radius:4px;display:block;background:linear-gradient(var(--r1),var(--r2))}
@@ -447,6 +550,7 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
   <button data-tab="members" aria-pressed="false">회원</button>
   <button data-tab="room" aria-pressed="false">마이룸</button>
   <button data-tab="info" aria-pressed="false">내 정보</button>
+  <button data-tab="guide" aria-pressed="false">가이드</button>
 </nav>
 
 <style>
@@ -1195,7 +1299,7 @@ $('#jPay').innerHTML=PAYS_ALL.map(p=>`<option>${p}</option>`).join('');
 async function pwHash(id,pw){const t=id+':'+pw;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('aoj-trial:'+t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const c of t)h=(Math.imul(h,33)^c.codePointAt(0))>>>0;return'x'+h.toString(16)}}
 const byId=id=>Object.entries(S.users).find(([,u])=>u.id&&u.id==id);
 function needJoin(){if(S.me)return false;openGate('login');return true}
-const PAGES=['board','done','members','room','info'];
+const PAGES=['board','done','members','room','info','guide'];
 const showTab=(t,quiet)=>{if(!PAGES.includes(t))t='board';const ch=document.body.dataset.tab!=t;document.body.dataset.tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab==t));document.querySelectorAll('.nav__links a').forEach(a=>{if(a.dataset.go==t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(!quiet&&location.hash!='#'+t)history.pushState(null,'','#'+t);if(ch)window.scrollTo(0,0);if(t=='room'&&typeof drawRoom=='function')requestAnimationFrame(()=>drawRoom())};
 const goMine=()=>{if(S.me&&roomOf!=S.me){roomOf=S.me;gbPage=0;playing=null;sel=-1;renderRoom()}};
 addEventListener('popstate',()=>showTab(location.hash.slice(1),true));
