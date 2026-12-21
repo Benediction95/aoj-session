@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AOJ Session</title>
-<meta name="claude:search" content="AOJ Session은 악기·보컬 세션 연주자들이 서로 의뢰를 주고받는 게시판 체험판입니다. 로그인이나 회원가입을 하고 들어와, 가운데 구인 의뢰 게시판에서 내 파트에 참여하거나 파트별 페이와 마감기한을 정해 의뢰를 올리고 유튜브 주소와 멀티 파일을 붙이며, 오른쪽에서는 옛 미니홈피처럼 도트 그림 미니룸을 악기·가구·조명·식물 같은 수백 가지 꾸미기로 꾸밉니다. 홈페이지는 깔끔한 요즘 화면이고 어두운 남보라빛 바탕 뒤로 악기 줄처럼 튕기는 빛줄이 흐르고, 미니룸만 쿼터뷰 도트 그림입니다. 의뢰 글을 쓸 때 가이드 만들기 창에서 클릭·가이드 음원을 만들어 바로 첨부할 수 있습니다.">
+<meta name="claude:search" content="AOJ Session은 악기·보컬 세션 연주자들이 서로 의뢰를 주고받는 게시판 체험판입니다. 로그인이나 회원가입을 하고 들어와, 가운데 구인 의뢰 게시판에서 내 파트에 참여하거나 파트별 페이와 마감기한을 정해 의뢰를 올리고 유튜브 주소와 멀티 파일을 붙이며, 오른쪽에서는 옛 미니홈피처럼 도트 그림 미니룸을 악기·가구·조명·식물 같은 수백 가지 꾸미기로 꾸밉니다. 홈페이지는 깔끔한 요즘 화면이고 천천히 흐르는 그라데이션 바탕에 테마 5가지를 고를 수 있고, 미니룸만 쿼터뷰 도트 그림입니다. 의뢰 글을 쓸 때 가이드 만들기 창에서 클릭·가이드 음원을 만들어 바로 첨부할 수 있습니다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard/dist/web/static/pretendard.css">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('aoj-theme')||'night'}catch(e){document.documentElement.dataset.theme='night'}</script>
 <style>
@@ -37,7 +37,6 @@ a{color:var(--mint)}
 </style>
 </head>
 <body data-tab="board">
-<canvas id="strings" aria-hidden="true"></canvas>
 
 <style>
 .top{max-width:1840px;margin:0 auto;padding:14px 12px 8px;display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
@@ -45,7 +44,6 @@ a{color:var(--mint)}
 .top p{margin:0;color:var(--sub);font-size:13px;flex:1 1 150px}
 .who{display:flex;gap:6px;align-items:center;font-size:13px}
 .hero{position:sticky;top:0;z-index:20;display:flex;flex-direction:column;background:rgba(var(--nav));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);margin-bottom:18px;color:var(--ink)}
-#strings{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 body{background:var(--grad) fixed var(--bg);transition:color .4s}
 body::before{content:"";position:fixed;inset:-25%;z-index:0;pointer-events:none;background:radial-gradient(38% 42% at 22% 28%,rgba(var(--b1)),transparent 70%),radial-gradient(34% 40% at 78% 22%,rgba(var(--b2)),transparent 70%),radial-gradient(40% 44% at 70% 82%,rgba(var(--b3)),transparent 70%),radial-gradient(36% 40% at 18% 84%,rgba(var(--b4)),transparent 70%);animation:drift 26s ease-in-out infinite alternate;will-change:transform}
 @keyframes drift{0%{transform:translate3d(-4%,-3%,0) rotate(0deg) scale(1)}50%{transform:translate3d(5%,4%,0) rotate(8deg) scale(1.12)}100%{transform:translate3d(-2%,6%,0) rotate(-6deg) scale(1.05)}}
@@ -965,29 +963,12 @@ addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if(e.source!==f
   const got=d.files.filter(x=>x&&x.blob instanceof Blob&&typeof x.name=='string').map(x=>new File([x.blob],x.name.slice(0,120),{type:x.blob.type}));if(!got.length)return;
   if(view.name!='write'){if(!S.me)return;draftFiles=[];draftParts=[{role:myRoles()[0]||'드럼',pay:'크래딧'}];view={name:'write'};renderBoard()}
   draftFiles.push(...got);drawDraft();$('#guideWin').close();const n=$('#wGuideNote');if(n)n.textContent='가이드 파일 '+got.length+'개를 첨부했어요: '+got.map(x=>x.name).join(', ')});
-(()=>{const c=$('#strings'),g=c.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let W=1,H=1,S=[],px=-1,py=-1,next=1.5,last=0;
-  const STEP=22;let COL=['85,96,255','134,162,255','160,131,255'];window.aojCols=()=>{const cs=getComputedStyle(document.documentElement);COL=['--s1','--s2','--s3'].map(k=>cs.getPropertyValue(k).trim()||'134,162,255')};
-  function size(){const dp=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;c.width=W*dp;c.height=H*dp;g.setTransform(dp,0,0,dp,0,0);
-    const n=W<700?5:7,m=Math.ceil(W/STEP)+3;S=[];for(let i=0;i<n;i++)S.push({y:H*(.12+.76*i/(n-1)),p:new Float32Array(m),v:new Float32Array(m),k:.55-.035*i,ph:i*1.7,ci:i%3,w:1+.5*(i%3)})}
-  function pluck(s,x,f){const i=Math.round(x/STEP)+1;for(let d=-4;d<=4;d++){const j=i+d;if(j>0&&j<s.p.length-1)s.v[j]+=f*Math.exp(-d*d/5)}}
-  addEventListener('pointermove',e=>{const x=e.clientX,y=e.clientY;if(py>=0)for(const s of S)if((py-s.y)*(y-s.y)<0)pluck(s,x,Math.max(-520,Math.min(520,(y-py)*26)));px=x;py=y},{passive:true});
-  addEventListener('pointerdown',e=>{for(const s of S){const d=e.clientY-s.y;if(Math.abs(d)<90)pluck(s,e.clientX,(d<0?-1:1)*(260-Math.abs(d)*2))}},{passive:true});
-  let sy=scrollY;addEventListener('scroll',()=>{const d=scrollY-sy;sy=scrollY;if(Math.abs(d)>2){const s=S[(Math.random()*S.length)|0];if(s)pluck(s,Math.random()*W,Math.max(-240,Math.min(240,d*6)))}},{passive:true});
-  function draw(now){const t=now/1000,dt=Math.min(.033,t-last||.016);last=t;
-    if(!calm&&t>next){next=t+1.4+Math.random()*2.6;const s=S[(Math.random()*S.length)|0];pluck(s,W*(.1+.8*Math.random()),(Math.random()<.5?-1:1)*(140+Math.random()*200))}
-    g.clearRect(0,0,W,H);g.lineJoin='round';g.lineCap='round';
-    for(const s of S){const p=s.p,v=s.v,n=p.length;
-      for(let it=0;it<2;it++){for(let i=1;i<n-1;i++)v[i]+=((p[i-1]+p[i+1]-2*p[i])*900*s.k-p[i]*3)*dt*.5;for(let i=1;i<n-1;i++){v[i]*=.9965;p[i]+=v[i]*dt*.5}}
-      let e=0;g.beginPath();for(let i=0;i<n;i++){const x=(i-1)*STEP,y=s.y+p[i]+Math.sin(x*.004+t*.35+s.ph)*7+Math.sin(x*.011-t*.22+s.ph*2)*3;e+=Math.abs(p[i]);if(i)g.lineTo(x,y);else g.moveTo(x,y)}
-      const a=Math.min(1,e/n/9),cc=COL[s.ci];
-      g.strokeStyle='rgba('+cc+','+(.05+.16*a)+')';g.lineWidth=s.w+7+10*a;g.stroke();
-      g.strokeStyle='rgba('+cc+','+(.26+.6*a)+')';g.lineWidth=s.w;g.stroke()}}
-  size();addEventListener('resize',size);(function loop(now){if(!document.hidden)draw(now);requestAnimationFrame(loop)})(performance.now());
+(()=>{
   const fine=matchMedia('(hover:hover)').matches;if(fine)addEventListener('pointermove',e=>{document.querySelectorAll('.glow').forEach(el=>{const r=el.getBoundingClientRect();el.style.setProperty('--mx',(e.clientX-r.left)+'px');el.style.setProperty('--my',(e.clientY-r.top)+'px')})},{passive:true})})();
 (()=>{const TH=[["night", "밤", "#0a0f24", "#8fa0ff"], ["day", "낮", "#eef2f9", "#3f55e0"], ["vintage", "빈티지", "#efe4cf", "#b5532a"], ["forest", "숲", "#08140f", "#5fd39a"], ["sunset", "노을", "#1a0d14", "#ff8a5c"]],btn=$('#themeBtn'),ul=$('#themeList'),dot=$('#themeDot');
   const sw=t=>`linear-gradient(135deg,${t[2]} 50%,${t[3]} 50%)`;
   function set(k,keep){const t=TH.find(x=>x[0]==k)||TH[0];document.documentElement.dataset.theme=t[0];if(!keep)try{localStorage.setItem('aoj-theme',t[0])}catch(e){}
-    dot.style.background=sw(t);ul.innerHTML=TH.map(x=>`<li><button type="button" data-theme-pick="${x[0]}" aria-pressed="${x[0]==t[0]}"><i style="background:${sw(x)}"></i>${x[1]}</button></li>`).join('');if(window.aojCols)aojCols()}
+    dot.style.background=sw(t);ul.innerHTML=TH.map(x=>`<li><button type="button" data-theme-pick="${x[0]}" aria-pressed="${x[0]==t[0]}"><i style="background:${sw(x)}"></i>${x[1]}</button></li>`).join('')}
   const close=()=>{ul.hidden=true;btn.setAttribute('aria-expanded','false')};
   btn.addEventListener('click',e=>{e.stopPropagation();ul.hidden=!ul.hidden;btn.setAttribute('aria-expanded',String(!ul.hidden))});
   ul.addEventListener('click',e=>{const b=e.target.closest('[data-theme-pick]');if(b){set(b.dataset.themePick);close()}});
