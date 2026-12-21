@@ -125,6 +125,13 @@ body[data-tab=members] .ib.pwr{display:inline-flex}body[data-tab=members] .mem l
 .ntrow small{flex:none;color:var(--sub);font-size:12px}
 .ntbody{padding:0 14px 14px 14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
 .ntbody .bar{margin-top:10px}
+.pend{border:1px solid var(--pt);border-radius:14px;padding:10px 12px;margin:0 0 14px;background:var(--paper)}
+.pend h3{margin:0 0 6px;font-size:15px}
+.pend li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+.pend li:first-child{border-top:0}
+.pend .pw{flex:1;min-width:160px}.pend .pw b{display:block}.pend .pw span{font-size:13px;color:var(--sub)}
+.askpart{display:block;font-size:18px;margin:2px 0 6px}
+.askwarn{display:block;margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--bg);font-size:14px}
 .reflink .rli{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:var(--pt);color:var(--onpt);font-weight:700;flex:none}
 .reflink b{display:block}.reflink small{display:block;color:var(--sub);font-size:12px;overflow-wrap:anywhere}
 #wForm label small.note{font-weight:400;font-size:12px;margin-left:4px}
@@ -469,7 +476,7 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 <li>구하는 파트 목록에서 내 파트 옆 <b class="k">참여하기</b>를 눌러요. 먼저 누른 사람이 그 파트를 맡게 돼요.</li>
 <li>참여하면 그 의뢰의 <b>팀 채팅방</b>에 들어가요. 작성자와 다른 참여자와 바로 이야기할 수 있어요.</li>
 <li>첨부된 멀티 파일을 받아 작업하고, <b class="k">음원·영상 파일 올리기</b>로 결과물을 올려요.</li></ol>
-<p class="gtip">사정이 생기면 완료 전까지 <b class="k">참여 취소</b>를 누를 수 있어요. 다만 마감기한은 꼭 지켜주세요. 약속을 어기면 블랙리스트에 오를 수 있어요.</p>
+<p class="gtip">참여하기를 누르면 "이 파트에 참여할까요?" 확인 창이 한 번 더 떠요. 사정이 생기면 완료 전까지 <b class="k">참여 취소</b>를 누를 수 있지만, 취소한 의뢰에는 <b>12시간 동안 다시 참여할 수 없어요.</b> 마감기한은 꼭 지켜주세요. 약속을 어기면 블랙리스트에 오를 수 있어요.</p>
 </div></details>
 
 <details><summary><span class="gi">4</span>1:1 채팅</summary><div class="gb">
@@ -591,6 +598,7 @@ dialog h2{margin:0 0 6px;font-size:17px}
 <label>새 비밀번호 (6자 이상)<input type="password" id="pwNew" autocomplete="new-password" minlength="6" maxlength="72" required></label>
 <label>새 비밀번호 한 번 더<input type="password" id="pwNew2" autocomplete="new-password" minlength="6" maxlength="72" required></label>
 <p class="err" id="pwErr" role="alert"></p><div class="bar"><span class="sp"></span><button type="button" data-act="pwClose" id="pwClose">닫기</button><button type="button" data-act="logout" id="pwOut" hidden>로그아웃</button><button class="main" type="submit">바꾸기</button></div></form></dialog>
+<dialog id="askWin" aria-labelledby="askT"><div class="gin"><h2 id="askT" style="margin:0 0 8px"></h2><div id="askM" style="margin:0 0 16px;line-height:1.6"></div><div class="bar"><span class="sp"></span><button type="button" id="askNo">아니요</button><button type="button" class="main" id="askYes">확인</button></div></div></dialog>
 <dialog id="noticeWin" aria-labelledby="ntTitleH"><form class="gin" id="ntForm" autocomplete="off"><h2 id="ntTitleH" style="margin:0 0 10px">공지 쓰기</h2>
 <label for="ntTitle">제목</label><input id="ntTitle" maxlength="80" required>
 <label for="ntBody">내용</label><textarea id="ntBody" rows="8" maxlength="5000" placeholder="회원들에게 알릴 내용을 적어주세요"></textarea>
@@ -606,13 +614,15 @@ dialog h2{margin:0 0 6px;font-size:17px}
     <button class="main wide">로그인</button>
   </form>
   <form class="form" id="joinForm" hidden>
+    <div id="jKindBox"><label>가입 유형</label><div class="seg" id="jKind"><label><input type="radio" name="kind" value="artist">아티스트</label><label><input type="radio" name="kind" value="player">연주자</label></div>
+    <p class="note" id="jKindNote">곡을 맡기는 쪽이면 아티스트, 연주·작업을 맡는 쪽이면 연주자를 골라주세요.</p></div>
     <div id="jAcct"><label for="jId">아이디</label><input id="jId" maxlength="20" autocomplete="username" autocapitalize="off" placeholder="영문·숫자 4자 이상">
     <label for="jPw">비밀번호</label><input id="jPw" type="password" maxlength="40" autocomplete="new-password" placeholder="6자 이상"></div>
     <label for="jNick">닉네임</label><input id="jNick" maxlength="30" autocomplete="off">
     <p class="note" id="jNote">다른 곳에서 쓰는 비밀번호와 다른 것으로 정해주세요.</p>
-    <label>내 파트 (여러 개 골라도 돼요)</label><div class="bar" id="jRoles"></div>
+    <label id="jRolesL">내 파트 (여러 개 골라도 돼요)</label><div class="bar" id="jRoles"></div>
     <label>성별</label><div class="seg"><label><input type="radio" name="sex" value="남">남</label><label><input type="radio" name="sex" value="여">여</label></div>
-    <label for="jPay">희망 페이</label><select id="jPay"></select>
+    <label for="jPay" id="jPayL">희망 페이</label><select id="jPay"></select>
     <label for="jBio">한 줄 소개</label><input id="jBio" maxlength="40" placeholder="예) 가스펠 드럼 10년차">
     <fieldset class="pledge" id="jPledge"><legend>서약 <small>세 가지 모두 체크해야 가입할 수 있어요</small></legend>
       <label><input type="checkbox" class="pl" id="pl1"><span><b>1.</b> 홈 레코딩 장비를 갖추고 있습니다.</span></label>
@@ -949,7 +959,7 @@ const rowHtml=p=>`<li><button class="row" data-act="open" data-id="${p.id}"><b>$
 const listHtml=(a,empty)=>a.length?`<ul class="list">${a.map(rowHtml).join('')}</ul>`:`<p class="empty">${empty}</p>`;
 /* ---------- 저장 창고 연결: 닿으면 실제 저장, 막힌 곳(미리보기)에서는 이 기기에만 저장 ---------- */
 const SB={url:'https://xjteuuudirzoweqchjwb.supabase.co',key:'sb_publishable_jdWYGxzr0wYhAh6rHbAXcg_EdU_EFrV'};
-let FLAGS={admin:false,must:false},RS=null,NT={items:[],open:null,del:null,edit:null};
+let PEND=[],PENDN=0,FLAGS={admin:false,must:false},RS=null,NT={items:[],open:null,del:null,edit:null};
 let ONLINE=false,TOKEN=null,lastSnap='',roomTimer=null,roomSent='';
 try{TOKEN=localStorage.getItem('aoj-token')}catch(e){}
 async function rpc(fn,args){let r;try{r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(args||{})})}catch(e){throw new Error('저장 창고와 연결이 잘 안 돼요. 잠시 뒤 다시 해주세요.')}
@@ -1021,7 +1031,14 @@ async function loadNotices(){if(!ONLINE)return;try{const L=await rpc('aoj_notice
 function noticesHtml(){if(!ONLINE||!NT.items.length)return'';
   return`<ul class="notices" aria-label="공지">${NT.items.map(n=>{const o=NT.open==n.id;return`<li><button type="button" class="ntrow" data-nt="${n.id}" aria-expanded="${o}"><span class="ntag">공지</span><b>${esc(n.title)}</b><small>${day(n.t)}</small></button>${o?`<div class="ntbody">${esc(n.body||'')}${FLAGS.admin?`<div class="bar"><span class="sp"></span>${NT.del==n.id?`<span class="note">정말 지울까요?</span><button type="button" data-act="ntDelNo">아니요</button><button type="button" class="main" data-act="ntDelYes" data-id="${n.id}">지우기</button>`:`<button type="button" data-act="ntEdit" data-id="${n.id}">고치기</button><button type="button" data-act="ntDel" data-id="${n.id}">지우기</button>`}</div>`:''}</div>`:''}</li>`}).join('')}</ul>`}
 function openNotice(id){const n=id?NT.items.find(x=>x.id==id):null;NT.edit=id||null;$('#ntForm').reset();$('#ntErr').textContent='';$('#ntTitleH').textContent=n?'공지 고치기':'공지 쓰기';$('#ntGo').textContent=n?'저장하기':'올리기';if(n){$('#ntTitle').value=n.title;$('#ntBody').value=n.body||''}$('#noticeWin').showModal();setTimeout(()=>$('#ntTitle').focus(),50)}
-function loadFlags(){if(!ONLINE||!TOKEN)return;const t=TOKEN;rpc('aoj_flags',{p_token:t}).then(f=>{if(t!==TOKEN)return;FLAGS={admin:!!f.admin,must:!!f.must};if(FLAGS.admin){renderMembers();if(view.name=='list')renderBoard()}if(FLAGS.must)openPw(true)}).catch(()=>{})}
+function askConfirm(t,m,ok){return new Promise(res=>{const d=$('#askWin');$('#askT').textContent=t;$('#askM').innerHTML=m;$('#askYes').textContent=ok||'확인';
+  const fin=v=>{d.close();$('#askYes').onclick=$('#askNo').onclick=null;d.oncancel=null;res(v)};$('#askYes').onclick=()=>fin(true);$('#askNo').onclick=()=>fin(false);d.oncancel=e=>{e.preventDefault();fin(false)};d.showModal();setTimeout(()=>$('#askYes').focus(),30)})}
+async function loadPending(){if(!ONLINE||!TOKEN||!FLAGS.admin)return;try{const L=await rpc('aoj_pending_list',{p_token:TOKEN});if(L.length>PENDN)ping(null,'가입 승인 요청',L.length+'명의 연주자가 승인을 기다리고 있어요. 회원 메뉴에서 확인하세요.');PENDN=L.length;const k=JSON.stringify(L);if(k!==PEND._k){PEND=L;PEND._k=k;renderMembers()}}catch(e){}}
+function pendHtml(){if(!FLAGS.admin||!ONLINE||!PEND.length)return'';return`<section class="pend" aria-label="가입 승인 대기"><h3>가입 승인 대기 ${PEND.length}명</h3><ul style="list-style:none;margin:0;padding:0">${PEND.map(u=>`<li><div class="pw"><b>${esc(u.nick)} <small>(${esc(u.id)})</small></b><span>${esc((u.roles||[]).join(', '))} · ${esc(u.sex||'-')} · ${esc(u.pay||'협의')}${u.video?' · 영상 장비':''}${u.bio?' · '+esc(u.bio):''} · ${day(u.t)} 신청</span></div>${PEND.del==u.nick?`<span class="note">거절하면 가입 신청이 지워져요.</span><button type="button" data-act="pendNo2">아니요</button><button type="button" data-act="pendNoYes" data-nick="${esc(u.nick)}">거절하기</button>`:`<button type="button" data-act="pendNo" data-nick="${esc(u.nick)}">거절</button><button type="button" class="main" data-act="pendOk" data-nick="${esc(u.nick)}">승인</button>`}</li>`).join('')}</ul></section>`}
+function jKindUI(){const k=(document.querySelector('#jKind input:checked')||{}).value,ed=gateMode=='edit',art=ed?(S.users[S.me]?.kind=='artist'):k=='artist';
+  $('#jKindBox').hidden=ed;$('#jPay').hidden=$('#jPayL').hidden=art;$('#jRolesL').textContent=art?'함께 하는 파트 (선택)':'내 파트 (여러 개 골라도 돼요)';
+  $('#jKindNote').textContent=!k||ed?'곡을 맡기는 쪽이면 아티스트, 연주·작업을 맡는 쪽이면 연주자를 골라주세요.':art?'아티스트는 바로 가입돼요.':'연주자는 관리자 승인이 끝나야 가입이 완료돼요. 승인되면 로그인할 수 있어요.'}
+function loadFlags(){if(!ONLINE||!TOKEN)return;const t=TOKEN;rpc('aoj_flags',{p_token:t}).then(f=>{if(t!==TOKEN)return;FLAGS={admin:!!f.admin,must:!!f.must};if(FLAGS.admin)loadPending();if(FLAGS.admin){renderMembers();if(view.name=='list')renderBoard()}if(FLAGS.must)openPw(true)}).catch(()=>{})}
 function openPw(force){const d=$('#pwWin');$('#pwForm').reset();$('#pwErr').textContent='';d._force=!!force;$('#pwOldL').hidden=!!force;$('#pwOld').required=!force;$('#pwClose').hidden=!!force;$('#pwOut').hidden=!force;
   $('#pwMsg').textContent=force?'관리자가 비밀번호를 초기화했어요. 앞으로 쓸 새 비밀번호를 정해주세요.':'지금 비밀번호를 확인한 뒤 새 비밀번호로 바꿔요.';if(!d.open)d.showModal();setTimeout(()=>(force?$('#pwNew'):$('#pwOld')).focus(),50)}
 function drawReset(){const b=$('#rsBox');if(!RS)return;
@@ -1038,7 +1055,7 @@ function renderInfo(){const el=$('#info');if(!S.me){el.innerHTML='<p class="note
 
 const favs=()=>S.me?(S.users[S.me].favs=S.users[S.me].favs||[]):[];
 function renderMembers(){const F=favs(),rank=n=>n==S.me?-1:F.includes(n)?F.indexOf(n):1e6,all=Object.keys(S.users).sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b,'ko')),cnt=k=>k=='전체'?all.length:all.filter(n=>(S.users[n].roles||[]).includes(k)).length,names=memPart=='전체'?all:all.filter(n=>(S.users[n].roles||[]).includes(memPart));
-  $('#members').innerHTML=`<h2>회원 ${all.length}</h2><div class="bar mbar">${['전체',...PARTS].map(k=>`<button class="chip" data-mpart="${k}" aria-pressed="${memPart==k}">${k} <small>${cnt(k)}</small></button>`).join('')}</div>${names.length?'':`<p class="note">${esc(memPart)} 파트 회원이 아직 없어요.</p>`}<ul class="mem">${names.map(n=>{const u=S.users[n],me=n==S.me,f=F.includes(n);return`<li aria-current="${n==roomOf}"><button class="mwho" data-act="visit" data-nick="${esc(n)}"><b>${dot(n)}${f?'<i class="star">★</i>':''}${esc(n)}${me?' (나)':''}</b><span>${esc((u.roles||[]).join(', ')||'파트 없음')} · ${esc(u.sex||'-')} · ${STN[stOf(n)]}${u.video?' · <em class="vid">영상 촬영 가능</em>':''}</span></button>
+  $('#members').innerHTML=`<h2>회원 ${all.length}</h2>${pendHtml()}<div class="bar mbar">${['전체',...PARTS].map(k=>`<button class="chip" data-mpart="${k}" aria-pressed="${memPart==k}">${k} <small>${cnt(k)}</small></button>`).join('')}</div>${names.length?'':`<p class="note">${esc(memPart)} 파트 회원이 아직 없어요.</p>`}<ul class="mem">${names.map(n=>{const u=S.users[n],me=n==S.me,f=F.includes(n);return`<li aria-current="${n==roomOf}"><button class="mwho" data-act="visit" data-nick="${esc(n)}"><b>${dot(n)}${f?'<i class="star">★</i>':''}${esc(n)}${me?' (나)':''}</b><span>${esc((u.roles||[]).join(', ')||'파트 없음')} · ${esc(u.sex||'-')} · ${STN[stOf(n)]}${u.video?' · <em class="vid">영상 촬영 가능</em>':''}</span></button>
     ${me||!S.me?'':`<button class="ib ${f?'on':''}" data-act="fav" data-nick="${esc(n)}" aria-pressed="${f}" aria-label="${esc(n)} 즐겨찾기">${f?'★':'☆'}</button>${FLAGS.admin&&ONLINE?`<button class="ib pwr" data-act="pwReset" data-nick="${esc(n)}">비밀번호 초기화</button>`:''}<button class="ib chatbtn" data-act="chat" data-nick="${esc(n)}">채팅하기${chatUnread(n)?` <i class="badge" aria-label="안 읽은 메시지 ${chatUnread(n)}개">${chatUnread(n)}</i>`:''}</button>`}</li>`}).join('')}</ul>`}
 const chatKey=n=>[S.me,n].sort().join('|');
 let memPart='전체';
@@ -1324,12 +1341,12 @@ cv.addEventListener('keydown',e=>{if(!editing||sel<0)return;const it=curRoom().i
 function drawJRoles(){$('#jRoles').innerHTML=PARTS.map(k=>`<button type="button" class="chip" data-jrole="${k}" aria-pressed="${jr.includes(k)}">${k}</button>`).join('')}
 const pledgeOk=()=>(gateMode=='edit'&&!!S.users[S.me]?.pledged)||[...document.querySelectorAll('#jPledge .pl')].every(x=>x.checked);
 function pledgeCheck(){const b=$('#jGo'),ok=gateMode=='login'||pledgeOk();b.disabled=!ok;b.setAttribute('aria-disabled',String(!ok));b.title=ok?'':'서약 세 가지에 모두 체크해 주세요'}
-document.addEventListener('change',e=>{if(e.target.closest('#jPledge'))pledgeCheck()});
+document.addEventListener('change',e=>{if(e.target.closest('#jPledge'))pledgeCheck();if(e.target.closest('#jKind'))jKindUI()});
 function openGate(mode){gateMode=mode;const ed=mode=='edit',u=S.users[S.me];
   $('#gTitle').textContent=ed?'내 정보 수정':'AOJ Session';$('#gTabs').hidden=ed;$('#loginForm').hidden=mode!='login';$('#joinForm').hidden=mode=='login';
   document.querySelectorAll('#gTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.gate==mode));
   $('#lErr').textContent=$('#jErr').textContent='';$('#jNick').disabled=ed;$('#jAcct').hidden=$('#jNote').hidden=ed;$('#jId').value=$('#jPw').value=$('#lPw').value='';$('#jClose').hidden=!ed;$('#jGo').textContent=ed?'저장':'가입하기';
-  if(mode!='login'){document.querySelectorAll('#joinForm [name=sex]').forEach(x=>x.checked=ed&&x.value==u.sex);jr=ed?[...u.roles]:[];$('#jNick').value=ed?S.me:'';$('#jPay').value=ed?(u.pay||'협의'):'크래딧';$('#jBio').value=ed?(u.bio||''):'';drawJRoles();const had=ed&&!!u.pledged;document.querySelectorAll('#jPledge .pl').forEach(x=>{x.checked=false;x.closest('label').hidden=had});$('#plVideo').checked=ed&&!!u.video;$('#jPledge legend small').hidden=had;$('#jPledge legend').firstChild.textContent=had?'장비 ':'서약 ';$('#jPledged').hidden=!had;$('#jPledged').textContent=had?'서약 세 가지에 '+day(u.pledged)+' 동의했어요.':'';pledgeCheck()}
+  if(mode!='login'){document.querySelectorAll('#joinForm [name=sex]').forEach(x=>x.checked=ed&&x.value==u.sex);jr=ed?[...u.roles]:[];$('#jNick').value=ed?S.me:'';$('#jPay').value=ed?(u.pay||'협의'):'크래딧';$('#jBio').value=ed?(u.bio||''):'';drawJRoles();document.querySelectorAll('#jKind input').forEach(x=>x.checked=false);jKindUI();const had=ed&&!!u.pledged;document.querySelectorAll('#jPledge .pl').forEach(x=>{x.checked=false;x.closest('label').hidden=had});$('#plVideo').checked=ed&&!!u.video;$('#jPledge legend small').hidden=had;$('#jPledge legend').firstChild.textContent=had?'장비 ':'서약 ';$('#jPledged').hidden=!had;$('#jPledged').textContent=had?'서약 세 가지에 '+day(u.pledged)+' 동의했어요.':'';pledgeCheck()}
   if(!$('#gate').open)$('#gate').showModal()}
 $('#gate').addEventListener('cancel',e=>{if(!S.me)e.preventDefault()});
 $('#jPay').innerHTML=PAYS_ALL.map(p=>`<option>${p}</option>`).join('');
@@ -1368,6 +1385,9 @@ document.addEventListener('click',e=>{
     case'editMe':openGate('edit');break;
     case'pwChange':openPw(false);break;
     case'ntNew':openNotice(null);break;
+    case'pendOk':case'pendNoYes':{const ok=d.act=='pendOk';rpc('aoj_pending_decide',{p_token:TOKEN,p_nick:d.nick,p_ok:ok}).then(()=>{PEND.del=null;PEND._k='';ping(null,ok?'가입을 승인했어요':'가입 신청을 거절했어요',d.nick);return Promise.all([loadPending(),refresh()])}).catch(er=>ping(null,'처리하지 못했어요',er.message));break}
+    case'pendNo':PEND.del=d.nick;renderMembers();break;
+    case'pendNo2':PEND.del=null;renderMembers();break;
     case'ntEdit':openNotice(d.id);break;
     case'ntClose':$('#noticeWin').close();break;
     case'ntDel':NT.del=d.id;renderBoard();break;
@@ -1385,8 +1405,10 @@ document.addEventListener('click',e=>{
     case'rmPart':if(!draftParts[+d.i]?.taker){draftParts.splice(+d.i,1);drawParts()}break;
     case'list':view={name:'list'};renderBoard();break;
     case'open':donePlay=null;view={name:'post',id:d.id};showTab('board');renderBoard();window.scrollTo(0,0);break;
-    case'take':if(ONLINE){act('aoj_part_take',{p_id:view.id,p_idx:+d.i});break}{const p=post(),s=p?.parts[+d.i];if(s&&!s.taker&&!past(p)&&p.author!=S.me&&myRoles().includes(s.role)){s.taker=S.me;const L=(S.teams=S.teams||{})[p.id]=teamMsgs(p.id);L.push({id:L.length+1,from:null,text:S.me+'님이 '+s.role+' 파트에 참여했어요.',t:Date.now()});save()}renderBoard();renderInfo();break}
-    case'untake':if(ONLINE){act('aoj_part_untake',{p_id:view.id,p_idx:+d.i});break}{const p=post(),s=p?.parts[+d.i];if(s&&(s.taker==S.me||p.author==S.me)){s.taker=null;s.files=[];save()}renderBoard();renderInfo();break}
+    case'take':if(!d.ok){const p=post(),s=p?.parts[+d.i];if(!p||!s)break;askConfirm('이 파트에 참여할까요?',`<b class="askpart">${esc(s.role)} · ${esc(s.pay)}</b>의뢰: ${esc(p.title)}<span class="askwarn">참여한 뒤 취소하면 이 의뢰에는 12시간 동안 다시 참여할 수 없어요.</span>`,'참여하기').then(y=>{if(y){t.dataset.ok='1';t.click();delete t.dataset.ok}});break}
+      if(ONLINE){act('aoj_part_take',{p_id:view.id,p_idx:+d.i});break}{const p=post(),s=p?.parts[+d.i];if(s&&!s.taker&&!past(p)&&p.author!=S.me&&myRoles().includes(s.role)){s.taker=S.me;const L=(S.teams=S.teams||{})[p.id]=teamMsgs(p.id);L.push({id:L.length+1,from:null,text:S.me+'님이 '+s.role+' 파트에 참여했어요.',t:Date.now()});save()}renderBoard();renderInfo();break}
+    case'untake':if(!d.ok){const p=post(),s=p?.parts[+d.i];if(!p||!s)break;const mine=s.taker==S.me;askConfirm(mine?'참여를 취소할까요?':'이 파트를 다시 모집할까요?',mine?`<b class="askpart">${esc(s.role)} · ${esc(s.pay)}</b>올린 파일도 함께 지워져요.<span class="askwarn">취소하면 이 의뢰에는 12시간 동안 다시 참여할 수 없어요.</span>`:`<b class="askpart">${esc(s.role)} · ${esc(s.taker)}님</b>참여자를 빼고 이 파트를 다시 모집해요. 올린 파일도 함께 지워져요.`,mine?'참여 취소':'다시 모집').then(y=>{if(y){t.dataset.ok='1';t.click();delete t.dataset.ok}});break}
+      if(ONLINE){act('aoj_part_untake',{p_id:view.id,p_idx:+d.i});break}{const p=post(),s=p?.parts[+d.i];if(s&&(s.taker==S.me||p.author==S.me)){s.taker=null;s.files=[];save()}renderBoard();renderInfo();break}
     case'donePlay':donePlay=d.k;renderDone();if(view.name=='post')renderBoard();break;
     case'doneSel':doneIdx[d.id]=+d.j;donePlay=null;renderDone();break;
     case'rmResult':{const p=post();if(!p||p.author!=S.me)break;const R=(p.result||[]).filter((x,j)=>j!=+d.j);donePlay=null;if(ONLINE){act('aoj_post_result_set',{p_id:p.id,p:R});break}p.result=R;save();renderBoard();renderDone();break}
@@ -1472,14 +1494,15 @@ document.addEventListener('submit',e=>{
       if(pw.length<6)return err('비밀번호는 6자 이상으로 적어주세요.');
       if(!n)return err('닉네임을 적어주세요.');
       if(S.users[n])return err('이미 있는 닉네임이에요. 다른 닉네임을 써주세요.')}
-    if(!jr.length)return err('파트를 하나 이상 골라주세요.');
+    const kind=ed?(S.users[S.me]?.kind||'player'):(document.querySelector('#jKind input:checked')||{}).value;if(!ed&&!kind)return err('아티스트인지 연주자인지 골라주세요.');
+    if(!jr.length&&kind!='artist')return err('파트를 하나 이상 골라주세요.');
     const sex=e.target.sex.value;if(!sex)return err('성별을 골라주세요.');
     if(!pledgeOk())return err('서약 세 가지에 모두 체크해 주세요.');const video=$('#plVideo').checked;
     if(ONLINE){const prof={sex,roles:PARTS.filter(k=>jr.includes(k)),pay:$('#jPay').value,bio:$('#jBio').value.trim(),video,pledge:true},nr=newRoom(HAIRS[Math.floor(Math.random()*HAIRS.length)],SHIRTS[Math.floor(Math.random()*SHIRTS.length)]);delete nr.guest;
-      (ed?rpc('aoj_save_profile',{p_token:TOKEN,p:prof}):rpc('aoj_signup2',{p_id:jid,p_pw:pw,p_nick:n,p_sex:sex,p_roles:prof.roles,p_pay:prof.pay,p_bio:prof.bio,p_room:nr,p_video:video,p_pledge:true}).then(x=>setToken(x.token)))
-        .then(()=>refresh()).then(()=>{if(!ed)roomOf=S.me;$('#jPw').value='';$('#gate').close();renderAll()}).catch(er=>err(er.message));return}
+      (ed?rpc('aoj_save_profile',{p_token:TOKEN,p:prof}):rpc('aoj_signup3',{p_id:jid,p_pw:pw,p_nick:n,p_sex:sex,p_roles:prof.roles,p_pay:kind=='artist'?'':prof.pay,p_bio:prof.bio,p_room:nr,p_video:video,p_pledge:true,p_kind:kind}).then(x=>{if(x.pending){const err2=new Error('PENDING');err2.pending=true;throw err2}setToken(x.token)}))
+        .then(()=>refresh()).then(()=>{if(!ed)roomOf=S.me;$('#jPw').value='';$('#gate').close();renderAll()}).catch(er=>{if(er.pending){$('#joinForm').reset();openGate('login');$('#lId').value=jid;$('#lErr').textContent='가입 신청이 접수됐어요. 관리자 승인이 끝나면 이 아이디로 로그인할 수 있어요.';return}err(er.message)});return}
     const done=h=>{if(!ed)S.users[n]={id:jid,pw:h,room:newRoom(HAIRS[Math.floor(Math.random()*HAIRS.length)],SHIRTS[Math.floor(Math.random()*SHIRTS.length)])};
-      Object.assign(S.users[n],{sex,roles:PARTS.filter(k=>jr.includes(k)),pay:$('#jPay').value,bio:$('#jBio').value.trim(),video,pledged:S.users[n].pledged||Date.now()});
+      Object.assign(S.users[n],{kind,sex,roles:PARTS.filter(k=>jr.includes(k)||(k=='아티스트'&&kind=='artist')),pay:$('#jPay').value,bio:$('#jBio').value.trim(),video,pledged:S.users[n].pledged||Date.now()});
       S.me=n;if(!ed)roomOf=n;save();$('#jPw').value='';$('#gate').close();renderAll()};
     ed?done():pwHash(jid,pw).then(done)}
 });
@@ -1502,7 +1525,7 @@ addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if((e.source!==
 function renderAll(){setTimeout(navBadge,0);drawContests();renderDone();renderWho();renderInfo();renderBoard();renderRoom()}
 document.body.classList.add('boot');
 Promise.race([rpc('aoj_snapshot',{p_token:TOKEN}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('늦음')),8000))]).then(sn=>{ONLINE=true;setTimeout(()=>window.aojHello&&aojHello(),0);setTimeout(loadFlags,0);drive({action:'ping'}).then(x=>{DRIVE=!!x.connected;if(view.name!='write')renderBoard()}).catch(()=>{});lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);$('#trialNote').parentNode.hidden=true;renderAll();if(S.me){if($('#gate').open)$('#gate').close()}else openGate(gateMode=='join'?'join':'login');
-  sigLoop();loadContests();setInterval(loadContests,10*60e3);loadNotices();setInterval(loadNotices,60e3);let tick=0;setInterval(()=>{tick++;if(!document.hidden||tick%4==0)refresh(true).catch(()=>{})},6000);addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true).catch(()=>{})})}).catch(()=>{renderAll();if(!S.me)openGate('login')}).finally(()=>document.body.classList.remove('boot'));
+  sigLoop();loadContests();setInterval(loadContests,10*60e3);loadNotices();setInterval(()=>{loadNotices();loadPending()},60e3);let tick=0;setInterval(()=>{tick++;if(!document.hidden||tick%4==0)refresh(true).catch(()=>{})},6000);addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true).catch(()=>{})})}).catch(()=>{renderAll();if(!S.me)openGate('login')}).finally(()=>document.body.classList.remove('boot'));
 (()=>{let lastAct=Date.now(),hb=null;const IDLE=180000;
   const send=(st,keep)=>{if(!ONLINE||!TOKEN)return;if(keep){try{fetch(SB.url+'/rest/v1/rpc/aoj_ping',{method:'POST',keepalive:true,headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({p_token:TOKEN,p_state:st})})}catch(e){}}else rpc('aoj_ping',{p_token:TOKEN,p_state:st}).catch(()=>{})};
   const set=st=>{if(st==myState)return;myState=st;send(st);if(S.me){renderMembers();renderChats();if(roomOf==S.me)renderRoom()}};
