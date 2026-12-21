@@ -135,6 +135,7 @@ a{color:var(--yellow)}
       <h3>찾은 결과</h3>
       <div class="row"><label>파일</label><span id="bkName"></span></div>
       <div class="row"><label>빠르기</label><span id="bkBpm" style="font-family:var(--mono);color:var(--yellow)"></span><button id="bRedetect">다시 찾기</button><button id="bTap">손으로 박자 치기</button></div>
+      <div class="row"><label>곡의 키</label><span id="bkKey" style="color:var(--yellow);font-weight:700"></span><span class="k" id="bkKey2"></span></div>
       <div class="row"><label>박자</label><select id="bpb"><option value="4">4/4 (한 마디 4박)</option><option value="3">3/4 (한 마디 3박)</option><option value="2">2/4 (한 마디 2박)</option></select></div>
       <div class="row"><label>첫 박 위치</label><button data-nudge="-10">◀ 0.01초</button><button data-nudge="10">0.01초 ▶</button><button id="bHereFirst">지금 위치를 1박으로</button></div>
       <p class="note">재생해서 메트로놈이 반주와 맞는지 들어 보세요. 어긋나면 빠르기 숫자를 고치거나 첫 박 위치를 조금씩 옮기면 돼요.</p>
@@ -451,6 +452,7 @@ function detect(){
   if(!S.backing)return;
   const r=detectTempo(S.original||S.backing,S.bpb,false);
   S.bpm=r.bpm;S.first=r.firstDownbeat;
+  try{showKey(detectKey(S.original||S.backing))}catch(e){console.error(e)}
   $('#bpm').value=S.bpm;$('#bkBpm').textContent=S.bpm+' BPM';
 }
 $('#drop').onclick=()=>$('#file').click();
@@ -852,6 +854,25 @@ function timeFix(x,sr){
   // 소리 없는 곳은 그대로 0 (늘이고 줄일 때 생긴 잔소리 없애기)
   return{y,moved,total:ons.length};
 }
+
+
+/* ---------- 곡의 키 찾기 (소리 속 12음의 세기를 장조·단조 모양과 비교) ---------- */
+const KEY_MAJ=[['다','C'],['내림라','D♭'],['라','D'],['내림마','E♭'],['마','E'],['바','F'],['올림바','F♯'],['사','G'],['내림가','A♭'],['가','A'],['내림나','B♭'],['나','B']];
+const KEY_MIN=[['다','Cm'],['올림다','C♯m'],['라','Dm'],['내림마','E♭m'],['마','Em'],['바','Fm'],['올림바','F♯m'],['사','Gm'],['올림사','G♯m'],['가','Am'],['내림나','B♭m'],['나','Bm']];
+function detectKey(buf){
+  const sr=buf.sampleRate,x=mixMono(buf),N=8192,hop=4096,fft=makeFFT(N),w=hann(N),re=new Float32Array(N),im=new Float32Array(N),pc=new Int8Array(N/2).fill(-1);
+  for(let k=1;k<N/2;k++){const f=k*sr/N;if(f>=55&&f<=2000)pc[k]=((Math.round(69+12*Math.log2(f/440))%12)+12)%12}
+  const ch=new Float64Array(12),step=x.length>sr*240?2:1;
+  for(let o=0,c=0;o+N<=x.length;o+=hop,c++){if(c%step)continue;let e=0;for(let i=0;i<N;i++){const v=x[o+i];re[i]=v*w[i];im[i]=0;e+=v*v}if(e<1e-4)continue;fft(re,im);
+    const fr=new Float64Array(12);let tot=0;for(let k=1;k<N/2;k++){if(pc[k]<0)continue;const m=Math.log1p(50*Math.hypot(re[k],im[k]));fr[pc[k]]+=m;tot+=m}if(tot>0)for(let i=0;i<12;i++)ch[i]+=fr[i]/tot}
+  const MA=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],MI=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+  const corr=(P,t)=>{const mh=ch.reduce((a,b)=>a+b)/12,mp=P.reduce((a,b)=>a+b)/12;let n=0,da=0,db=0;for(let i=0;i<12;i++){const a=ch[(i+t)%12]-mh,b=P[i]-mp;n+=a*b;da+=a*a;db+=b*b}return n/Math.sqrt(da*db||1)};
+  const all=[];for(let t=0;t<12;t++){all.push({t,m:'M',c:corr(MA,t)});all.push({t,m:'m',c:corr(MI,t)})}
+  all.sort((a,b)=>b.c-a.c);return all;
+}
+const keyName=k=>{const n=(k.m==='M'?KEY_MAJ:KEY_MIN)[k.t];return `${n[0]}${k.m==='M'?'장조':'단조'} (${n[1]})`};
+function showKey(all){if(!all||!all.length)return;S.key=all[0];$('#bkKey').textContent=keyName(all[0]);
+  const rel=all[1];$('#bkKey2').textContent=all[0].c<.6?'· 화음 소리가 적어서 확실하지 않아요':all[0].c-rel.c<.05?`· ${keyName(rel)}일 수도 있어요`:''}
 
 /* ---------- 반주 분리 ---------- */
 const ORT_URL='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/',DEMUCS_URL='https://cdn.jsdelivr.net/npm/demucs-web@1.0.2/src/index.js';
