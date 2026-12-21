@@ -232,6 +232,7 @@ body[data-tab=room] .wrap{max-width:1180px}
 .add{display:flex;gap:6px}.add select{flex:0 0 38%;min-width:0}.add input{flex:1;min-width:0}
 .pf{margin-bottom:12px}.pf .bar{margin-bottom:2px}.pf b{overflow-wrap:anywhere}
 .playbtn{width:100%;text-align:left;font-family:inherit;margin:4px 0}
+.pfe input{margin-bottom:6px}.pfe .bar{margin:0}.pf .bar button{min-height:32px;padding:4px 10px;font-size:13px}
 .pfgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
 .pf .bar{margin-bottom:0}.pf .bar b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .thumb{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:0;border-radius:10px;overflow:hidden;background:#11131c;margin:8px 0 4px;cursor:pointer}
@@ -800,12 +801,12 @@ function renderChats(focus){const el=$('#chats'),kv={};el.querySelectorAll('.cwf
 
 const SOCIAL=['인스타그램','유튜브 채널','사운드클라우드','틱톡','블로그','홈페이지','그 밖의 링크'];
 const fixUrl=v=>{v=String(v).trim();if(!v)return'';if(!/^https?:\/\//i.test(v))v='https://'+v;try{const u=new URL(v);return/^https?:$/.test(u.protocol)&&u.hostname.includes('.')?u.href:''}catch(e){return''}};
-let playing=null;
+let playing=null,pfEdit=-1;
 function renderFolio(){const el=$('#folio'),n=roomOf,u=S.users[n];if(!u){el.hidden=true;return}el.hidden=false;const mine=n==S.me,L=u.links||[],P=u.folio||[];
   el.innerHTML=`<h2>${mine?'내':esc(n)+'님의'} 링크와 포트폴리오</h2>
   <h3 class="sec" style="margin-top:6px">소셜 링크</h3>${L.length?`<ul class="lk">${L.map((x,i)=>`<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(x.label)}</b><span>${esc(x.url.replace(/^https?:\/\/(www\.)?/,''))}</span></a>${mine?`<button data-act="rmLink" data-i="${i}">빼기</button>`:''}</li>`).join('')}</ul>`:`<p class="note">${mine?'인스타그램이나 유튜브 채널 주소를 추가해 보세요.':'아직 등록한 링크가 없어요.'}</p>`}
   ${mine&&L.length<8?`<form class="form add" id="lkForm"><select id="lkLabel" aria-label="링크 종류">${SOCIAL.map(k=>`<option>${k}</option>`).join('')}</select><input id="lkUrl" inputmode="url" placeholder="주소 붙여넣기" aria-label="링크 주소"><button>추가</button></form>`:''}
-  <h3 class="sec">포트폴리오 영상</h3>${P.length?'<div class="pfgrid">'+P.map((x,i)=>{const id=ytId(x.url),k=n+'|'+i;return`<div class="pf"><div class="bar"><b>${esc(x.title||'포트폴리오 '+(i+1))}</b><span class="sp"></span>${mine?`<button data-act="rmFolio" data-i="${i}">빼기</button>`:''}</div>
+  <h3 class="sec">포트폴리오 영상</h3>${P.length?'<div class="pfgrid">'+P.map((x,i)=>{const id=ytId(x.url),k=n+'|'+i;return`<div class="pf">${mine&&pfEdit==i?`<form class="form pfe" id="pfEditForm" data-i="${i}"><input id="peTitle" maxlength="40" value="${esc(x.title||'')}" placeholder="영상 제목" aria-label="영상 제목"><input id="peUrl" inputmode="url" value="${esc(x.url)}" placeholder="유튜브 주소" aria-label="유튜브 주소"><p class="err" id="peErr" role="alert"></p><div class="bar"><span class="sp"></span><button type="button" data-act="pfEditNo">취소</button><button class="main">저장</button></div></form>`:`<div class="bar"><b>${esc(x.title||'포트폴리오 '+(i+1))}</b><span class="sp"></span>${mine?`<button data-act="pfEdit" data-i="${i}">수정</button><button data-act="rmFolio" data-i="${i}">빼기</button>`:''}</div>`}
     ${playing==k&&!ytBlocked?`<div class="ytbox"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1" title="${esc(x.title||'포트폴리오 영상')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`
     :ytBlocked?`<a class="thumb" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" aria-label="${esc(x.title||'포트폴리오 영상')} 유튜브에서 보기"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><i></i><small>미리보기 화면에서는 유튜브로 열려요</small></a>`
     :`<button class="thumb" data-act="play" data-k="${esc(k)}" aria-label="${esc(x.title||'포트폴리오 영상')} 재생"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><i></i></button>`}</div>`}).join('')+'</div>':`<p class="note">${mine?'내 연주 영상의 유튜브 주소를 넣으면 여기서 바로 재생돼요.':'아직 등록한 영상이 없어요.'}</p>`}
@@ -989,8 +990,10 @@ document.addEventListener('click',e=>{
     case'chatClose':openChats=openChats.filter(n=>n!=d.nick);renderChats();break;
     case'fav':{const F=favs(),i=F.indexOf(d.nick);i<0?F.push(d.nick):F.splice(i,1);pushMe(['favs']);renderRoom();break}
     case'play':playing=d.k;renderFolio();break;
+    case'pfEdit':if(roomOf==S.me){pfEdit=+d.i;playing=null;renderFolio();$('#peTitle')?.focus()}break;
+    case'pfEditNo':pfEdit=-1;renderFolio();break;
     case'rmLink':if(roomOf==S.me){S.users[S.me].links.splice(+d.i,1);pushMe(['links']);renderFolio()}break;
-    case'rmFolio':if(roomOf==S.me){S.users[S.me].folio.splice(+d.i,1);playing=null;pushMe(['folio']);renderFolio()}break;
+    case'rmFolio':if(roomOf==S.me){pfEdit=-1;S.users[S.me].folio.splice(+d.i,1);playing=null;pushMe(['folio']);renderFolio()}break;
     case'guideOpen':{const f=$('#guideFrame');if(!f.getAttribute('src'))f.src='guide.html';$('#guideWin').showModal();break}
     case'guideClose':$('#guideWin').close();break;
     case'rmFile':draftFiles.splice(+d.i,1);drawDraft();break;
@@ -1018,6 +1021,7 @@ document.addEventListener('submit',e=>{
   if(e.target.classList.contains('cwf')){const to=e.target.dataset.to,v=e.target.querySelector('input').value.trim();if(!v||!S.me)return;e.target.querySelector('input').value='';if(e.target.dataset.team){const id=e.target.dataset.team,L=(S.teams=S.teams||{})[id]=teamMsgs(id);L.push({id:(L.length?Math.max(...L.map(x=>x.id||0)):0)+(ONLINE?0:1),from:S.me,text:v,t:Date.now()});if(ONLINE)rpc('aoj_team_send',{p_token:TOKEN,p_pid:id,p_text:v}).then(()=>refresh(true)).catch(er=>tell(er.message));else save();renderChats('t:'+id);return}(S.chats[chatKey(to)]=S.chats[chatKey(to)]||[]).push({from:S.me,text:v,t:Date.now()});if(ONLINE)rpc('aoj_chat_send',{p_token:TOKEN,p_to:to,p_text:v}).then(()=>refresh(true)).catch(er=>tell(er.message));else save();renderChats('u:'+to)}
   if(id=='lkForm'&&S.me){const url=fixUrl($('#lkUrl').value);if(!url){$('#pfErr').textContent='주소를 다시 확인해 주세요. 주소창의 주소를 그대로 붙여넣으면 됩니다.';return}
     const u=S.users[S.me];(u.links=u.links||[]).push({label:$('#lkLabel').value,url});pushMe(['links']);renderFolio()}
+  if(id=='pfEditForm'&&S.me){const i=+e.target.dataset.i,it=S.users[S.me].folio[i],url=fixUrl($('#peUrl').value);if(!it)return;if(!url||!ytId(url)){$('#peErr').textContent='유튜브 영상 주소가 맞는지 확인해 주세요.';return}it.title=$('#peTitle').value.trim().slice(0,40);it.url=url;pfEdit=-1;playing=null;pushMe(['folio']);renderFolio();return}
   if(id=='pfForm'&&S.me){const url=fixUrl($('#pfUrl').value);if(!url||!ytId(url)){$('#pfErr').textContent='유튜브 영상 주소가 맞는지 확인해 주세요.';return}
     const u=S.users[S.me];(u.folio=u.folio||[]).push({title:$('#pfTitle').value.trim(),url});pushMe(['folio']);renderFolio()}
   if(id=='gForm'){if(needJoin())return;const v=$('#gText').value.trim();if(!v)return;gbPage=0;if(ONLINE){$('#gText').value='';act('aoj_guest_add',{p_owner:roomOf,p_text:v});return}curRoom().guest.push({from:S.me,text:v,t:Date.now()});save();renderRoom()}
