@@ -133,6 +133,9 @@ a{color:var(--mint)}
 .mem b{display:block;overflow-wrap:anywhere}.mem span{display:block;color:var(--sub);font-size:13px}
 .mem .ib{border:0;background:none;padding:4px 6px;min-height:36px;font-size:13px;color:var(--sub)}
 .mem .ib.on,.star{color:#e0a400;font-style:normal;margin-right:3px}
+#upbox{position:fixed;left:16px;bottom:84px;z-index:9;width:min(88vw,300px);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(20,26,48,.25)}
+#upbox b,#upbox span,#upbox small{display:block;overflow-wrap:anywhere}#upbox small{color:var(--sub);font-size:12px}
+.bar2{height:8px;border-radius:99px;background:var(--soft);margin:8px 0 4px;overflow:hidden}.bar2 i{display:block;height:100%;background:var(--pt)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:9;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;max-width:min(92vw,420px);box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #chats{position:fixed;right:12px;bottom:12px;display:flex;gap:10px;align-items:flex-end;z-index:6;pointer-events:none}
 .cw{pointer-events:auto;width:290px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgba(20,26,48,.25);display:flex;flex-direction:column;overflow:hidden}
@@ -201,6 +204,7 @@ a{color:var(--mint)}
 </dialog>
 <div id="chats"></div>
 <div id="toast" role="status" hidden></div>
+<div id="upbox" role="status" hidden></div>
 <nav class="tabs" aria-label="화면 바꾸기">
   <button data-tab="members" aria-pressed="false">회원</button>
   <button data-tab="board" aria-pressed="true">의뢰 게시판</button>
@@ -550,6 +554,26 @@ function softRender(){const busy=el=>{const a=document.activeElement;return a&&e
   renderWho();if(!busy($('#info')))renderInfo();if(view.name!='write'&&!busy($('#board')))renderBoard();
   if(!editing&&!busy($('#roomBox'))&&!busy($('#folio')))renderRoom();else renderMembers();renderChats()}
 function tell(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tell.t);tell.t=setTimeout(()=>{t.hidden=true},4500)}
+let DRIVE=false,UP=null;
+async function drive(body){let r;try{r=await fetch(SB.url+'/functions/v1/aoj-drive',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB.key},body:JSON.stringify(Object.assign({token:TOKEN},body))})}catch(e){throw new Error('파일 저장소와 연결이 잘 안 돼요. 잠시 뒤 다시 해주세요.')}
+  const j=await r.json().catch(()=>null);if(!r.ok||!j||j.error)throw new Error(j&&j.error||'파일을 올리지 못했어요.');return j}
+function showUp(){const b=$('#upbox');if(!UP){b.hidden=true;return}b.hidden=false;b.innerHTML=`<b>파일 올리는 중 ${UP.i}/${UP.n}</b><span>${esc(UP.name)}</span><div class="bar2"><i style="width:${UP.pct}%"></i></div><small>${UP.pct}% · 다 올라갈 때까지 이 화면을 닫지 마세요</small>`}
+const toB64=b=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(',')[1]||'');f.onerror=()=>rej(new Error('파일을 읽지 못했어요.'));f.readAsDataURL(b)});
+function putDirect(url,f,on){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('PUT',url);x.upload.onprogress=e=>{if(e.lengthComputable)on(Math.min(99,Math.round(e.loaded/e.total*100)))};
+  x.onload=()=>{if(x.status>=200&&x.status<300){try{res(JSON.parse(x.responseText).id)}catch(e){rej(new Error('direct'))}}else rej(new Error('direct'))};x.onerror=()=>rej(new Error('direct'));x.send(f)})}
+async function relay(s,body){const r=await fetch(s.relay,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:'chunk',uploadUrl:s.uploadUrl},body))});const j=await r.json();if(j.error)throw new Error(j.error);return j}
+async function putRelay(s,f,on){const CH=8*1024*1024;let st=await relay(s,{status:1,total:f.size});if(st.file)return st.file.id;let off=st.next||0;
+  while(off<f.size){const b=f.slice(off,off+CH),j=await relay(s,{start:off,total:f.size,data:await toB64(b)});if(j.file)return j.file.id;off=j.next!=null?j.next:off+b.size;on(Math.min(99,Math.round(off/f.size*100)))}
+  st=await relay(s,{status:1,total:f.size});if(st.file)return st.file.id;throw new Error('파일을 끝까지 올리지 못했어요.')}
+async function sendFiles(pid,idx,files,mkFolder){files=files.filter(f=>f.size>0);addEventListener('beforeunload',warnUp);
+  try{if(mkFolder)await drive({action:'folder',post_id:pid});
+    for(let i=0;i<files.length;i++){const f=files[i];UP={i:i+1,n:files.length,name:f.name,pct:0};showUp();
+      const s=await drive({action:'start',post_id:pid,idx,name:f.name,size:f.size,mime:f.type||'application/octet-stream'}),on=p=>{UP.pct=p;showUp()};
+      let fid;try{fid=await putDirect(s.uploadUrl,f,on)}catch(e){fid=await putRelay(s,f,on)}
+      UP.pct=100;showUp();await drive({action:'done',post_id:pid,idx,file_id:fid})}
+  }catch(e){tell(e.message)}finally{UP=null;showUp();removeEventListener('beforeunload',warnUp);refresh().catch(()=>{})}}
+function warnUp(e){e.preventDefault();e.returnValue=''}
+const flink=f=>f.url?`<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.name)}</a>`:esc(f.name);
 const act=(fn,args,after)=>rpc(fn,Object.assign({p_token:TOKEN},args)).then(x=>refresh().then(()=>after&&after(x))).catch(e=>tell(e.message));
 const pushMe=keys=>{if(!ONLINE)return save();const u=S.users[S.me],p={};keys.forEach(k=>p[k]=u[k]||[]);rpc('aoj_save_profile',{p_token:TOKEN,p}).catch(e=>tell(e.message))};
 const save=()=>{if(ONLINE){if(!S.me)return;if(roomJson()==roomSent)return;clearTimeout(roomTimer);
@@ -614,7 +638,7 @@ function renderBoard(){
     <label for="wFiles">멀티·음원·영상 파일 첨부 (여러 개 고를 수 있어요)</label><input id="wFiles" type="file" multiple accept="audio/*,video/*,.zip,.pdf">
     <div class="bar" style="margin-top:8px"><button type="button" data-act="guideOpen">가이드 만들기</button><span class="note" id="wGuideNote">원곡 음원으로 클릭·가이드 파일을 만들어 바로 첨부할 수 있어요.</span></div>
     <ul class="files" id="wList"></ul>
-    <p class="note">지금은 파일 이름과 크기만 글에 남아요. 구글드라이브를 연결하면 AOJ Session 폴더에 저장됩니다.</p>
+    <p class="note">${DRIVE?'의뢰를 올리면 구글드라이브에 이 의뢰의 폴더가 생기고, 첨부 파일이 그 안에 저장돼요.':'지금은 파일 이름과 크기만 글에 남아요. 구글드라이브를 연결하면 AOJ Session 폴더에 저장됩니다.'}</p>
     <p class="err" id="wErr" role="alert"></p>
     <div class="bar"><span class="sp"></span><button type="button" data-act="list">취소</button><button class="main">의뢰 올리기</button></div></form>`;
     drawParts();drawDraft();return;
@@ -629,8 +653,8 @@ function renderBoard(){
       else if(R.includes(s.role))st=`<span class="st">모집 중</span><button class="main" data-act="take" data-i="${i}">참여하기</button>`;
       else st='<span class="st note">내 파트가 아니에요</span>';
       const F=s.files||[],me=s.taker&&s.taker==S.me;let up='';
-      if(s.taker&&(me||own))up=`<div class="up"><b>${esc(s.taker)}님이 올린 작업 파일 ${F.length}</b>${F.length?`<ul class="files">${F.map((f,j)=>`<li>${ftag(f.name)}<span>${esc(f.name)}</span><small class="note">${size(f.size)} · ${day(f.t)}</small>${me?`<button data-act="rmUp" data-i="${i}" data-j="${j}">빼기</button>`:''}</li>`).join('')}</ul>`:`<p class="note">${me?'녹음한 파일을 여기에 올려주세요.':'아직 올라온 파일이 없어요.'}</p>`}
-        ${me?`<label class="upbtn">음원·영상 파일 올리기<input type="file" multiple accept="audio/*,video/*,.zip" data-up="${i}"></label><p class="note">음원 파일과 영상 파일을 함께, 여러 개 한 번에 고를 수 있어요. 지금은 파일 이름과 크기만 남고, 구글드라이브를 연결하면 AOJ Session 폴더에 저장됩니다.</p>`:''}</div>`;
+      if(s.taker&&(me||own))up=`<div class="up"><b>${esc(s.taker)}님이 올린 작업 파일 ${F.length}</b>${F.length?`<ul class="files">${F.map((f,j)=>`<li>${ftag(f.name)}<span>${flink(f)}</span><small class="note">${size(f.size)} · ${day(f.t)}</small>${me?`<button data-act="rmUp" data-i="${i}" data-j="${j}">빼기</button>`:''}</li>`).join('')}</ul>`:`<p class="note">${me?'녹음한 파일을 여기에 올려주세요.':'아직 올라온 파일이 없어요.'}</p>`}
+        ${me?`<label class="upbtn">음원·영상 파일 올리기<input type="file" multiple accept="audio/*,video/*,.zip" data-up="${i}"></label><p class="note">음원 파일과 영상 파일을 함께, 여러 개 한 번에 고를 수 있어요. ${DRIVE?'올린 파일은 구글드라이브의 이 의뢰 폴더에 저장돼요.':'지금은 파일 이름과 크기만 남고, 구글드라이브를 연결하면 AOJ Session 폴더에 저장됩니다.'}</p>`:''}</div>`;
       return`<li class="slot"><b>${esc(s.role)}</b><span class="pay">${esc(s.pay)}</span>${st}${up}</li>`};
     el.innerHTML=`<div class="post"><div class="bar"><button data-act="list">목록으로</button><span class="sp"></span>${own?`<button data-act="delPost">글 지우기</button>`:''}</div>
     ${p.type?`<span class="ty">${esc(p.type)}</span>`:''}${closed(p)?END:'<span class="ex open">모집 중</span>'}${p.sample?'<span class="ex">보기용 예시</span>':''}
@@ -639,7 +663,7 @@ function renderBoard(){
     <div class="body">${esc(p.body)}</div>
     ${p.yt?(id?(ytBlocked?`<a class="yt" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener"><i></i><span>유튜브에서 원곡 듣기<br><small class="note">지금 미리보기 화면은 바깥 영상을 막아서 새 창으로 열려요. 진짜 사이트에서는 이 자리에서 바로 재생됩니다.</small></span></a>`
       :`<div class="ytbox"><iframe src="https://www.youtube-nocookie.com/embed/${id}" title="원곡 영상" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="note">원곡 확인용 영상이에요. <a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">유튜브에서 열기</a></p>`):`<p class="note">유튜브 주소를 알아볼 수 없어요: ${esc(p.yt)}</p>`):''}
-    ${p.files.length?`<ul class="files">${p.files.map(f=>`<li>${ftag(f.name)}<span>${esc(f.name)}</span><small class="note">${size(f.size)}</small></li>`).join('')}</ul><p class="note">첨부 ${p.files.length}개. 내려받기는 구글드라이브를 연결하면 열립니다.</p>`:''}
+    ${p.files.length?`<ul class="files">${p.files.map(f=>`<li>${ftag(f.name)}<span>${flink(f)}</span><small class="note">${size(f.size)}</small></li>`).join('')}</ul><p class="note">첨부 ${p.files.length}개. ${p.files.some(f=>f.url)?'파일 이름을 누르면 구글드라이브에서 열려요.':'내려받기는 구글드라이브를 연결하면 열립니다.'}</p>`:''}
     <h3 class="sec">모집 파트</h3><ul class="slots">${p.parts.map(slot).join('')}</ul>
     <div class="cm"><b class="px">댓글 ${p.comments.length}</b>${p.comments.map(c=>`<p><b>${esc(c.author)}</b>${esc(c.text)}</p>`).join('')}
     <form class="line" id="cForm"><input id="cText" maxlength="200" placeholder="궁금한 점을 남겨보세요" aria-label="댓글"><button class="main">남기기</button></form></div></div>`;
@@ -758,7 +782,7 @@ document.addEventListener('click',e=>{
     case'untake':if(ONLINE){act('aoj_part_untake',{p_id:view.id,p_idx:+d.i});break}{const p=post(),s=p?.parts[+d.i];if(s&&(s.taker==S.me||p.author==S.me)){s.taker=null;s.files=[];save()}renderBoard();renderInfo();break}
     case'delPost':if(ONLINE){const pid=view.id;view={name:'list'};act('aoj_post_delete',{p_id:pid});break}S.posts=S.posts.filter(p=>p.id!=view.id);view={name:'list'};save();renderBoard();renderInfo();break;
     case'rmGuest':{const g=r.guest[+d.i];if(ONLINE){if(g)act('aoj_guest_rm',{p_gid:g.id});break}if(g&&S.me&&(roomOf==S.me||g.from==S.me)){r.guest.splice(+d.i,1);save()}renderRoom();break}
-    case'rmUp':{const x=post()?.parts[+d.i];if(x&&x.taker==S.me){x.files.splice(+d.j,1);if(ONLINE){act('aoj_part_files',{p_id:view.id,p_idx:+d.i,p_files:x.files});break}save()}renderBoard();renderInfo();break}
+    case'rmUp':{const x=post()?.parts[+d.i];if(ONLINE){act('aoj_part_file_rm',{p_id:view.id,p_idx:+d.i,p_j:+d.j});break}if(x&&x.taker==S.me){x.files.splice(+d.j,1);save()}renderBoard();renderInfo();break}
     case'chat':if(needJoin())break;openChats=openChats.filter(n=>n!=d.nick).concat(d.nick).slice(-3);renderChats(d.nick);break;
     case'chatClose':openChats=openChats.filter(n=>n!=d.nick);renderChats();break;
     case'fav':{const F=favs(),i=F.indexOf(d.nick);i<0?F.push(d.nick):F.splice(i,1);pushMe(['favs']);renderRoom();break}
@@ -778,7 +802,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   if(d.pr){const s=draftParts[+d.pr];s.role=t.value;if(!paysFor(s.role).includes(s.pay))s.pay='크래딧';drawParts()}
   if(d.pp)draftParts[+d.pp].pay=t.value;
-  if(d.up!=null){const p=S.posts.find(x=>x.id==view.id),x=p?.parts[+d.up];if(x&&x.taker==S.me){x.files=(x.files||[]).concat([...t.files].map(f=>({name:f.name,size:f.size,t:Date.now()})));if(ONLINE)act('aoj_part_files',{p_id:view.id,p_idx:+d.up,p_files:x.files});else{save();renderBoard();renderInfo()}}}
+  if(d.up!=null){const p=S.posts.find(x=>x.id==view.id),x=p?.parts[+d.up];if(x&&x.taker==S.me){const fs=[...t.files];if(ONLINE){if(DRIVE)sendFiles(view.id,+d.up,fs);else fs.reduce((q,f)=>q.then(()=>rpc('aoj_part_file_name',{p_token:TOKEN,p_id:view.id,p_idx:+d.up,p_name:f.name,p_size:f.size})),Promise.resolve()).then(()=>refresh()).catch(er=>tell(er.message))}else{x.files=(x.files||[]).concat(fs.map(f=>({name:f.name,size:f.size,t:Date.now()})));save();renderBoard();renderInfo()}}}
   if(t.id=='wFiles'){draftFiles.push(...t.files);t.value='';drawDraft()}});
 document.addEventListener('submit',e=>{
   e.preventDefault();const id=e.target.id;
@@ -786,7 +810,7 @@ document.addEventListener('submit',e=>{
     if(due&&due<today()){$('#wErr').textContent='마감기한은 오늘이나 그 뒤 날짜로 정해주세요.';return}
     const p={id:uid(),type:e.target.type.value,title:$('#wTitle').value.trim(),body:$('#wBody').value.trim(),yt,due,author:S.me,t:Date.now(),parts:draftParts.map(s=>({role:s.role,pay:s.pay,taker:null})),files:draftFiles.map(f=>({name:f.name,size:f.size})),comments:[]};
     if(!p.title||!p.body){$('#wErr').textContent='제목과 내용을 적어주세요.';return}
-    if(ONLINE){act('aoj_post_create',{p:{type:p.type,title:p.title,body:p.body,yt:p.yt,due:p.due,parts:p.parts,files:p.files}},nid=>{draftFiles=[];view={name:'post',id:nid};renderBoard();renderInfo();window.scrollTo(0,0)});return}
+    if(ONLINE){const fs=draftFiles.slice();act('aoj_post_create',{p:{type:p.type,title:p.title,body:p.body,yt:p.yt,due:p.due,parts:p.parts,files:DRIVE?[]:p.files}},nid=>{draftFiles=[];view={name:'post',id:nid};renderBoard();renderInfo();window.scrollTo(0,0);if(DRIVE)sendFiles(nid,null,fs,true)});return}
     S.posts.push(p);draftFiles=[];save();view={name:'post',id:p.id};renderBoard();renderInfo();window.scrollTo(0,0)}
   if(id=='cForm'){if(needJoin())return;const v=$('#cText').value.trim();if(!v)return;if(ONLINE){act('aoj_comment',{p_id:view.id,p_text:v});return}S.posts.find(p=>p.id==view.id).comments.push({author:S.me,text:v,t:Date.now()});save();renderBoard()}
   if(e.target.classList.contains('cwf')){const to=e.target.dataset.to,v=e.target.querySelector('input').value.trim();if(!v||!S.me)return;e.target.querySelector('input').value='';(S.chats[chatKey(to)]=S.chats[chatKey(to)]||[]).push({from:S.me,text:v,t:Date.now()});if(ONLINE)rpc('aoj_chat_send',{p_token:TOKEN,p_to:to,p_text:v}).then(()=>refresh(true)).catch(er=>tell(er.message));else save();renderChats(to)}
@@ -822,7 +846,7 @@ addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if(e.source!==f
   draftFiles.push(...got);drawDraft();$('#guideWin').close();const n=$('#wGuideNote');if(n)n.textContent='가이드 파일 '+got.length+'개를 첨부했어요: '+got.map(x=>x.name).join(', ')});
 function renderAll(){renderWho();renderInfo();renderBoard();renderRoom()}
 renderAll();if(!S.me)openGate('login');
-rpc('aoj_snapshot',{p_token:TOKEN}).then(sn=>{ONLINE=true;lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);$('#trialNote').textContent='회원과 글, 채팅이 실제로 저장되고 있어요. 파일은 아직 이름과 크기만 올라갑니다.';renderAll();if(S.me){if($('#gate').open)$('#gate').close()}else openGate(gateMode=='join'?'join':'login');
+rpc('aoj_snapshot',{p_token:TOKEN}).then(sn=>{ONLINE=true;drive({action:'ping'}).then(x=>{DRIVE=!!x.connected;if(DRIVE)$('#trialNote').textContent='회원과 글, 채팅, 파일이 실제로 저장되고 있어요. 파일은 구글드라이브에 들어갑니다.';if(view.name!='write')renderBoard()}).catch(()=>{});lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);$('#trialNote').textContent='회원과 글, 채팅이 실제로 저장되고 있어요. 파일은 아직 이름과 크기만 올라갑니다.';renderAll();if(S.me){if($('#gate').open)$('#gate').close()}else openGate(gateMode=='join'?'join':'login');
   setInterval(()=>{if(!document.hidden)refresh(true).catch(()=>{})},6000);addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true).catch(()=>{})})}).catch(()=>{});
 </script>
 </body>
