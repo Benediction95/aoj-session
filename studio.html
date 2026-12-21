@@ -80,8 +80,8 @@ a{color:var(--yellow)}
 #pv{width:100%;height:100%;display:block}
 .seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
 .seg button{border:0;border-radius:0}
-#prog{height:8px;background:#07080a;border-radius:4px;overflow:hidden;margin:10px 0;display:none}
-#prog i{display:block;height:100%;width:0;background:var(--yellow)}
+#prog,.prog{height:8px;background:#07080a;border-radius:4px;overflow:hidden;margin:10px 0;display:none}
+#prog i,.prog i{display:block;height:100%;width:0;background:var(--yellow)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#222;border:1px solid var(--line2);padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:20;max-width:90vw}
 #toast.show{opacity:1;transform:translateX(-50%)}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;place-items:center;z-index:30}
@@ -106,7 +106,7 @@ a{color:var(--yellow)}
 <nav id="steps">
   <button data-step="1" class="on"><b>1</b>반주 불러오기</button>
   <button data-step="2"><b>2</b>녹음</button>
-  <button data-step="3"><b>3</b>소리 다듬기</button>
+  <button data-step="3"><b>3</b>보정·다듬기</button>
   <button data-step="4"><b>4</b>자막</button>
   <button data-step="5"><b>5</b>영상 만들기</button>
 </nav>
@@ -139,7 +139,18 @@ a{color:var(--yellow)}
       <div class="row"><label>첫 박 위치</label><button data-nudge="-10">◀ 0.01초</button><button data-nudge="10">0.01초 ▶</button><button id="bHereFirst">지금 위치를 1박으로</button></div>
       <p class="note">재생해서 메트로놈이 반주와 맞는지 들어 보세요. 어긋나면 빠르기 숫자를 고치거나 첫 박 위치를 조금씩 옮기면 돼요.</p>
     </div>
-    <p class="note">반주에서 내 악기 소리만 자동으로 빼 주는 기능은 다음 단계에서 붙일 예정이에요. 원곡을 쓸 때는 저작권을 꼭 확인하세요.</p>
+    <div id="sepBox" hidden>
+      <h3>반주 분리 (원곡에서 내 악기 소리 빼기)</h3>
+      <div class="row"><label>내 악기</label><select id="sepInst"><option value="other">기타·건반 (그 밖의 악기)</option><option value="bass">베이스</option><option value="drums">드럼</option><option value="vocals">보컬</option></select><button class="pri" id="bSep">반주 분리하기</button></div>
+      <div class="prog" id="sepProg"><i></i></div>
+      <p class="k" id="sepInfo">인공지능이 원곡을 드럼·베이스·보컬·그 밖의 악기로 나눠요. 처음 한 번은 인공지능 모델(약 170MB)을 받고, 다음부터는 바로 시작돼요.</p>
+      <div id="stemList" hidden>
+        <div class="list" id="stems"></div>
+        <div class="row"><label>원곡 내 악기</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="guideOn"> 녹음할 때 작게 같이 듣기 (영상에는 안 들어가요)</label></div>
+      </div>
+      <p class="note">기타와 건반은 따로 나뉘지 않고 "그 밖의 악기"에 함께 들어 있어요. 그래픽 카드를 쓸 수 있는 컴퓨터용 크롬에서는 곡 길이보다 빨리 끝나고, 그렇지 않으면 꽤 오래 걸려요.</p>
+    </div>
+    <p class="note">원곡을 쓸 때는 저작권을 꼭 확인하세요.</p>
   </div>
 
   <!-- 2 -->
@@ -172,8 +183,24 @@ a{color:var(--yellow)}
 
   <!-- 3 -->
   <div class="pane card" data-pane="3">
-    <h2>소리 다듬기</h2>
-    <p class="lead">반주와 내 악기 소리의 크기를 맞추고, 마무리로 전체 소리를 정리해요.</p>
+    <h2>보정·다듬기</h2>
+    <p class="lead">녹음한 소리의 박자와 음정을 자동으로 맞추고, 반주와 크기를 맞춰 마무리해요.</p>
+    <h3>박자 보정</h3>
+    <div class="row"><label>박자 보정</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="qOn"> 켜기</label></div>
+    <div class="row"><label>맞출 칸</label><select id="qGrid"><option value="1">4분음표</option><option value="0.5">8분음표</option><option value="0.25" selected>16분음표</option><option value="0.3333333">8분음표 셋잇단</option><option value="0.1666667">16분음표 셋잇단</option></select></div>
+    <div class="row"><label>세기</label><input type="range" id="qStr" min="10" max="100" value="70" style="flex:1"><span class="k" id="qStrV" style="min-width:48px;font-family:var(--mono)">70%</span></div>
+    <div class="row"><label></label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="qKeep" checked> 많이 벗어난 음은 그대로 두기 (일부러 당기거나 민 음 지키기)</label></div>
+    <h3>음정 보정</h3>
+    <div class="row"><label>음정 보정</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="pOn"> 켜기</label></div>
+    <div class="row"><label>악기</label><select id="pInst"><option value="bass">베이스</option><option value="mid" selected>기타·건반·관악기 (한 음씩 연주)</option><option value="vocal">보컬</option></select></div>
+    <div class="row"><label>곡의 키</label><select id="pKey"></select></div>
+    <div class="row"><label>방식</label><select id="pMode"><option value="natural">자연스럽게 (떨림은 살리고 음마다 맞추기)</option><option value="tight">딱 맞게 (계속 붙잡기)</option></select></div>
+    <div class="row"><label>세기</label><input type="range" id="pStr" min="10" max="100" value="80" style="flex:1"><span class="k" id="pStrV" style="min-width:48px;font-family:var(--mono)">80%</span></div>
+    <div class="row"><label>기준 음 (라)</label><input type="number" id="pRef" min="415" max="466" step="0.5" value="440" style="width:90px"><span class="k">Hz</span></div>
+    <div class="row"><button class="pri big" id="bFix">보정 적용하기</button><label style="min-width:0;color:var(--text)"><input type="checkbox" id="abOff"> 보정 전 소리로 듣기</label></div>
+    <p class="k" id="fixInfo" style="color:var(--green)"></p>
+    <p class="note">음정 보정은 한 음씩 연주한 부분에 잘 맞아요. 코드(화음)를 함께 친 부분은 음 높이를 하나로 찾을 수 없어서 그대로 둬요. 보정은 녹음을 새로 하거나 늦음 보정을 바꾸면 자동으로 다시 돼요.</p>
+    <h3>소리 크기</h3>
     <div class="row"><label>반주 크기</label><input type="range" id="vBk" min="-24" max="6" step="0.5" value="0" style="flex:1"><span class="k" id="vBkV" style="min-width:60px;font-family:var(--mono)"></span></div>
     <div class="row"><label>내 악기 크기</label><input type="range" id="vMe" min="-24" max="18" step="0.5" value="0" style="flex:1"><span class="k" id="vMeV" style="min-width:60px;font-family:var(--mono)"></span></div>
     <div class="row"><label></label><button id="bAutoLevel">크기 자동으로 맞추기</button></div>
@@ -182,8 +209,7 @@ a{color:var(--yellow)}
     <div class="row"><label>마무리</label><select id="fxMaster"><option value="0">하지 않기</option><option value="1" selected>보통 (자연스럽게)</option><option value="2">크게 (유튜브용으로 꽉 차게)</option></select></div>
     <h3>소리 파일 받기</h3>
     <div class="row"><button id="bWavMix">섞은 소리 받기 (wav)</button><button id="bWavMe">내 악기만 받기 (wav)</button></div>
-    <p class="note">박자 자동 보정, 음정 보정, 반주 분리는 다음 단계에서 이 화면에 붙일 예정이에요.</p>
-  </div>
+      </div>
 
   <!-- 4 -->
   <div class="pane card" data-pane="4">
@@ -342,6 +368,41 @@ function detectTempo(buf, bpb, compound){
 }
 
 
+/* 늘이고 줄이기 — 가이드 아멘과 같은 방식 */
+function wsola(chs, outLen, outToIn, sr){
+  const N = sr>=88000? 2048 : 1024, Hs=N>>1, tol=N>>3;
+  const w=hann(N), inLen=chs[0].length;
+  const mono=new Float32Array(inLen); for(const ch of chs) for(let i=0;i<inLen;i++) mono[i]+=ch[i]/chs.length;
+  const out=chs.map(()=>new Float32Array(outLen)), wsum=new Float32Array(outLen);
+  const cstep = inLen > sr*90 ? 8 : 4;
+  const gm = p => (p>=0&&p<inLen)? mono[p] : 0;
+  let prev=null;
+  for(let s=0; s<outLen+Hs; s+=Hs){
+    const nom=Math.round(outToIn(Math.min(s,outLen))) - Hs;
+    let best=nom;
+    if(prev!==null){
+      const nat=prev+Hs; let bc=-Infinity;
+      for(let d=-tol; d<=tol; d+=2){
+        const p=nom+d; let c=0;
+        for(let i=0;i<N;i+=cstep) c+=gm(p+i)*gm(nat+i);
+        if(c>bc){bc=c;best=p;}
+      }
+      for(const d of [-1,1]){ const p=best+d; let c=0; for(let i=0;i<N;i+=cstep) c+=gm(p+i)*gm(nat+i); if(c>bc){bc=c;best=p;} }
+    }
+    const o0=s-Hs;
+    for(let i=0;i<N;i++){
+      const oi=o0+i; if(oi<0||oi>=outLen) continue;
+      const ii=best+i; const wi=w[i];
+      wsum[oi]+=wi;
+      if(ii<0||ii>=inLen) continue;
+      for(let c=0;c<chs.length;c++) out[c][oi]+=chs[c][ii]*wi;
+    }
+    prev=best;
+  }
+  for(let i=0;i<outLen;i++){ const ws=wsum[i]; if(ws>0.05) for(const o of out) o[i]/=ws; }
+  return out;
+}
+
 </script>
 <script>
 'use strict';
@@ -385,7 +446,7 @@ async function loadFile(f){
   if(!f)return;ensureCtx();busy(true,'반주를 읽는 중…');await nextFrame();
   try{
     const ab=await f.arrayBuffer();const buf=await ctx.decodeAudioData(ab);
-    S.backing=buf;S.bkName=f.name;busy(true,'빠르기와 첫 박을 찾는 중…');await nextFrame();
+    S.backing=buf;S.original=buf;S.stems=null;S.bkName=f.name;$('#sepBox').hidden=false;$('#stemList').hidden=true;$('#sepProg').style.display='none';busy(true,'빠르기와 첫 박을 찾는 중…');await nextFrame();
     const m=mixMono(buf);pk.bk=peaksOf(m,buf.sampleRate);
     detect();fitView();buildComp();
     $('#bkInfo').hidden=false;$('#bkName').textContent=f.name+' ('+fmtT(buf.duration)+')';
@@ -395,7 +456,7 @@ async function loadFile(f){
 }
 function detect(){
   if(!S.backing)return;
-  const r=detectTempo(S.backing,S.bpb,false);
+  const r=detectTempo(S.original||S.backing,S.bpb,false);
   S.bpm=r.bpm;S.first=r.firstDownbeat;
   $('#bpm').value=S.bpm;$('#bkBpm').textContent=S.bpm+' BPM';
 }
@@ -406,7 +467,7 @@ $('#file').onchange=e=>loadFile(e.target.files[0]);
 $('#drop').addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',e=>{if(!e.target.closest('#drop')){e.preventDefault();const f=e.dataTransfer.files[0];if(f&&/audio|video/.test(f.type))loadFile(f)}});
-$('#bNoBacking').onclick=()=>{ensureCtx();S.backing=null;pk.bk=null;S.first=0;$('#bkInfo').hidden=false;$('#bkName').textContent='반주 없음 (메트로놈만)';$('#bkBpm').textContent=S.bpm+' BPM';fitView();draw();toast('빠르기를 정하고 녹음 단계로 가세요.')};
+$('#bNoBacking').onclick=()=>{ensureCtx();S.backing=null;S.original=null;S.stems=null;$('#sepBox').hidden=true;pk.bk=null;S.first=0;$('#bkInfo').hidden=false;$('#bkName').textContent='반주 없음 (메트로놈만)';$('#bkBpm').textContent=S.bpm+' BPM';fitView();draw();toast('빠르기를 정하고 녹음 단계로 가세요.')};
 $('#bRedetect').onclick=async()=>{busy(true,'다시 찾는 중…');await nextFrame();detect();busy(false);draw()};
 $('#bpb').onchange=e=>{S.bpb=+e.target.value;if(S.backing)detect();draw()};
 $('#bpm').onchange=e=>{const v=+e.target.value;if(v>=30&&v<=300){S.bpm=v;$('#bkBpm').textContent=v+' BPM';draw()}};
@@ -415,6 +476,7 @@ $('#bHereFirst').onclick=()=>{const b=barSec();S.first=((pos()%b)+b)%b;draw();to
 let taps=[];$('#bTap').onclick=()=>{const n=performance.now();taps=taps.filter(t=>n-t<3000);taps.push(n);if(taps.length>=4){const d=(taps[taps.length-1]-taps[0])/(taps.length-1);S.bpm=Math.round(60000/d*10)/10;$('#bpm').value=S.bpm;$('#bkBpm').textContent=S.bpm+' BPM';draw()}else toast('박자에 맞춰 4번 이상 눌러 주세요.',1200)};
 
 /* ---------- 내 악기 트랙 합치기 ---------- */
+let compPlain=null,compFixed=null,fixT=null;
 function buildComp(){
   if(!ctx){compBuf=null;pk.me=null;return}
   const sr=ctx.sampleRate,len=Math.ceil((songEnd()+1)*sr),out=new Float32Array(len),F=Math.round(.008*sr),man=S.lat/1000;
@@ -422,7 +484,26 @@ function buildComp(){
     const off=t.rawT0-man,i0=Math.max(0,Math.round(t.a*sr)),i1=Math.min(len,Math.round(t.b*sr)),d=Math.round(off*sr);
     for(let i=i0;i<i1;i++){const j=i-d;const v=(j>=0&&j<t.raw.length)?t.raw[j]:0;let g=1;if(i-i0<F)g=(i-i0)/F;else if(i1-i<F)g=(i1-i)/F;out[i]=out[i]*(1-g)+v*g}
   }
-  if(S.takes.length){compBuf=ctx.createBuffer(1,len,sr);compBuf.getChannelData(0).set(out);pk.me=peaksOf(out,sr)}else{compBuf=null;pk.me=null}
+  compPlain=S.takes.length?out:null;compFixed=null;setCompBuf();
+  if(compPlain&&(FIX.time.on||FIX.pitch.on)){clearTimeout(fixT);fixT=setTimeout(applyFixes,600);$('#fixInfo').textContent='보정을 다시 하는 중…'}
+}
+function setCompBuf(){
+  const arr=(!FIX.abOff&&compFixed)?compFixed:compPlain;
+  if(arr){compBuf=ctx.createBuffer(1,arr.length,ctx.sampleRate);compBuf.getChannelData(0).set(arr);pk.me=peaksOf(arr,ctx.sampleRate)}else{compBuf=null;pk.me=null}
+}
+async function applyFixes(){
+  clearTimeout(fixT);if(!compPlain){compFixed=null;setCompBuf();return}
+  if(!FIX.time.on&&!FIX.pitch.on){compFixed=null;setCompBuf();$('#fixInfo').textContent='보정이 꺼져 있어요.';restart();return}
+  const sr=ctx.sampleRate;let y=compPlain;const msg=[];
+  try{
+    if(FIX.time.on){busy(true,'박자를 맞추는 중…');await nextFrame();const r=timeFix(y,sr);y=r.y;msg.push(`박자: 음 ${r.total}개 중 ${r.moved}개를 옮겼어요`)}
+    if(FIX.pitch.on){busy(true,'음정을 맞추는 중…');await nextFrame();const r=pitchFix(y,sr);y=r.y;msg.push(`음정: 음 ${r.notes}개 중 ${r.fixed}개를 고쳤어요`)}
+  }catch(e){console.error(e);toast('보정하다가 문제가 생겼어요.')}
+  busy(false);
+  const L=compPlain.length;
+  // 녹음 안 한 곳은 조용하게
+  const out=new Float32Array(L);const sr2=sr;for(const t of S.takes){const i0=Math.max(0,Math.round(t.a*sr2)),i1=Math.min(L,Math.round(t.b*sr2));for(let i=i0;i<i1;i++)out[i]=y[i]}
+  compFixed=out;setCompBuf();$('#fixInfo').textContent=msg.join(' · ');restart();draw();
 }
 
 /* ---------- 소리 길 (실시간·만들기 공용) ---------- */
@@ -449,6 +530,7 @@ function play(from,opt={}){
   T.chain=makeChain(ctx,master);
   const start=(buf,node)=>{if(!buf)return;const s=ctx.createBufferSource();s.buffer=buf;s.connect(node);if(from<0)s.start(t0-from,0);else if(from<buf.duration)s.start(t0,from);else return;T.srcs.push(s)};
   start(S.backing,T.chain.bk);if(!opt.noMe)start(compBuf,T.chain.meIn);
+  if(S.guideOn&&S.stems&&!S.stemOn[S.guideKey]){const gg=ctx.createGain();gg.gain.value=.35;gg.connect(master);T.guideG=gg;start(S.stems[S.guideKey],gg)}
   const bs=beatSec();T.nextBeat=Math.ceil((from-S.first)/bs-1e-6);
   T.metroT=setInterval(()=>{const ahead=ctx.currentTime+.15;for(;;){const tl=S.first+T.nextBeat*bs,ct=T.start+(tl-T.from);if(ct>ahead)break;const k=T.nextBeat;T.nextBeat++;if(ct<ctx.currentTime-.01)continue;if(S.metro||tl<T.countEnd)click(ct,((k%S.bpb)+S.bpb)%S.bpb===0)}},25);
   $('#bPlay').textContent='■';startVideos();
@@ -456,6 +538,7 @@ function play(from,opt={}){
 function stop(silent){
   for(const s of T.srcs)try{s.stop()}catch(e){}T.srcs=[];clearInterval(T.metroT);
   if(T.chain){try{T.chain.bus.disconnect()}catch(e){}T.chain=null}
+  if(T.guideG){try{T.guideG.disconnect()}catch(e){}T.guideG=null}
   if(T.playing&&!silent)S.ph=Math.max(0,pos());
   T.playing=false;$('#bPlay').textContent='▶';stopVideos();
 }
@@ -649,7 +732,7 @@ function draw(){
   const p=pos(),px=X(p);
   if(T.playing&&(px>w*.92||px<0)){S.v0=p-w*.1/S.pps;updScroll()}
   tc.fillStyle=R.on?'#ff4b3a':'#f3d34a';tc.fillRect(Math.round(X(pos())),0,2,TH);
-  const[b,bt]=barBeat(p);$('#lcdBar').textContent=(b>=1?b:'준비 '+(b-1))+'마디 '+bt+'박';$('#lcdTime').textContent=fmtT(p);
+  const[b,bt]=barBeat(p);$('#lcdBar').textContent=b>=1?b+'마디 '+bt+'박':'시작 전';$('#lcdTime').textContent=fmtT(p);
 }
 let drag=null;
 tl.addEventListener('pointerdown',e=>{const r=tl.getBoundingClientRect(),x=e.clientX-r.left;drag={x,t:Tm(x),moved:false};tl.setPointerCapture(e.pointerId)});
@@ -731,6 +814,180 @@ async function makeVideo(){
   $('#bDl').onclick=()=>save(blob,name);
   $('#makeInfo').textContent=ext==='mp4'?'다 만들었어요. 유튜브·릴스에 바로 올릴 수 있어요.':'다 만들었어요. 이 인터넷 창은 webm 형식으로만 만들 수 있어서, 유튜브는 바로 올릴 수 있지만 인스타그램은 mp4로 바꿔야 해요.';
 }
+
+/* ============================================================
+   보정 엔진 — 박자 보정(음 시작점 찾기 + 늘이고 줄이기), 음정 보정(음 높이 찾기 + 높이 바꾸기)
+   ============================================================ */
+const FIX={
+  time:{on:false,grid:.25,str:70,keep:true},
+  pitch:{on:false,inst:'mid',key:'chrom',mode:'natural',str:80,ref:440},
+  abOff:false,info:''
+};
+
+/* ---------- 음 시작점 찾기 ---------- */
+function detectOnsets(x,sr){
+  const N=1024,hop=Math.round(sr/200),{flux,rms}=spectralFlux(x,sr,N,hop),n=flux.length;
+  const avg=movingAvg(flux,12);let mx=0,rmx=0;for(let i=0;i<n;i++){if(flux[i]>mx)mx=flux[i];if(rms[i]>rmx)rmx=rms[i]}
+  const minGap=Math.round(.07*sr/hop),out=[];let last=-1e9;
+  for(let i=1;i<n-1;i++){
+    const v=flux[i];
+    if(v>=flux[i-1]&&v>flux[i+1]&&v>avg[i]*1.6+mx*.04&&rms[i+1]>rmx*.02&&i-last>=minGap){out.push(refineOnset(x,i*hop+N/2,N));last=i}
+  }
+  return out;
+}
+function refineOnset(x,c,N){
+  const B=32,s=Math.max(0,Math.round(c-N*.75)),e=Math.min(x.length,Math.round(c+N/2));let best=c,bd=-1,prev=0;
+  for(let p=s;p+B<=e;p+=B){let en=0;for(let j=0;j<B;j++){const v=x[p+j];en+=v*v}const d=en-prev*1.5;if(d>bd){bd=d;best=p}prev=en}
+  return best;
+}
+
+/* ---------- 박자 보정 ---------- */
+function timeFix(x,sr){
+  const o=FIX.time,g=beatSec()*o.grid,str=o.str/100,keep=o.keep?.35:.5,len=x.length;
+  const ons=detectOnsets(x,sr);
+  const aIn=[0],aOut=[0];let moved=0;
+  for(const s of ons){
+    const t=s/sr,q=S.first+Math.round((t-S.first)/g)*g,d=q-t;
+    let tgt=t;if(Math.abs(d)<=keep*g)tgt=t+d*str;
+    const so=Math.round(tgt*sr),pi=aIn[aIn.length-1],po=aOut[aOut.length-1];
+    if(s-pi<sr*.02||so-po<sr*.02)continue;
+    const ratio=(so-po)/(s-pi);if(ratio<.5||ratio>2)continue;
+    aIn.push(s);aOut.push(so);if(Math.abs(so-s)>sr*.002)moved++;
+  }
+  aIn.push(len);aOut.push(len);
+  if(!moved)return{y:x,moved:0,total:ons.length};
+  const map=s=>{let lo=0,hi=aOut.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(aOut[m]<=s)lo=m;else hi=m}const f=(s-aOut[lo])/((aOut[hi]-aOut[lo])||1);return aIn[lo]+f*(aIn[hi]-aIn[lo])};
+  const y=wsola([x],len,map,sr)[0];
+  // 소리 없는 곳은 그대로 0 (늘이고 줄일 때 생긴 잔소리 없애기)
+  return{y,moved,total:ons.length};
+}
+
+/* ---------- 음 높이 찾기 ---------- */
+const INST={bass:[30,420],mid:[70,1300],vocal:[70,1000]};
+function yinTrack(x,sr,fmin,fmax){
+  const ds=Math.max(1,Math.round(sr/11025)),srd=sr/ds,n=Math.floor(x.length/ds),y=new Float32Array(n);
+  for(let i=0;i<n;i++){let s=0;for(let k=0;k<ds;k++)s+=x[i*ds+k];y[i]=s/ds}
+  const tMin=Math.max(2,Math.floor(srd/fmax)),tMax=Math.ceil(srd/fmin),W=Math.max(tMax,Math.round(srd*.025)),hop=Math.round(srd*.01);
+  const F=Math.max(0,Math.floor((n-W-tMax)/hop)),f0=new Float32Array(F),d=new Float32Array(tMax+2);
+  for(let f=0;f<F;f++){
+    const o=f*hop;let e=0;for(let j=0;j<W;j++)e+=y[o+j]*y[o+j];if(Math.sqrt(e/W)<.004)continue;
+    for(let tau=1;tau<=tMax+1;tau++){let s=0;for(let j=0;j<W;j++){const df=y[o+j]-y[o+j+tau];s+=df*df}d[tau]=s}
+    let run=0,tau=-1;const dn=new Float32Array(tMax+2);dn[0]=1;
+    for(let t=1;t<=tMax+1;t++){run+=d[t];dn[t]=run>0?d[t]*t/run:1}
+    for(let t=tMin;t<=tMax;t++)if(dn[t]<.15){while(t+1<=tMax&&dn[t+1]<dn[t])t++;tau=t;break}
+    if(tau<0){let bm=1;for(let t=tMin;t<=tMax;t++)if(dn[t]<bm){bm=dn[t];tau=t}if(bm>.3)tau=-1}
+    if(tau<0)continue;
+    const a=dn[tau-1],b=dn[tau],c=dn[tau+1],den=a-2*b+c;const tr=den>0?tau+.5*(a-c)/den:tau;
+    f0[f]=srd/tr;
+  }
+  return{f0,hopS:hop*ds,c0:(W/2)*ds};
+}
+
+/* ---------- 음정 보정 ---------- */
+const SCALES={M:[0,2,4,5,7,9,11],m:[0,2,3,5,7,8,10]};
+function allowedSet(){const k=FIX.pitch.key;if(k==='chrom')return null;const root=+k.slice(0,-1),sc=SCALES[k.slice(-1)];return new Set(sc.map(v=>(v+root)%12))}
+function nearestNote(m,set){const r=Math.round(m);if(!set)return r;let best=r,bd=99;for(let k=r-3;k<=r+3;k++){if(set.has(((k%12)+12)%12)&&Math.abs(k-m)<bd){bd=Math.abs(k-m);best=k}}return best}
+function pitchFix(x,sr){
+  const p=FIX.pitch,[fmin,fmax]=INST[p.inst]||INST.mid,str=p.str/100,set=allowedSet();
+  const {f0,hopS,c0}=yinTrack(x,sr,fmin,fmax),F=f0.length;
+  const midi=new Float32Array(F),sh=new Float32Array(F);
+  for(let f=0;f<F;f++)midi[f]=f0[f]>0?69+12*Math.log2(f0[f]/p.ref):NaN;
+  // 잠깐 튀는 값 없애기 (앞뒤와 1음 넘게 다르면 소리 없음으로)
+  for(let f=1;f<F-1;f++)if(f0[f]>0&&!(Math.abs(midi[f]-midi[f-1])<1||Math.abs(midi[f]-midi[f+1])<1)){f0[f]=0;midi[f]=NaN}
+  let notes=0,fixed=0;
+  if(p.mode==='natural'){
+    let s=0;
+    while(s<F){if(!(f0[s]>0)){s++;continue}let e=s+1;while(e<F&&f0[e]>0&&Math.abs(midi[e]-midi[e-1])<.7)e++;
+      if(e-s>=3){const arr=Array.from(midi.slice(s,e)).sort((a,b)=>a-b),med=arr[arr.length>>1],tg=nearestNote(med,set),dv=(tg-med)*str;notes++;if(Math.abs(tg-med)>.08)fixed++;for(let f=s;f<e;f++)sh[f]=dv}
+      s=e}
+  }else{
+    for(let f=0;f<F;f++)if(f0[f]>0)sh[f]=(nearestNote(midi[f],set)-midi[f])*str;
+    const t=Float32Array.from(sh);for(let f=1;f<F-1;f++)if(f0[f]>0)sh[f]=(t[f-1]*.25+t[f]*.5+t[f+1]*.25);
+    let s=0;while(s<F){if(!(f0[s]>0)){s++;continue}let e=s+1;while(e<F&&f0[e]>0&&Math.abs(midi[e]-midi[e-1])<.7)e++;if(e-s>=3){notes++;let mm=0;for(let f=s;f<e;f++)mm=Math.max(mm,Math.abs(sh[f]));if(mm>.08*str)fixed++}s=e}
+  }
+  if(!fixed)return{y:x,notes,fixed:0};
+  const N=x.length,uP=Math.round(.004*sr);
+  const fi=s=>Math.max(0,Math.min(F-1,Math.round((s-c0)/hopS)));
+  const Pat=s=>{const f=fi(s);return f0[f]>0?sr/f0[f]:uP};
+  const Rat=s=>{const u=(s-c0)/hopS,a=Math.max(0,Math.min(F-1,Math.floor(u))),b=Math.min(F-1,a+1),w=Math.max(0,Math.min(1,u-a));return Math.pow(2,(sh[a]*(1-w)+sh[b]*w)/12)};
+  const marks=[];for(let m=0;m<N;m+=Math.max(1,Math.round(Pat(m))))marks.push(m);
+  const out=new Float32Array(N),ws=new Float32Array(N);
+  let ts=0,k=0;
+  while(ts<N){
+    while(k+1<marks.length&&Math.abs(marks[k+1]-ts)<=Math.abs(marks[k]-ts))k++;
+    const ma=marks[k],P=Pat(ma),L=Math.max(2,Math.round(P)),r=Rat(ts),c=Math.round(ts);
+    for(let j=-L;j<L;j++){const si=c+j,ai=ma+j;if(si<0||si>=N||ai<0||ai>=N)continue;const w=.5-.5*Math.cos(Math.PI*(j+L)/L);out[si]+=x[ai]*w;ws[si]+=w}
+    ts+=Math.max(1,P/r);
+  }
+  for(let i=0;i<N;i++)out[i]=ws[i]>.15?out[i]/ws[i]:x[i];
+  // 고친 곳만 바꾸고 나머지는 원래 소리 그대로 (부드럽게 이어 붙이기)
+  const act=new Float32Array(F);for(let f=0;f<F;f++)act[f]=Math.abs(sh[f])>.01?1:0;
+  const act2=new Float32Array(F);for(let f=0;f<F;f++)act2[f]=Math.max(act[f],act[f-1]||0,act[f+1]||0);
+  for(let i=0;i<N;i++){const u=(i-c0)/hopS,a=Math.max(0,Math.min(F-1,Math.floor(u))),b=Math.min(F-1,a+1),w=Math.max(0,Math.min(1,u-a)),g=act2[a]*(1-w)+act2[b]*w;if(g<1)out[i]=x[i]*(1-g)+out[i]*g}
+  return{y:out,notes,fixed};
+}
+
+
+/* ---------- 반주 분리 ---------- */
+const ORT_URL='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/',DEMUCS_URL='https://cdn.jsdelivr.net/npm/demucs-web@1.0.2/src/index.js';
+const MODEL_URL=new URLSearchParams(location.search).get('model')||'https://huggingface.co/timcsy/demucs-web-onnx/resolve/main/htdemucs_embedded.onnx';
+const STEM_NAME={drums:'드럼',bass:'베이스',other:'그 밖의 악기 (기타·건반 등)',vocals:'보컬'};
+let demucs=null;
+function sepProg(p,txt){$('#sepProg').style.display='block';$('#sepProg i').style.width=Math.round(p*100)+'%';if(txt)$('#sepInfo').textContent=txt}
+async function getModel(){
+  let cache=null;try{cache=await caches.open('aoj-studio-model-v1');const hit=await cache.match(MODEL_URL);if(hit){sepProg(0,'저장해 둔 인공지능 모델을 여는 중…');return await hit.arrayBuffer()}}catch(e){}
+  const res=await fetch(MODEL_URL);if(!res.ok)throw new Error('model '+res.status);
+  const total=+res.headers.get('content-length')||180e6,rd=res.body.getReader(),parts=[];let got=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;sepProg(got/total,`인공지능 모델 받는 중… ${(got/1048576).toFixed(0)} / ${(total/1048576).toFixed(0)}MB (처음 한 번만)`)}
+  const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
+  try{if(cache)await cache.put(MODEL_URL,new Response(buf.slice(0)))}catch(e){}
+  return buf.buffer;
+}
+async function separate(){
+  if(!S.original){toast('먼저 원곡 파일을 넣어 주세요.');return}
+  if(T.playing)stop();
+  const inst=$('#sepInst').value;$('#bSep').disabled=true;
+  try{
+    if(!demucs){
+      sepProg(0,'분리 도구를 불러오는 중…');
+      const ort=await import(ORT_URL+'ort.webgpu.bundle.min.mjs');ort.env.wasm.wasmPaths=ORT_URL;ort.env.wasm.numThreads=1;
+      const gpu0=!!navigator.gpu&&!!(await navigator.gpu.requestAdapter().catch(()=>null));if(!gpu0)ort.env.wasm.proxy=true;
+      const {DemucsProcessor}=await import(DEMUCS_URL);
+      const gpu=gpu0;
+      const proc=new DemucsProcessor({ort,sessionOptions:{executionProviders:gpu?['webgpu','wasm']:['wasm']},onProgress:i=>sepProg(i.progress,`나누는 중… ${Math.round(i.progress*100)}% (${i.currentSegment}/${i.totalSegments})`)});
+      const mb=await getModel();sepProg(1,'인공지능 모델을 준비하는 중…');await proc.loadModel(mb);demucs={proc,gpu};
+    }
+    sepProg(0,demucs.gpu?'나누는 중… (그래픽 카드 사용)':'나누는 중… (그래픽 카드를 못 써서 오래 걸려요. 창을 닫지 마세요)');
+    const src=S.original,len=Math.ceil(src.duration*44100),oc=new OfflineAudioContext(2,len,44100),bs=oc.createBufferSource();bs.buffer=src;bs.connect(oc.destination);bs.start();
+    const r44=await oc.startRendering();
+    const res=await demucs.proc.separate(r44.getChannelData(0),r44.getChannelData(1));
+    S.stems={};for(const k of ['drums','bass','other','vocals']){const b=ctx.createBuffer(2,len,44100);b.getChannelData(0).set(res[k].left);b.getChannelData(1).set(res[k].right);S.stems[k]=b}
+    S.stemOn={drums:true,bass:true,other:true,vocals:true};S.stemOn[inst]=false;S.guideKey=inst;
+    rebuildBacking();renderStems();$('#stemList').hidden=false;sepProg(1,`다 나눴어요. "${STEM_NAME[inst]}" 소리를 뺀 반주로 바꿨어요.`);
+    toast('반주 분리를 마쳤어요. 재생해서 들어 보세요.');
+  }catch(e){console.error(e);$('#sepInfo').textContent='반주 분리에 실패했어요. 컴퓨터용 크롬 최신판에서 다시 해 보세요. ('+(e.message||e)+')';$('#sepProg').style.display='none'}
+  $('#bSep').disabled=false;
+}
+function rebuildBacking(){
+  const ks=Object.keys(S.stems),len=S.stems[ks[0]].length,b=ctx.createBuffer(2,len,44100),L=b.getChannelData(0),R=b.getChannelData(1);
+  for(const k of ks){if(!S.stemOn[k])continue;const a=S.stems[k].getChannelData(0),c=S.stems[k].getChannelData(1);for(let i=0;i<len;i++){L[i]+=a[i];R[i]+=c[i]}}
+  S.backing=b;pk.bk=peaksOf(mixMono(b),44100);restart();draw();
+}
+function renderStems(){$('#stems').innerHTML=Object.keys(STEM_NAME).map(k=>`<label class="item" style="cursor:pointer"><input type="checkbox" data-stem="${k}" ${S.stemOn[k]?'checked':''}><span class="t">${STEM_NAME[k]} <small>${S.stemOn[k]?'반주에 넣음':'뺌'}</small></span><button type="button" data-stemdl="${k}">받기</button></label>`).join('')}
+$('#bSep').onclick=separate;
+$('#stems').onchange=e=>{const c=e.target.closest('[data-stem]');if(!c)return;S.stemOn[c.dataset.stem]=c.checked;rebuildBacking();renderStems()};
+$('#stems').onclick=async e=>{const b=e.target.closest('[data-stemdl]');if(!b)return;e.preventDefault();const k=b.dataset.stemdl;save(encodeWAV(S.stems[k]),baseName()+' '+STEM_NAME[k].split(' ')[0]+'.wav')};
+$('#guideOn').onchange=e=>{S.guideOn=e.target.checked;restart()};
+
+/* ---------- 보정 화면 ---------- */
+(function(){const names=['도','도#','레','레#','미','파','파#','솔','솔#','라','라#','시'];let h='<option value="chrom">모르겠어요 (모든 반음에 맞추기)</option>';for(let i=0;i<12;i++)h+=`<option value="${i}M">${names[i]} 장조</option>`;for(let i=0;i<12;i++)h+=`<option value="${i}m">${names[i]} 단조</option>`;$('#pKey').innerHTML=h})();
+const fixSet=()=>{FIX.time.on=$('#qOn').checked;FIX.time.grid=+$('#qGrid').value;FIX.time.str=+$('#qStr').value;FIX.time.keep=$('#qKeep').checked;
+  FIX.pitch.on=$('#pOn').checked;FIX.pitch.inst=$('#pInst').value;FIX.pitch.key=$('#pKey').value;FIX.pitch.mode=$('#pMode').value;FIX.pitch.str=+$('#pStr').value;FIX.pitch.ref=+$('#pRef').value||440;
+  $('#qStrV').textContent=FIX.time.str+'%';$('#pStrV').textContent=FIX.pitch.str+'%'};
+['#qOn','#qGrid','#qStr','#qKeep','#pOn','#pInst','#pKey','#pMode','#pStr','#pRef'].forEach(id=>$(id).addEventListener('input',fixSet));
+$('#bFix').onclick=()=>{fixSet();if(!compPlain){toast('먼저 녹음해 주세요.');return}if(!FIX.time.on&&!FIX.pitch.on){toast('박자 보정이나 음정 보정을 켜 주세요.');return}applyFixes()};
+$('#abOff').onchange=e=>{FIX.abOff=e.target.checked;setCompBuf();restart();draw()};
+window.__T={timeFix,pitchFix,yinTrack,detectOnsets,FIX};
 
 /* ---------- 시작 ---------- */
 addEventListener('beforeunload',e=>{if(S.takes.length){e.preventDefault();e.returnValue=''}});
