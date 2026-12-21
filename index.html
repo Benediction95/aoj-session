@@ -213,6 +213,8 @@ body[data-tab=room] .wrap{max-width:1180px}
 .ty{display:inline-block;font-size:12px;font-weight:700;background:var(--pt);color:#fff;border-radius:999px;padding:1px 9px;margin-right:6px;vertical-align:2px}
 .ex.end{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .ex.open{color:var(--mint);border-color:var(--mint)}
+.ex.done{background:#16a34a;color:#fff;border-color:#16a34a;font-weight:700}
+.donebar{margin:0 0 12px;padding:10px 14px;border-radius:10px;background:rgba(22,163,74,.14);border:1px solid rgba(22,163,74,.45)}
 .slots{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .slot{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;padding:12px 4px;border-bottom:1px solid var(--line)}
 .slot>b{min-width:6.5em}.slot .st{flex:1;min-width:8em;text-align:right}
@@ -357,6 +359,7 @@ dialog h2{font-weight:800}
 [hidden]{display:none!important}
 dialog h2{margin:0 0 6px;font-size:17px}
 </style>
+<dialog id="doneWin" aria-labelledby="doneTitle"><div class="gin"><h2 id="doneTitle" style="margin:0 0 8px">의뢰를 완료할까요?</h2><p id="doneMsg" style="margin:0 0 16px"></p><div class="bar"><span class="sp"></span><button data-act="doneNo">아니요</button><button class="main" data-act="doneYes">완료하기</button></div></div></dialog>
 <dialog id="gate"><div class="gin">
   <h2 id="gTitle">AOJ Session</h2>
   <div class="seg" id="gTabs"><button type="button" data-gate="login" aria-pressed="true">로그인</button><button type="button" data-gate="join" aria-pressed="false">회원가입</button></div>
@@ -685,8 +688,8 @@ if(S.v<8){const d={'드럼치는곰':['https://www.youtube.com/watch?v=aqz-KE-bp
 const myRoles=()=>S.users[S.me]?.roles||[];
 const past=p=>!!p.due&&p.due<today();
 const closed=p=>past(p)||p.parts.every(s=>s.taker);
-const END='<span class="ex end">모집 마감</span>';
-const rowHtml=p=>`<li><button class="row" data-act="open" data-id="${p.id}"><b>${p.type?`<span class="ty">${esc(p.type)}</span>`:''}제목 : ${esc(p.title)}${closed(p)?END:''}${p.sample?'<span class="ex">예시</span>':''}</b>
+const END='<span class="ex end">모집 마감</span>',DONE='<span class="ex done">완료</span>';
+const rowHtml=p=>`<li><button class="row" data-act="open" data-id="${p.id}"><b>${p.type?`<span class="ty">${esc(p.type)}</span>`:''}제목 : ${esc(p.title)}${p.done?DONE:closed(p)?END:''}${p.sample?'<span class="ex">예시</span>':''}</b>
   <small>${p.parts.map(s=>esc(s.role)+(s.taker?'(마감)':'')).join(', ')}${p.due?' · 기한 '+esc(p.due.slice(5).replace('-','/')):''} · ${esc(p.author)}${p.files.length?' · 파일 '+p.files.length:''}${p.comments.length?' · 댓글 '+p.comments.length:''}</small></button></li>`;
 const listHtml=(a,empty)=>a.length?`<ul class="list">${a.map(rowHtml).join('')}</ul>`:`<p class="empty">${empty}</p>`;
 /* ---------- 저장 창고 연결: 닿으면 실제 저장, 막힌 곳(미리보기)에서는 이 기기에만 저장 ---------- */
@@ -823,19 +826,21 @@ function renderBoard(){
   }
   if(view.name=='post'){
     const p=S.posts.find(x=>x.id==view.id);if(!p){view={name:'list'};return renderBoard()}
-    const id=ytId(p.yt),R=myRoles(),own=p.author==S.me;
+    const id=ytId(p.yt),R=myRoles(),own=p.author==S.me,lock=!!p.done;
     const slot=(s,i)=>{let st;
-      if(s.taker)st=`<span class="st"><b>${esc(s.taker)}</b>${END}</span>${s.taker==S.me?`<button data-act="untake" data-i="${i}">참여 취소</button>`:own?`<button data-act="untake" data-i="${i}">다시 모집</button>`:''}`;
+      if(lock)st=s.taker?`<span class="st"><b>${esc(s.taker)}</b></span>`:'<span class="st note">참여자 없이 완료</span>';
+      else if(s.taker)st=`<span class="st"><b>${esc(s.taker)}</b>${END}</span>${s.taker==S.me?`<button data-act="untake" data-i="${i}">참여 취소</button>`:own?`<button data-act="untake" data-i="${i}">다시 모집</button>`:''}`;
       else if(past(p))st=`<span class="st">기한이 지나 마감됐어요${END}</span>`;
       else if(own)st='<span class="st">모집 중</span>';
       else if(R.includes(s.role))st=`<span class="st">모집 중</span><button class="main" data-act="take" data-i="${i}">참여하기</button>`;
       else st='<span class="st note">내 파트가 아니에요</span>';
       const F=s.files||[],me=s.taker&&s.taker==S.me;let up='';
-      if(s.taker&&(me||own))up=`<div class="up"><b>${esc(s.taker)}님이 올린 작업 파일 ${F.length}</b>${F.length?`<ul class="files">${F.map((f,j)=>`<li>${ftag(f.name)}<span>${flink(f)}</span><small class="note">${size(f.size)} · ${day(f.t)}</small>${me?`<button data-act="rmUp" data-i="${i}" data-j="${j}">빼기</button>`:''}</li>`).join('')}</ul>`:`<p class="note">${me?'녹음한 파일을 여기에 올려주세요.':'아직 올라온 파일이 없어요.'}</p>`}
-        ${me?`<label class="upbtn">음원·영상 파일 올리기<input type="file" multiple accept="audio/*,video/*,.zip" data-up="${i}"></label><p class="note">음원 파일과 영상 파일을 함께, 여러 개 한 번에 고를 수 있어요. ${DRIVE?'올린 파일은 구글드라이브의 이 의뢰 폴더에 저장돼요.':'지금은 파일 이름과 크기만 남고, 구글드라이브를 연결하면 AOJ Session 폴더에 저장됩니다.'}</p>`:''}</div>`;
+      if(s.taker&&(me||own))up=`<div class="up"><b>${esc(s.taker)}님이 올린 작업 파일 ${F.length}</b>${F.length?`<ul class="files">${F.map((f,j)=>`<li>${ftag(f.name)}<span>${flink(f)}</span><small class="note">${size(f.size)} · ${day(f.t)}</small>${me&&!lock?`<button data-act="rmUp" data-i="${i}" data-j="${j}">빼기</button>`:''}</li>`).join('')}</ul>`:`<p class="note">${me&&!lock?'녹음한 파일을 여기에 올려주세요.':'올라온 파일이 없어요.'}</p>`}
+        ${me&&!lock?`<label class="upbtn">음원·영상 파일 올리기<input type="file" multiple accept="audio/*,video/*,.zip" data-up="${i}"></label><p class="note">음원 파일과 영상 파일을 함께, 여러 개 한 번에 고를 수 있어요. ${DRIVE?'올린 파일은 구글드라이브의 이 의뢰 폴더에 저장돼요.':'지금은 파일 이름과 크기만 남고, 구글드라이브를 연결하면 AOJ Session 폴더에 저장됩니다.'}</p>`:''}</div>`;
       return`<li class="slot"><b>${esc(s.role)}</b><span class="pay">${esc(s.pay)}</span>${st}${up}</li>`};
-    el.innerHTML=`<div class="post"><div class="bar"><button data-act="list">목록으로</button><span class="sp"></span>${teamOf(p)?teamBtn(p,'main'):''}${own?`<button data-act="delPost">글 지우기</button>`:''}</div>
-    ${p.type?`<span class="ty">${esc(p.type)}</span>`:''}${closed(p)?END:'<span class="ex open">모집 중</span>'}${p.sample?'<span class="ex">보기용 예시</span>':''}
+    el.innerHTML=`<div class="post"><div class="bar"><button data-act="list">목록으로</button><span class="sp"></span>${teamOf(p)?teamBtn(p,'main'):''}${own&&!lock?`<button data-act="donePost">완료</button><button data-act="delPost">글 지우기</button>`:''}</div>
+    ${lock?`<p class="donebar"><b>완료된 의뢰예요.</b> ${day(p.done)}에 작성자가 완료해서 참여자와 파일이 그대로 고정됐어요. 더는 바꿀 수 없습니다.</p>`:''}
+    ${p.type?`<span class="ty">${esc(p.type)}</span>`:''}${lock?DONE:closed(p)?END:'<span class="ex open">모집 중</span>'}${p.sample?'<span class="ex">보기용 예시</span>':''}
     <h3>${esc(p.title)}</h3>
     <div class="meta"><span>작성자 <a href="#" data-act="visit" data-nick="${esc(p.author)}">${esc(p.author)}</a></span><span>${day(p.t)} 올림</span>${p.due?`<span>마감기한 ${esc(p.due)}${past(p)?' (지남)':''}</span>`:''}</div>
     <div class="body">${esc(p.body)}</div>
@@ -847,7 +852,7 @@ function renderBoard(){
     <form class="line" id="cForm"><input id="cText" maxlength="200" placeholder="궁금한 점을 남겨보세요" aria-label="댓글"><button class="main">남기기</button></form></div></div>`;
     return;
   }
-  const R=myRoles(),rows=S.posts.filter(p=>(filt.part=='전체'||p.parts.some(s=>s.role==filt.part))&&(!filt.mine||p.parts.some(s=>R.includes(s.role)&&!s.taker&&!past(p)))).sort((a,b)=>b.t-a.t);
+  const R=myRoles(),rows=S.posts.filter(p=>(filt.part=='전체'||p.parts.some(s=>s.role==filt.part))&&(!filt.mine||p.parts.some(s=>R.includes(s.role)&&!s.taker&&!past(p)&&!p.done))).sort((a,b)=>b.t-a.t);
   el.innerHTML=`<div class="bar"><h2 style="margin:0">구인 의뢰 게시판</h2><span class="sp"></span><button class="main" data-act="write">의뢰하기</button></div>
   <div class="bar">${['전체',...PARTS].map(k=>`<button class="chip" data-part="${k}" aria-pressed="${filt.part==k}">${k}</button>`).join('')}<button class="chip" data-mine="1" aria-pressed="${filt.mine}">내 파트 모집 중만</button></div>
   ${listHtml(rows,'이 조건에 맞는 의뢰가 아직 없어요. 첫 의뢰를 올려보세요.')}`;
@@ -963,6 +968,9 @@ document.addEventListener('click',e=>{
     case'open':view={name:'post',id:d.id};showTab('board');renderBoard();window.scrollTo(0,0);break;
     case'take':if(ONLINE){act('aoj_part_take',{p_id:view.id,p_idx:+d.i});break}{const p=post(),s=p?.parts[+d.i];if(s&&!s.taker&&!past(p)&&p.author!=S.me&&myRoles().includes(s.role)){s.taker=S.me;const L=(S.teams=S.teams||{})[p.id]=teamMsgs(p.id);L.push({id:L.length+1,from:null,text:S.me+'님이 '+s.role+' 파트에 참여했어요.',t:Date.now()});save()}renderBoard();renderInfo();break}
     case'untake':if(ONLINE){act('aoj_part_untake',{p_id:view.id,p_idx:+d.i});break}{const p=post(),s=p?.parts[+d.i];if(s&&(s.taker==S.me||p.author==S.me)){s.taker=null;s.files=[];save()}renderBoard();renderInfo();break}
+    case'donePost':{const p=post();if(!p||p.author!=S.me||p.done)break;const open=p.parts.filter(x=>!x.taker).length;$('#doneMsg').textContent=(open?`아직 참여자가 없는 파트가 ${open}개 있어요. `:'')+'완료하면 참여자와 올라온 파일이 지금 그대로 고정되고, 참여·취소·파일 올리기·글 지우기를 더는 할 수 없어요. 되돌릴 수 없습니다.';$('#doneWin').showModal();break}
+    case'doneNo':$('#doneWin').close();break;
+    case'doneYes':{$('#doneWin').close();const p=post();if(!p||p.author!=S.me)break;if(ONLINE){act('aoj_post_done',{p_id:p.id});break}p.done=Date.now();const L=(S.teams=S.teams||{})[p.id]=teamMsgs(p.id);L.push({id:L.length+1,from:null,text:S.me+'님이 의뢰를 완료했어요. 이제 내용이 고정됩니다.',t:Date.now()});save();renderBoard();renderInfo();tell('의뢰를 완료했어요.');break}
     case'delPost':if(ONLINE){const pid=view.id;view={name:'list'};act('aoj_post_delete',{p_id:pid});break}S.posts=S.posts.filter(p=>p.id!=view.id);view={name:'list'};save();renderBoard();renderInfo();break;
     case'rmGuest':{const g=r.guest[+d.i];if(ONLINE){if(g)act('aoj_guest_rm',{p_gid:g.id});break}if(g&&S.me&&(roomOf==S.me||g.from==S.me)){r.guest.splice(+d.i,1);save()}renderRoom();break}
     case'rmUp':{const x=post()?.parts[+d.i];if(ONLINE){act('aoj_part_file_rm',{p_id:view.id,p_idx:+d.i,p_j:+d.j});break}if(x&&x.taker==S.me){x.files.splice(+d.j,1);save()}renderBoard();renderInfo();break}
