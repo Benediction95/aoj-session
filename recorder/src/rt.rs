@@ -7,7 +7,7 @@
 //! - 지연 측정(루프백)으로 드라이버가 알려 주는 시각의 오차를 따로 재서 더해요.
 
 use crate::reverb::Reverb;
-use crate::synth::Synth;
+use crate::tone::Synth;
 use arc_swap::ArcSwap;
 use parking_lot::Mutex;
 use ringbuf::traits::{Consumer, Observer, Producer};
@@ -24,6 +24,8 @@ pub struct Guide {
     /// 전에 녹음한 내 악기 (me_ch 채널이 번갈아 놓임, 없으면 빈 칸). 다시 녹음하는 구간에서는 들리지 않아요
     pub me: Arc<Vec<f32>>,
     pub me_ch: usize,
+    /// 녹음한 미디 (가이드 위치 표본, 메시지). 시간 순서
+    pub midi: Arc<Vec<(i64, [u8; 3])>>,
     pub frames: u64,
     pub bpm: f64,
     pub first: f64,
@@ -31,7 +33,7 @@ pub struct Guide {
 }
 impl Guide {
     pub fn empty() -> Self {
-        Guide { data: Arc::default(), me: Arc::default(), me_ch: 1, frames: 0, bpm: 120.0, first: 0.0, bpb: 4 }
+        Guide { data: Arc::default(), me: Arc::default(), me_ch: 1, midi: Arc::default(), frames: 0, bpm: 120.0, first: 0.0, bpb: 4 }
     }
     /// 가이드 위치 g 의 소리 (다시 녹음하는 구간이면 전에 녹음한 것은 뺌)
     #[inline]
@@ -117,6 +119,9 @@ pub struct Core {
     /// 섞을 때 자리 (0 가운데, 1 왼쪽, 2 오른쪽)
     pub cap_pan: [AtomicU8; 32],
     pub cap_lv: [AtomicU32; 32],
+    /// 말하기용 입력 번호 (녹음에는 안 들어가고 상대에게만 들림). 255 = 없음
+    pub talk_in: AtomicU8,
+    pub talk_lv: AtomicU32,
     /// 상대방에게 보낼 소리(가이드 + 연주)를 만들지
     pub air_on: AtomicBool,
     pub air_gain: AtomicU32,
@@ -124,6 +129,7 @@ pub struct Core {
     /// 건반 소리 기록 (출력 표본 번호로 찾음). 보낼 소리를 만들 때 연주자가 들은 순간에 맞춰 꺼냄
     pub syn_hist: Box<[AtomicU32]>,
     pub syn_on: AtomicBool,
+    pub tone: AtomicU8,
     /// 시계 맞추기: 출력 표본 0 이 만들어진 시각(초, EPOCH 기준)의 추정값
     pub clk: AtomicU64,
 }
@@ -179,11 +185,14 @@ impl Core {
             cap: Default::default(),
             cap_pan: Default::default(),
             cap_lv: Default::default(),
+            talk_in: AtomicU8::new(255),
+            talk_lv: AtomicU32::new(0),
             air_on: AtomicBool::new(false),
             air_gain: AtomicU32::new(1.0f32.to_bits()),
             talk_gain: AtomicU32::new(1.0f32.to_bits()),
-            syn_hist: (0..HIST).map(|_| AtomicU32::new(0)).collect(),
+            syn_hist: (0..HIST * 2).map(|_| AtomicU32::new(0)).collect(),
             syn_on: AtomicBool::new(false),
+            tone: AtomicU8::new(0),
             clk: AtomicU64::new(f64::MAX.to_bits()),
         })
     }
@@ -241,6 +250,8 @@ pub struct OutState {
     pub talking: bool,
     pub midi: HeapCons<[u8; 3]>,
     pub syn: Synth,
+    /// 녹음한 미디를 다시 들려주는 소리
+    pub pb: Player,
 }
 
 /// 입력 콜백 쪽 상태
@@ -255,6 +266,61 @@ pub struct InState {
 }
 
 /// interleaved 출력 버퍼를 채움. playback_time = 첫 표본이 스피커로 나가는 시각(초)
+/// 녹음한 미디를 곡 위치에 맞춰 연주
+pub struct Player {
+    pub syn: Synth,
+    i: usize,
+    from: Option<u64>,
+    seen: usize,
+}
+impl Player {
+    pub fn new(sr: u32) -> Self {
+        Player { syn: Synth::new(sr), i: 0, from: None, seen: 0 }
+    }
+    /// 새로 재생하거나 멈추면 자리를 다시 잡음. 그 자리에서 이미 눌려 있던 음은 바로 이어서 냄
+    fn sync(&mut self, from: Option<u64>, start: i64, g: &Guide) {
+        let id = Arc::as_ptr(&g.midi) as usize;
+        if from == self.from && id == self.seen {
+            return;
+        }
+        (self.from, self.seen) = (from, id);
+        self.syn.cut();
+        if from.is_none() {
+            return;
+        }
+        self.i = g.midi.partition_point(|e| e.0 < start);
+        let mut on = [0u8; 128];
+        let mut pedal = 0;
+        for (_, m) in &g.midi[..self.i] {
+            match m[0] & 0xf0 {
+                0x90 => on[(m[1] & 127) as usize] = m[2],
+                0x80 => on[(m[1] & 127) as usize] = 0,
+                0xb0 if m[1] == 64 => pedal = m[2],
+                0xb0 if m[1] == 1 || m[1] == 11 => self.syn.event(*m),
+                _ => {}
+            }
+        }
+        self.syn.event([0xb0, 64, pedal]);
+        for (n, v) in on.iter().enumerate().filter(|x| *x.1 > 0) {
+            self.syn.event([0x90, n as u8, *v]);
+        }
+    }
+    /// 다시 녹음하는 구간에서는 전에 친 음을 내지 않음
+    #[inline]
+    fn step(&mut self, g: i64, off: (i64, i64), gd: &Guide) {
+        let mute = g >= off.0 && g < off.1;
+        if mute && g == off.0 {
+            self.syn.off();
+        }
+        while let Some((_, m)) = gd.midi.get(self.i).filter(|e| e.0 <= g) {
+            if !(mute && (m[0] & 0xf0 == 0x90 || m[0] & 0xf0 == 0xb0)) {
+                self.syn.event(*m);
+            }
+            self.i += 1;
+        }
+    }
+}
+
 pub fn process_output(core: &Core, st: &mut OutState, out: &mut [f32], channels: usize, playback_time: f64) {
     let frames = out.len() / channels.max(1);
     let base = core.out_frames.load(Acquire);
@@ -269,6 +335,9 @@ pub fn process_output(core: &Core, st: &mut OutState, out: &mut [f32], channels:
         st.syn.event(m);
     }
     let syn_on = core.syn_on.load(Relaxed);
+    let tone = core.tone.load(Relaxed);
+    st.syn.set_tone(tone);
+    st.pb.syn.set_tone(tone);
     let guide = core.guide.load();
     let playing = core.playing.load(Acquire);
     let stop_at = core.stop_at.load(Acquire);
@@ -305,11 +374,15 @@ pub fn process_output(core: &Core, st: &mut OutState, out: &mut [f32], channels:
     let lt = core.lt_start.load(Acquire);
     let lt_step = (sr * LT_STEP) as i64;
     let me_off = (core.me_off_from.load(Acquire), core.me_off_to.load(Acquire));
+    st.pb.sync(playing.then(|| core.play_start_out.load(Acquire)), start_g, &guide);
     for i in 0..frames {
         let mut l = 0.0f32;
         let mut r = 0.0f32;
         if playing {
             let g = core.guide_pos_of_out((base + i as u64) as i64);
+            if syn_on && g >= start_g {
+                st.pb.step(g, me_off, &guide);
+            }
             if g >= start_g && g >= 0 && (g as u64) < guide.frames {
                 (l, r) = guide.at(g, me_off);
             } else if g >= 0 && guide.frames > 0 && g as u64 >= guide.frames {
@@ -343,10 +416,17 @@ pub fn process_output(core: &Core, st: &mut OutState, out: &mut [f32], channels:
             l += wl * amt * 3.0;
             r += wr * amt * 3.0;
         }
-        let sy = if syn_on { st.syn.next() } else { 0.0 };
-        core.syn_hist[(base as usize + i) & (HIST - 1)].store(sy.to_bits(), Relaxed);
-        l += sy;
-        r += sy;
+        let (sl, sr2) = if syn_on {
+            let (a, b) = (st.syn.next(), st.pb.syn.next());
+            (a.0 + b.0, a.1 + b.1)
+        } else {
+            (0.0, 0.0)
+        };
+        let hk = ((base as usize + i) & (HIST - 1)) * 2;
+        core.syn_hist[hk].store(sl.to_bits(), Relaxed);
+        core.syn_hist[hk + 1].store(sr2.to_bits(), Relaxed);
+        l += sl;
+        r += sr2;
         if st.talking {
             match st.talk.try_pop() {
                 Some(v) if lt < 0 => {
@@ -404,6 +484,13 @@ pub fn process_input(core: &Core, st: &mut InState, inp: &[f32], channels: usize
             set_f32(&core.cap_lv[k], p.max(f32a(&core.cap_lv[k])));
         }
     }
+    let tk = core.talk_in.load(Relaxed) as usize;
+    if tk < channels {
+        let p = (0..frames).fold(f32a(&core.talk_lv), |m, f| m.max(inp[f * channels + tk].abs()));
+        set_f32(&core.talk_lv, p);
+    }
+    // 녹음하는 입력이면 이미 섞여 있으니 또 더하지 않음
+    let tk = if (0..n).any(|k| core.cap[k].load(Relaxed) as usize == tk) { usize::MAX } else { tk };
     if core.air_on.load(Relaxed) {
         // 연주자가 들은 대로: 이 소리가 들어온 순간 들리던 가이드 위치에 맞춰 섞음
         let guide = core.guide.load();
@@ -429,9 +516,11 @@ pub fn process_input(core: &Core, st: &mut InState, inp: &[f32], channels: usize
                 }
             }
             let h = heard - core.corr.load(Relaxed) + f as i64;
-            let sy = if h >= 0 { f32a(&core.syn_hist[h as usize & (HIST - 1)]) } else { 0.0 };
-            l += sy;
-            r += sy;
+            if h >= 0 {
+                let k = (h as usize & (HIST - 1)) * 2;
+                l += f32a(&core.syn_hist[k]);
+                r += f32a(&core.syn_hist[k + 1]);
+            }
             if n == 0 {
                 l += st.mono[f] * ag;
                 r += st.mono[f] * ag;
@@ -449,6 +538,10 @@ pub fn process_input(core: &Core, st: &mut InState, inp: &[f32], channels: usize
                         }
                     }
                 }
+            }
+            if tk < channels {
+                l += inp[f * channels + tk];
+                r += inp[f * channels + tk];
             }
             st.tmp.push(l.clamp(-1.0, 1.0));
             st.tmp.push(r.clamp(-1.0, 1.0));
@@ -531,7 +624,7 @@ mod tests {
         let (mp, mc) = HeapRb::<f32>::new(8192).split();
         let (rp, mut rc) = HeapRb::<f32>::new(count + 1024).split();
         let (ap, mut ac) = HeapRb::<f32>::new(count * 2 + 4096).split();
-        let mut os = OutState { mon: mc, rv: Reverb::new(48000), mon_buf: vec![], talk: HeapRb::new(16).split().1, talking: false, midi: HeapRb::new(16).split().1, syn: Synth::new(48000) };
+        let mut os = OutState { mon: mc, rv: Reverb::new(48000), mon_buf: vec![], talk: HeapRb::new(16).split().1, talking: false, midi: HeapRb::new(16).split().1, syn: Synth::new(48000), pb: Player::new(48000) };
         let mut is = InState { mon: mp, rec: rp, mono: vec![], air: ap, tmp: vec![], next_out: 0 };
         let block = 64;
         let mut all_out: Vec<f32> = vec![0.0; hidden];
@@ -588,7 +681,7 @@ mod tests {
                 let mut d = vec![0.0f32; 48000 * 4];
                 d[48000 * 2] = 1.0;
                 d[48000 * 2 + 1] = 1.0;
-                c.guide.store(Arc::new(Guide { data: Arc::new(d), me: Arc::default(), me_ch: 1, frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
+                c.guide.store(Arc::new(Guide { data: Arc::new(d), me: Arc::default(), me_ch: 1, midi: Arc::default(), frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
                 c.monitor.store(0, Release);
                 c.play_start_guide.store(24000, Release);
                 c.playing.store(true, Release);
@@ -608,7 +701,7 @@ mod tests {
             0,
             72000,
             |c| {
-                c.guide.store(Arc::new(Guide { data: Arc::new(vec![0.0; 192000]), me: Arc::new(vec![0.5; 96000]), me_ch: 1, frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
+                c.guide.store(Arc::new(Guide { data: Arc::new(vec![0.0; 192000]), me: Arc::new(vec![0.5; 96000]), me_ch: 1, midi: Arc::default(), frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
                 c.monitor.store(0, Release);
                 c.me_off_from.store(24000, Release);
                 c.me_off_to.store(48000, Release);
@@ -632,7 +725,7 @@ mod tests {
             hidden,
             96000,
             |c| {
-                c.guide.store(Arc::new(Guide { data: Arc::new(d.clone()), me: Arc::default(), me_ch: 1, frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
+                c.guide.store(Arc::new(Guide { data: Arc::new(d.clone()), me: Arc::default(), me_ch: 1, midi: Arc::default(), frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
                 c.monitor.store(0, Release);
                 c.corr.store(hidden as i64, Release);
                 c.n_cap.store(3, Release);
@@ -654,5 +747,60 @@ mod tests {
         let hits: Vec<usize> = air.iter().enumerate().filter(|x| *x.1 > 0.3).map(|x| x.0).collect();
         assert_eq!(hits.len(), 1, "{hits:?}");
         assert!((air[hits[0]] - 0.8).abs() < 1e-3);
+    }
+
+    #[test]
+    fn recorded_keys_play_at_their_place() {
+        let ev = vec![(20000, [0x90, 69, 100]), (60000, [0x80, 69, 0])];
+        for (from, off, want) in [(0, (0, 0), Some(20000)), (30000, (0, 0), Some(30000)), (0, (10000, 90000), None)] {
+            let core = Core::new();
+            core.sr.store(48000, Release);
+            core.syn_on.store(true, Release);
+            core.tone.store(crate::tone::ORGAN, Release);
+            core.play_start_guide.store(from, Release);
+            core.me_off_from.store(off.0, Release);
+            core.me_off_to.store(off.1, Release);
+            core.guide.store(Arc::new(Guide { data: Arc::new(vec![0.0; 192000]), me: Arc::default(), me_ch: 1, midi: Arc::new(ev.clone()), frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
+            core.playing.store(true, Release);
+            let mut os = OutState { mon: HeapRb::new(16).split().1, rv: Reverb::new(48000), mon_buf: vec![], talk: HeapRb::new(16).split().1, talking: false, midi: HeapRb::new(16).split().1, syn: Synth::new(48000), pb: Player::new(48000) };
+            let mut all = vec![];
+            for k in 0..300 {
+                let mut o = vec![0.0; 512];
+                process_output(&core, &mut os, &mut o, 2, k as f64 * 256.0 / 48000.0);
+                all.extend(o.chunks(2).map(|c| c[0]));
+            }
+            let hit = all.iter().position(|v| v.abs() > 0.003).map(|p| p as i64 + from);
+            match want {
+                Some(w) => assert!(hit.is_some_and(|h| (h - w).abs() < 400), "{hit:?} {w}"),
+                None => assert_eq!(hit, None),
+            }
+        }
+    }
+
+    #[test]
+    fn talk_input_is_heard_but_never_recorded() {
+        for (cap, tk, want) in [(3, 1, 0.5), (3, 255, 0.0), (0, 0, 0.4)] {
+            let (_, rec, air) = run(
+                0,
+                48000,
+                |c| {
+                    // 되돌아온 소리(0.4)가 두 입력에 똑같이 들어감. 3번은 없는 입력이라 녹음은 조용함
+                    c.guide.store(Arc::new(Guide { data: Arc::new(vec![0.0; 96000]), me: Arc::default(), me_ch: 1, midi: Arc::default(), frames: 48000, bpm: 0.0, first: 0.0, bpb: 4 }));
+                    c.monitor.store(0, Release);
+                    c.lt_start.store(1000, Release);
+                    c.n_cap.store(1, Release);
+                    c.cap[0].store(cap, Release);
+                    c.talk_in.store(tk, Release);
+                    c.air_on.store(true, Release);
+                    c.playing.store(true, Release);
+                    c.rec_first.store(true, Release);
+                    c.recording.store(true, Release);
+                },
+                2,
+            );
+            let pk = |x: &[f32]| x.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+            assert_eq!(pk(&air) > 0.0, want > 0.0, "{cap} {tk}");
+            assert_eq!(pk(&rec) > 0.0, cap == 0);
+        }
     }
 }

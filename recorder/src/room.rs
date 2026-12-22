@@ -170,13 +170,9 @@ impl Room {
         let names: Vec<String> = self.audio().map(|t| t.name.clone()).collect();
         let mut peaks = l.peaks;
         if names.is_empty() {
-            // 소리 없이 미디만 녹음했으면 기본 건반 소리로 들어 볼 수 있게 그려 둠
-            let (n, rest) = synth::notes(&midi, b);
-            let x = synth::render(&synth::events(&n, &rest), t0, frames as usize, sr);
-            let mut w = wav::Writer::create(&Self::take_dir(&self.dir, id).join("mix.wav"), 2, sr)?;
-            w.write(&x)?;
-            w.finish()?;
-            peaks = x.chunks((sr as f64 * PEAK_SEC) as usize * 2).map(|c| (c.iter().fold(0.0f32, |m, v| m.max(v.abs())) * 1000.0).round() / 1000.0).collect();
+            // 미디만 녹음했으면 소리 대신 음표로 그림 (들을 때는 건반 소리로 바로 연주)
+            let _ = std::fs::remove_file(Self::take_dir(&self.dir, id).join("mix.wav"));
+            peaks = synth::shape(&synth::notes(&midi, b).0, t0, b, PEAK_SEC);
         }
         let t = RTake { id, a, b, t0, sr, on: true, punch, names, peaks, midi, midi_name: self.midi_name().unwrap_or("").into() };
         self.takes.push(t.clone());
@@ -238,7 +234,7 @@ impl Room {
         synth::events(&ns, &rest)
     }
     pub fn comp_mix(&self, sr: u32) -> Vec<f32> {
-        self.stack(sr, 2, |t| Some(Self::take_dir(&self.dir, t.id).join("mix.wav")))
+        self.stack(sr, 2, |t| (!t.names.is_empty()).then(|| Self::take_dir(&self.dir, t.id).join("mix.wav")))
     }
 
     /// 켜 둔 테이크를 트랙마다 한 파일로. 모두 곡 0초부터 시작해서 다른 프로그램에 그대로 올리면 맞음

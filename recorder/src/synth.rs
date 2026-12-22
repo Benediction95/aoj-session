@@ -1,75 +1,5 @@
-//! 미디 건반용 기본 소리(전자피아노 느낌)와 미디 파일 쓰기.
+//! 미디 음표 다루기와 미디 파일 쓰기.
 use serde::{Deserialize, Serialize};
-use std::f32::consts::TAU;
-
-const VOICES: usize = 32;
-
-#[derive(Clone, Copy, Default)]
-struct Voice {
-    note: u8,
-    vel: f32,
-    ph: f32,
-    ph2: f32,
-    inc: f32,
-    age: f32,
-    env: f32,
-    dec: f32,
-    held: bool,
-    on: bool,
-}
-
-pub struct Synth {
-    v: [Voice; VOICES],
-    sr: f32,
-    pedal: bool,
-}
-
-impl Synth {
-    pub fn new(sr: u32) -> Self {
-        Synth { v: [Voice::default(); VOICES], sr: sr as f32, pedal: false }
-    }
-    pub fn off(&mut self) {
-        self.pedal = false;
-        self.v.iter_mut().for_each(|v| v.held = false);
-    }
-    pub fn event(&mut self, m: [u8; 3]) {
-        match m[0] & 0xf0 {
-            0x90 if m[2] > 0 => {
-                let k = (0..VOICES).find(|i| !self.v[*i].on).unwrap_or_else(|| {
-                    (0..VOICES).min_by(|a, b| self.v[*a].env.total_cmp(&self.v[*b].env)).unwrap_or(0)
-                });
-                let f = 440.0 * 2f32.powf((m[1] as f32 - 69.0) / 12.0);
-                // 낮은 음일수록 오래 울림
-                let life = 3.2 * 2f32.powf((60.0 - m[1] as f32) / 24.0);
-                self.v[k] = Voice { note: m[1], vel: m[2] as f32 / 127.0, inc: f / self.sr, env: 1.0, dec: (-1.0 / (life * self.sr)).exp(), held: true, on: true, ..Default::default() };
-            }
-            0x80 | 0x90 => self.v.iter_mut().filter(|v| v.note == m[1]).for_each(|v| v.held = false),
-            0xb0 if m[1] == 64 => self.pedal = m[2] >= 64,
-            0xb0 if m[1] >= 120 => self.off(),
-            _ => {}
-        }
-    }
-    #[inline]
-    pub fn next(&mut self) -> f32 {
-        let mut s = 0.0;
-        let rel = (-1.0 / (0.09 * self.sr)).exp();
-        for v in self.v.iter_mut().filter(|v| v.on) {
-            v.env *= if v.held || self.pedal { v.dec } else { rel };
-            v.age += 1.0 / self.sr;
-            let bright = v.vel * v.env * (0.5 + 1.6 * (-v.age * 7.0).exp());
-            let m = (TAU * v.ph).sin() * bright;
-            let tine = (TAU * v.ph2).sin() * (-v.age * 22.0).exp() * v.vel * 0.18;
-            let at = (v.age * 700.0).min(1.0);
-            s += ((TAU * v.ph + m).sin() + tine) * v.env * at * (0.25 + 0.75 * v.vel) * 0.2;
-            v.ph = (v.ph + v.inc).fract();
-            v.ph2 = (v.ph2 + v.inc * 14.0).fract();
-            if v.env < 0.0006 {
-                v.on = false;
-            }
-        }
-        s
-    }
-}
 
 /// 타임라인 초와 미디 메시지
 pub type Ev = (f64, [u8; 3]);
@@ -122,20 +52,20 @@ pub fn events(ns: &[Note], rest: &[Ev]) -> Vec<Ev> {
     v
 }
 
-/// 메시지를 기본 소리로 그려서 스테레오로. 첫 표본 = 타임라인 t0
-pub fn render(ev: &[Ev], t0: f64, frames: usize, sr: u32) -> Vec<f32> {
-    let mut s = Synth::new(sr);
-    let (mut out, mut i) = (Vec::with_capacity(frames * 2), 0);
-    for f in 0..frames {
-        let t = t0 + f as f64 / sr as f64;
-        while i < ev.len() && ev[i].0 <= t {
-            s.event(ev[i].1);
-            i += 1;
+/// 화면에 그릴 크기 (sec 초마다 하나). 음을 친 세기에서 천천히 작아지는 모양
+pub fn shape(ns: &[Note], t0: f64, end: f64, sec: f64) -> Vec<f32> {
+    let mut out = vec![0.0f32; ((end - t0) / sec).max(0.0).ceil() as usize];
+    for n in ns {
+        let a = ((n.on - t0) / sec).max(0.0) as usize;
+        for (k, v) in out.iter_mut().enumerate().skip(a) {
+            let t = t0 + k as f64 * sec;
+            if t >= n.off {
+                break;
+            }
+            *v = v.max((n.v as f64 / 127.0 * (0.35 + 0.65 * (-(t - n.on).max(0.0) * 1.2).exp())) as f32);
         }
-        let v = s.next();
-        out.push(v);
-        out.push(v);
     }
+    out.iter_mut().for_each(|v| *v = (*v * 1000.0).round() / 1000.0);
     out
 }
 
@@ -193,13 +123,5 @@ mod tests {
         assert!(f.windows(4).any(|w| w == [0x87, 0x40, 0x80, 60]));
         let n = u32::from_be_bytes([f[18], f[19], f[20], f[21]]) as usize;
         assert_eq!(f.len(), 22 + n);
-    }
-    #[test]
-    fn sound_starts_and_dies() {
-        let x = render(&[(0.1, [0x90, 60, 110]), (0.6, [0x80, 60, 0])], 0.0, 96000, 48000);
-        let pk = |a: usize, b: usize| x[a * 2..b * 2].iter().fold(0.0f32, |m, v| m.max(v.abs()));
-        assert_eq!(pk(0, 4700), 0.0);
-        assert!(pk(4900, 20000) > 0.05 && pk(4900, 20000) < 0.6);
-        assert!(pk(80000, 96000) < 0.002);
     }
 }

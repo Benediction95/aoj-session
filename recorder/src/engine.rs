@@ -4,7 +4,8 @@ use crate::reverb::Reverb;
 use crate::rt::{self, analyze_latency, process_input, process_output, Guide, InState, OutState};
 use crate::room::{mix_gain, Room, Track, MAX_CH};
 use crate::server::{TAG_AIR, TAG_AUDIO, TAG_FILE, TAG_VIDEO};
-use crate::synth::{Ev, Synth};
+use crate::synth::Ev;
+use crate::tone::{self, Synth};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{BufferSize, FromSample, Sample, SampleFormat, SizedSample, StreamConfig, SupportedBufferSize};
 use crossbeam_channel::{Receiver, RecvTimeoutError};
@@ -37,6 +38,10 @@ struct Cfg {
     cam: bool,
     /// 미디 건반 이름 (비어 있으면 첫 번째)
     midi: String,
+    /// 건반 소리: 0 피아노, 1 오르간, 2 패드, 3 스트링
+    tone: u8,
+    /// 말하기용 입력 번호 (255 = 없음)
+    talk_in: u8,
     talk_gain: f32,
     /// 장치마다 잰 지연 보정 (표본)
     corr: HashMap<String, i64>,
@@ -58,6 +63,8 @@ impl Default for Cfg {
             count_in: true,
             cam: false,
             midi: String::new(),
+            tone: 0,
+            talk_in: 255,
             talk_gain: 1.0,
             corr: HashMap::new(),
         }
@@ -266,6 +273,11 @@ impl Engine {
         c.in_mask.store(self.cfg.in_mask, Relaxed);
         c.out_pair.store(self.cfg.out_pair, Relaxed);
         rt::set_f32(&c.talk_gain, self.cfg.talk_gain);
+        c.tone.store(self.cfg.tone, Relaxed);
+        c.talk_in.store(self.cfg.talk_in, Relaxed);
+        if self.room.is_some() && c.syn_on.load(Relaxed) {
+            tone::load(self.cfg.tone);
+        }
         c.corr.store(self.cfg.corr.get(&self.corr_key()).copied().unwrap_or(0), Relaxed);
     }
 
@@ -318,7 +330,7 @@ impl Engine {
         self.sr = sr;
         (
             InState { mon: mp, rec: rp, mono: Vec::with_capacity(8192), air: ap, tmp: Vec::with_capacity(8192 * MAX_CH), next_out: 0 },
-            OutState { mon: mc, rv: Reverb::new(sr), mon_buf: Vec::with_capacity(8192), talk: tc, talking: false, midi: kc, syn: Synth::new(sr) },
+            OutState { mon: mc, rv: Reverb::new(sr), mon_buf: Vec::with_capacity(8192), talk: tc, talking: false, midi: kc, syn: Synth::new(sr), pb: rt::Player::new(sr) },
         )
     }
 
@@ -612,7 +624,12 @@ impl Engine {
             k = 1;
         }
         rt::set_f32(&c.air_gain, mix_gain(r.tracks.iter().filter(|t| !t.ch.is_empty()).count()));
-        c.syn_on.store(r.tracks.iter().any(|t| t.midi) && !r.tracks.iter().any(|t| !t.ch.is_empty()), Release);
+        // 마이크 트랙과 같이 쓰는 방에서는 건반 소리가 마이크로 들어갈 수 있어서, 녹음해 둔 건반이 있을 때만 켬
+        let keys = (r.tracks.iter().any(|t| t.midi) && r.tracks.iter().all(|t| t.ch.is_empty())) || r.takes.iter().any(|t| !t.midi_name.is_empty());
+        if keys {
+            tone::load(self.cfg.tone);
+        }
+        c.syn_on.store(keys, Release);
         c.n_cap.store(k as u32, Release);
     }
 
@@ -660,7 +677,9 @@ impl Engine {
         let me = r.comp_mix(self.sr);
         let g = self.core.guide.load();
         // 가이드가 없거나 짧아도 녹음한 데까지는 들려야 함
-        let frames = g.frames.max((me.len() / 2) as u64);
+        let sr = self.sr as f64;
+        let midi: Vec<(i64, [u8; 3])> = r.comp_midi().into_iter().map(|(t, m)| ((t * sr).round() as i64, m)).collect();
+        let frames = g.frames.max((me.len() / 2) as u64).max(midi.last().map_or(0, |e| e.0.max(0) as u64 + self.sr as u64));
         let data = if frames > g.data.len() as u64 / 2 {
             let mut d = (*g.data).clone();
             d.resize(frames as usize * 2, 0.0);
@@ -668,7 +687,7 @@ impl Engine {
         } else {
             g.data.clone()
         };
-        self.core.guide.store(Arc::new(Guide { data, me: Arc::new(me), me_ch: 2, frames, bpm: g.bpm, first: g.first, bpb: g.bpb }));
+        self.core.guide.store(Arc::new(Guide { data, me: Arc::new(me), me_ch: 2, midi: Arc::new(midi), frames, bpm: g.bpm, first: g.first, bpb: g.bpb }));
     }
     fn finish_room(&mut self, a: f64, b: f64, punch: bool) {
         self.drain();
@@ -996,6 +1015,7 @@ impl Engine {
                     data: g.data.clone(),
                     me: g.me.clone(),
                     me_ch: g.me_ch,
+                    midi: g.midi.clone(),
                     frames: g.frames,
                     bpm: num("bpm").unwrap_or(g.bpm).clamp(20.0, 400.0),
                     first: num("first").unwrap_or(g.first),
@@ -1036,6 +1056,7 @@ impl Engine {
                 }
                 if let Ok(mut c) = serde_json::from_value::<Cfg>(m) {
                     c.monitor = c.monitor.min(2);
+                    c.tone = c.tone.min(3);
                     c.rv_kind = c.rv_kind.min(4);
                     c.rv_amt = c.rv_amt.clamp(0.0, 1.0);
                     c.in_gain = c.in_gain.clamp(0.0, 4.0);
@@ -1093,7 +1114,7 @@ impl Engine {
             "t":"tick","pos":c.pos_secs() - if self.core.playing.load(Acquire) { c.out_lat_us.load(Relaxed) as f64 / 1e6 } else { 0.0 },
             "phase":self.phase_name(),"lv":lv,"in_ms":c.in_lat_us.load(Relaxed) as f64 / 1000.0,"out_ms":c.out_lat_us.load(Relaxed) as f64 / 1000.0,
             "lvs":(0..c.n_cap.load(Relaxed) as usize).map(|k| (f32::from_bits(c.cap_lv[k].swap(0, Relaxed)) * 1000.0).round() / 1000.0).collect::<Vec<_>>(),
-            "midi":self.midi.lock().count
+            "midi":self.midi.lock().count,"snd":tone::ready(self.cfg.tone),"tlv":(f32::from_bits(c.talk_lv.swap(0, Relaxed)) * 1000.0).round() / 1000.0
         }));
     }
 }

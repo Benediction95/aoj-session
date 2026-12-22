@@ -1,0 +1,5 @@
+piano.bin   - Salamander Grand Piano V3 (Alexander Holm), CC BY 3.0
+              https://archive.org/details/SalamanderGrandPianoV3  https://creativecommons.org/licenses/by/3.0/
+              고친 점: 세기 16층 가운데 5층만 쓰고, 앞뒤를 자르고, 끝을 부드럽게 줄이고, Ogg Vorbis 로 압축함
+strings.bin - VSCO 2 Community Edition (Versilian Studios, Sam Gossner, Simon Dalzell), CC0 1.0
+              https://github.com/sgossner/VSCO-2-CE

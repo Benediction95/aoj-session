@@ -78,3 +78,11 @@ print(f"::notice::room ok: {[f['name'] for f in fs]} error={err:.6f} air={air} d
 assert [f["name"] for f in fs] == ["01 Kick.wav", "02 OH.wav", "03 건반.mid"], fs
 assert err < 1e-3 and air > 100000 and parts[2][:4] == b"MThd" and b"\x90\x3c" in parts[2]
 send(t="room_close"); got.pop("state"); wait(lambda: "state" in got and not got["state"]["room"])
+
+# 건반만 쓰는 방: 네 가지 소리가 모두 준비되고, 치면 보내는 소리에 들려야 함
+got.pop("room", None)
+send(t="set", cfg={"monitor": 0}); send(t="room_open", title="ci keys", tracks=[{"name": "Keys", "ch": [], "midi": True}]); wait(lambda: "room" in got)
+for tone in range(4):
+    t0 = time.time(); send(t="set", cfg={"tone": tone}); time.sleep(0.2); got.pop("tick", None)
+    wait(lambda: got.get("tick", {}).get("snd"), 60); print(f"::notice::tone {tone} ready in {time.time() - t0:.1f}s")
+ws.close()

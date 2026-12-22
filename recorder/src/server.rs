@@ -102,6 +102,7 @@ fn client(s: TcpStream, id: u64, hub: &Arc<Hub>, tx: &Sender<Cmd>, dev: bool) ->
                                 data: Arc::new(d),
                                 me: Arc::new(me),
                                 me_ch: 1,
+                                midi: Arc::default(),
                                 frames: n,
                                 bpm: m["bpm"].as_f64().unwrap_or(120.0).clamp(20.0, 400.0),
                                 first: m["first"].as_f64().unwrap_or(0.0),

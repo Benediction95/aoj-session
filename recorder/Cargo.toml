@@ -1,6 +1,6 @@
 [package]
 name = "aoj-recorder"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 license = "GPL-3.0-only"
 build = "build.rs"
@@ -13,6 +13,7 @@ serde_json = "1"
 tungstenite = "0.30"
 ringbuf = "0.6"
 midir = "0.11"
+lewton = "0.10"
 arc-swap = "1"
 parking_lot = "0.12"
 crossbeam-channel = "0.5"
@@ -34,3 +35,9 @@ asio = ["cpal/asio"]
 opt-level = 3
 lto = "thin"
 codegen-units = 1
+
+# 소리 꾸러미 풀기가 시험판에서도 느리지 않게
+[profile.dev.package."*"]
+opt-level = 3
+[profile.dev]
+opt-level = 1
