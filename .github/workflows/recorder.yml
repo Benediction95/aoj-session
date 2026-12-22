@@ -19,16 +19,13 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: recorder
-      # 스타인버그의 ASIO 개발 도구: 새 판은 헤더끼리 "host/pc/..."로 불러서, 부르는 파일 기준 길로 바꿔 줘요
+      # 스타인버그의 ASIO 개발 도구: 새 판은 헤더끼리 "host/pc/..."로 불러서, 파일 이름만 남겨요 (세 폴더 모두 찾는 길에 있어요)
       - name: ASIO SDK
         run: |
           curl -L --fail --retry 3 -o "$RUNNER_TEMP/asio.zip" https://www.steinberg.net/asiosdk
           7z x -y -o"$(cygpath -w "$RUNNER_TEMP/asio")" "$(cygpath -w "$RUNNER_TEMP/asio.zip")" >/dev/null
           f=$(find "$RUNNER_TEMP/asio" -name asiodrivers.h | head -1); d=$(cygpath -m "$(dirname "$(dirname "$f")")")
-          grep -rl '"host/pc/' "$d" --include=*.h --include=*.cpp | while read -r x; do
-            case "$x" in */host/pc/*) r=;; */host/*) r=pc/;; *) r=host/pc/;; esac
-            sed -i "s#\"host/pc/#\"$r#" "$x"
-          done
+          find "$d" \( -name '*.h' -o -name '*.cpp' \) -exec sed -i -E 's#(include +")(host/pc|host|common)/#\1#' {} +
           echo "::notice::ASIO SDK at $d: $(cd "$d" && find . -name 'asiolist*' | tr '\n' ' ') $(grep -h asiolist "$d/host/asiodrivers.h" | tr -d '\r')"
           echo "CPAL_ASIO_DIR=$d" >> "$GITHUB_ENV"
       - name: Build
