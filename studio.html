@@ -199,7 +199,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
 </header>
 
 <nav id="steps">
-  <button data-step="1" class="on"><b>1</b>반주 불러오기</button>
+  <button data-step="1" class="on"><b>1</b>음원 불러오기</button>
   <button data-step="2"><b>2</b>녹음</button>
   <button data-step="3"><b>3</b>보정·다듬기</button>
   <button data-step="4"><b>4</b>자막</button>
@@ -221,11 +221,11 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
 <section>
   <!-- 1 -->
   <div class="pane card on" data-pane="1">
-    <h2>반주 불러오기</h2>
-    <p class="lead">내 악기 소리가 빠진 반주 파일을 넣으면 빠르기와 첫 박을 자동으로 찾아 박자 칸을 맞춰요.</p>
-    <div class="drop" id="drop"><b>여기에 반주 파일을 끌어다 놓으세요</b>또는 눌러서 고르기 (mp3, wav, m4a 등)</div>
+    <h2>음원 불러오기</h2>
+    <p class="lead">내 악기 소리가 빠진 음원 파일을 넣으면 빠르기와 첫 박을 자동으로 찾아 박자 칸을 맞춰요.</p>
+    <div class="drop" id="drop"><b>여기에 음원 파일을 끌어다 놓으세요</b>또는 눌러서 고르기 (mp3, wav, m4a 등)</div>
     <input type="file" id="file" accept="audio/*,video/*" hidden>
-    <div class="row"><button id="bNoBacking">반주 없이 메트로놈만으로 시작</button></div>
+    <div class="row"><button id="bNoBacking">음원 없이 메트로놈만으로 시작</button></div>
     <div id="bkInfo" hidden>
       <h3>찾은 결과</h3>
       <div class="row"><label>파일</label><span id="bkName"></span></div>
@@ -233,7 +233,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
       <div class="row"><label>곡의 키</label><span id="bkKey" style="color:var(--yellow);font-weight:700"></span><span class="k" id="bkKey2"></span></div>
       <div class="row"><label>박자</label><select id="bpb"><option value="4">4/4 (한 마디 4박)</option><option value="3">3/4 (한 마디 3박)</option><option value="2">2/4 (한 마디 2박)</option></select></div>
       <div class="row"><label>첫 박 위치</label><button data-nudge="-10">◀ 0.01초</button><button data-nudge="10">0.01초 ▶</button><button id="bHereFirst">지금 위치를 1박으로</button></div>
-      <p class="note">재생해서 메트로놈이 반주와 맞는지 들어 보세요. 어긋나면 빠르기 숫자를 고치거나 첫 박 위치를 조금씩 옮기면 돼요.</p>
+      <p class="note">재생해서 메트로놈이 음원과 맞는지 들어 보세요. 어긋나면 빠르기 숫자를 고치거나 첫 박 위치를 조금씩 옮기면 돼요.</p>
     </div>
     <div id="secBox">
       <h3>파트 구분</h3>
@@ -243,8 +243,8 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
       <div class="seclist" id="secList"></div>
     </div>
     <div id="sepBox" hidden>
-      <h3>반주 분리 (원곡에서 내 악기 소리 빼기)</h3>
-      <div class="row"><label>내 악기</label><select id="sepInst"><option value="other">기타·건반 (그 밖의 악기)</option><option value="bass">베이스</option><option value="drums">드럼</option><option value="vocals">보컬</option></select><button class="pri" id="bSep">반주 분리하기</button></div>
+      <h3>음원 분리 (원곡에서 내 악기 소리 빼기)</h3>
+      <div class="row"><label>내 악기</label><select id="sepInst"><option value="other">기타·건반 (그 밖의 악기)</option><option value="bass">베이스</option><option value="drums">드럼</option><option value="vocals">보컬</option></select><button class="pri" id="bSep">음원 분리하기</button></div>
       <div class="prog" id="sepProg"><i></i></div>
       <p class="k" id="sepInfo">인공지능이 원곡을 드럼·베이스·보컬·그 밖의 악기로 나눠요. 처음 한 번은 인공지능 모델(약 170MB)을 받고, 다음부터는 바로 시작돼요.</p>
       <div id="stemList" hidden>
@@ -267,7 +267,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
     <div class="row"><label>소리 크기</label><div id="meter"><i></i></div><span class="k" id="meterDb" style="font-family:var(--mono);min-width:56px">-∞</span></div>
     <div class="row"><label>내 소리 듣기</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="monitor"> 컴퓨터에서 내 소리 같이 듣기</label><span class="k">(장비에서 바로 듣고 있다면 끄세요)</span></div>
     <div class="row"><label>녹음 늦음 보정</label><input type="range" id="lat" min="-100" max="250" value="0" style="flex:1;min-width:140px"><span class="k" id="latV" style="font-family:var(--mono);min-width:150px"></span></div>
-    <p class="note">녹음이 반주보다 늦게 들리면 보정 값을 올리세요. 이미 녹음한 것에도 바로 적용돼요.</p>
+    <p class="note">녹음이 음원보다 늦게 들리면 보정 값을 올리세요. 이미 녹음한 것에도 바로 적용돼요.</p>
     <h3>웹캠 영상</h3>
     <div class="row"><label>웹캠</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="camOn"> 웹캠으로 영상도 함께 녹화</label></div>
     <div class="row"><label>카메라</label><select id="camDev" style="flex:1;min-width:180px"><option value="">기본 카메라</option></select></div>
@@ -279,7 +279,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
       <button class="big" id="bPunch" disabled>● 고른 구간만 다시 녹음</button>
       <button class="big" id="bStopRec" hidden>■ 녹음 끝</button>
     </div>
-    <p class="note">구간 다시 녹음은 고른 구간보다 한 마디 앞에서 반주가 나오고, 고른 구간 안의 소리만 새것으로 바뀌어요.</p>
+    <p class="note">구간 다시 녹음은 고른 구간보다 한 마디 앞에서 음원이 나오고, 고른 구간 안의 소리만 새것으로 바뀌어요.</p>
     <h3>녹음한 것</h3>
     <div class="list" id="takes"><span class="k">아직 녹음한 것이 없어요.</span></div>
   </div>
@@ -287,7 +287,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
   <!-- 3 -->
   <div class="pane card" data-pane="3">
     <h2>보정·다듬기</h2>
-    <p class="lead">녹음한 소리의 박자를 자동으로 맞추고, 반주와 크기를 맞춰 마무리해요.</p>
+    <p class="lead">녹음한 소리의 박자를 자동으로 맞추고, 음원과 크기를 맞춰 마무리해요.</p>
     <h3>박자 보정</h3>
     <div class="row"><label>박자 보정</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="qOn"> 켜기</label></div>
     <div class="row"><label>맞출 칸</label><select id="qGrid"><option value="1">4분음표</option><option value="0.5">8분음표</option><option value="0.25" selected>16분음표</option><option value="0.3333333">8분음표 셋잇단</option><option value="0.1666667">16분음표 셋잇단</option></select></div>
@@ -297,7 +297,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
     <p class="k" id="fixInfo" style="color:var(--green)"></p>
     <p class="note">박자 보정은 녹음을 새로 하거나 늦음 보정을 바꾸면 자동으로 다시 돼요.</p>
     <h3>소리 크기</h3>
-    <div class="row"><label>반주 크기</label><input type="range" id="vBk" min="-24" max="6" step="0.5" value="0" style="flex:1"><span class="k" id="vBkV" style="min-width:60px;font-family:var(--mono)"></span></div>
+    <div class="row"><label>음원 크기</label><input type="range" id="vBk" min="-24" max="6" step="0.5" value="0" style="flex:1"><span class="k" id="vBkV" style="min-width:60px;font-family:var(--mono)"></span></div>
     <div class="row"><label>내 악기 크기</label><input type="range" id="vMe" min="-24" max="18" step="0.5" value="0" style="flex:1"><span class="k" id="vMeV" style="min-width:60px;font-family:var(--mono)"></span></div>
     <div class="row"><label></label><button id="bAutoLevel">크기 자동으로 맞추기</button></div>
     <h3>자동 다듬기</h3>
@@ -537,16 +537,16 @@ const PPS=100;
 function peaksOf(arr,sr){const step=sr/PPS,n=Math.ceil(arr.length/step),mn=new Float32Array(n),mx=new Float32Array(n);
   for(let i=0;i<n;i++){let a=0,b=0;const s=Math.floor(i*step),e=Math.min(arr.length,Math.floor((i+1)*step));for(let j=s;j<e;j++){const v=arr[j];if(v<a)a=v;if(v>b)b=v}mn[i]=a;mx[i]=b}return{mn,mx}}
 
-/* ---------- 반주 불러오기 ---------- */
+/* ---------- 음원 불러오기 ---------- */
 async function loadFile(f){
-  if(!f)return;ensureCtx();busy(true,'반주를 읽는 중…');await nextFrame();
+  if(!f)return;ensureCtx();busy(true,'음원을 읽는 중…');await nextFrame();
   try{
     const ab=await f.arrayBuffer();const buf=await ctx.decodeAudioData(ab);
     S.backing=buf;S.original=buf;S.stems=null;S.bkName=f.name;$('#sepBox').hidden=false;$('#stemList').hidden=true;$('#sepProg').style.display='none';busy(true,'빠르기와 첫 박을 찾는 중…');await nextFrame();
     const m=mixMono(buf);pk.bk=peaksOf(m,buf.sampleRate);
     detect();fitView();buildComp();
     $('#bkInfo').hidden=false;$('#bkName').textContent=f.name+' ('+fmtT(buf.duration)+')';
-    toast('반주를 불러왔어요. 재생해서 메트로놈과 맞는지 들어 보세요.');
+    toast('음원을 불러왔어요. 재생해서 메트로놈과 맞는지 들어 보세요.');
   }catch(e){console.error(e);toast('이 파일은 읽을 수 없어요. 다른 형식(mp3, wav)으로 해 보세요.')}
   busy(false);draw();
 }
@@ -564,7 +564,7 @@ $('#file').onchange=e=>loadFile(e.target.files[0]);
 $('#drop').addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',e=>{if(!e.target.closest('#drop')){e.preventDefault();const f=e.dataTransfer.files[0];if(f&&/audio|video/.test(f.type))loadFile(f)}});
-$('#bNoBacking').onclick=()=>{ensureCtx();S.backing=null;S.original=null;S.stems=null;$('#sepBox').hidden=true;pk.bk=null;S.first=0;$('#bkInfo').hidden=false;$('#bkName').textContent='반주 없음 (메트로놈만)';$('#bkBpm').textContent=S.bpm+' BPM';fitView();draw();toast('빠르기를 정하고 녹음 단계로 가세요.')};
+$('#bNoBacking').onclick=()=>{ensureCtx();S.backing=null;S.original=null;S.stems=null;$('#sepBox').hidden=true;pk.bk=null;S.first=0;$('#bkInfo').hidden=false;$('#bkName').textContent='음원 없음 (메트로놈만)';$('#bkBpm').textContent=S.bpm+' BPM';fitView();draw();toast('빠르기를 정하고 녹음 단계로 가세요.')};
 $('#bRedetect').onclick=async()=>{busy(true,'다시 찾는 중…');await nextFrame();detect();busy(false);draw()};
 $('#bpb').onchange=e=>{S.bpb=+e.target.value;if(S.backing)detect();draw()};
 $('#bpm').onchange=e=>{const v=+e.target.value;if(v>=30&&v<=300){S.bpm=v;$('#bkBpm').textContent=v+' BPM';draw()}};
@@ -932,7 +932,7 @@ $('#vBk').oninput=e=>{S.vol.bk=+e.target.value;setVol()};$('#vMe').oninput=e=>{S
 $('#fxMe').onchange=e=>{S.fxMe=e.target.checked;restart()};$('#fxMaster').onchange=e=>{S.fxMaster=+e.target.value;restart()};
 function rms(arr,step=4){let s=0,n=0;for(let i=0;i<arr.length;i+=step){const v=arr[i];if(Math.abs(v)>1e-4){s+=v*v;n++}}return n?Math.sqrt(s/n):0}
 $('#bAutoLevel').onclick=()=>{if(!compBuf){toast('먼저 녹음해 주세요.');return}const me=rms(compBuf.getChannelData(0));const bk=S.backing?rms(mixMono(S.backing)):.1;if(!me){toast('녹음 소리가 너무 작아요.');return}
-  let d=20*Math.log10(bk*.85/me);d=Math.round(Math.max(-24,Math.min(18,d))*2)/2;S.vol.me=d;S.vol.bk=0;$('#vMe').value=d;$('#vBk').value=0;setVol();toast('내 악기 크기를 반주에 맞췄어요. 들어 보고 조금씩 고치세요.')};
+  let d=20*Math.log10(bk*.85/me);d=Math.round(Math.max(-24,Math.min(18,d))*2)/2;S.vol.me=d;S.vol.bk=0;$('#vMe').value=d;$('#vBk').value=0;setVol();toast('내 악기 크기를 음원에 맞췄어요. 들어 보고 조금씩 고치세요.')};
 async function renderMix(t0,t1,meOnly){
   const sr=ctx.sampleRate,len=Math.ceil((t1-t0)*sr),oc=new OfflineAudioContext(2,len,sr);
   const ch=makeChain(oc,oc.destination);if(meOnly)ch.bk.gain.value=0;
@@ -944,7 +944,7 @@ function encodeWAV(buf){const chs=[buf.getChannelData(0),buf.getChannelData(1)],
   let o=44;for(let i=0;i<n;i++)for(let c=0;c<C;c++){const s=Math.max(-1,Math.min(1,chs[c][i]));v.setInt16(o,s<0?s*0x8000:s*0x7fff,true);o+=2}return new Blob([ab],{type:'audio/wav'})}
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 const baseName=()=>(S.bkName||'AOJ Studio').replace(/\.[^.]+$/,'').replace(/[^\w가-힣 .-]/g,'').trim()||'AOJ Studio';
-$('#bWavMix').onclick=async()=>{if(!ctx||(!S.backing&&!compBuf)){toast('먼저 반주를 넣거나 녹음해 주세요.');return}busy(true,'소리를 섞는 중…');await nextFrame();const b=await renderMix(0,contentEnd(),false);save(encodeWAV(b),baseName()+' 커버.wav');busy(false)};
+$('#bWavMix').onclick=async()=>{if(!ctx||(!S.backing&&!compBuf)){toast('먼저 음원을 넣거나 녹음해 주세요.');return}busy(true,'소리를 섞는 중…');await nextFrame();const b=await renderMix(0,contentEnd(),false);save(encodeWAV(b),baseName()+' 커버.wav');busy(false)};
 $('#bWavMe').onclick=async()=>{if(!compBuf){toast('먼저 녹음해 주세요.');return}busy(true,'내 악기 소리를 만드는 중…');await nextFrame();const b=await renderMix(0,contentEnd(),true);save(encodeWAV(b),baseName()+' 내 악기.wav');busy(false)};
 
 /* ---------- 자막 ---------- */
@@ -966,7 +966,7 @@ $('#bgTitle').oninput=e=>{S.bgTitle=e.target.value};
 $('#bMake').onclick=makeVideo;$('#bCancel').onclick=()=>{MK.cancel=true};
 async function makeVideo(){
   try{await Promise.all(['400 40px "Pretendard Variable"','700 40px "Pretendard Variable"','800 40px "Pretendard Variable"'].map(f=>document.fonts.load(f,'가A1')))}catch(e){}
-  if(!ctx||(!S.backing&&!compBuf)){toast('먼저 반주를 넣거나 녹음해 주세요.');return}
+  if(!ctx||(!S.backing&&!compBuf)){toast('먼저 음원을 넣거나 녹음해 주세요.');return}
   if(R.on)return;stop(true);
   let t0=0,t1=contentEnd();if($('#range').value==='reg'){if(!S.region){toast('위 그림에서 구간을 먼저 고르세요.');return}t0=S.region.a;t1=S.region.b}
   const mime=pickMime(['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']);
@@ -1062,7 +1062,7 @@ const keyName=k=>{const n=(k.m==='M'?KEY_MAJ:KEY_MIN)[k.t];return `${n[0]}${k.m=
 function showKey(all){if(!all||!all.length)return;S.key=all[0];$('#bkKey').textContent=keyName(all[0]);
   const rel=all[1];$('#bkKey2').textContent=all[0].c<.6?'· 화음 소리가 적어서 확실하지 않아요':all[0].c-rel.c<.05?`· ${keyName(rel)}일 수도 있어요`:''}
 
-/* ---------- 반주 분리 ---------- */
+/* ---------- 음원 분리 ---------- */
 const ORT_URL='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/',DEMUCS_URL='https://cdn.jsdelivr.net/npm/demucs-web@1.0.2/src/index.js';
 const MODEL_URL=new URLSearchParams(location.search).get('model')||'https://huggingface.co/timcsy/demucs-web-onnx/resolve/main/htdemucs_embedded.onnx';
 const STEM_NAME={drums:'드럼',bass:'베이스',other:'그 밖의 악기 (기타·건반 등)',vocals:'보컬'};
@@ -1097,9 +1097,9 @@ async function separate(){
     const res=await demucs.proc.separate(r44.getChannelData(0),r44.getChannelData(1));
     S.stems={};for(const k of ['drums','bass','other','vocals']){const b=ctx.createBuffer(2,len,44100);b.getChannelData(0).set(res[k].left);b.getChannelData(1).set(res[k].right);S.stems[k]=b}
     S.stemOn={drums:true,bass:true,other:true,vocals:true};S.stemOn[inst]=false;S.guideKey=inst;
-    rebuildBacking();renderStems();$('#stemList').hidden=false;sepProg(1,`다 나눴어요. "${STEM_NAME[inst]}" 소리를 뺀 반주로 바꿨어요.`);
-    toast('반주 분리를 마쳤어요. 재생해서 들어 보세요.');
-  }catch(e){console.error(e);$('#sepInfo').textContent='반주 분리에 실패했어요. 컴퓨터용 크롬 최신판에서 다시 해 보세요. ('+(e.message||e)+')';$('#sepProg').style.display='none'}
+    rebuildBacking();renderStems();$('#stemList').hidden=false;sepProg(1,`다 나눴어요. "${STEM_NAME[inst]}" 소리를 뺀 음원으로 바꿨어요.`);
+    toast('음원 분리를 마쳤어요. 재생해서 들어 보세요.');
+  }catch(e){console.error(e);$('#sepInfo').textContent='음원 분리에 실패했어요. 컴퓨터용 크롬 최신판에서 다시 해 보세요. ('+(e.message||e)+')';$('#sepProg').style.display='none'}
   $('#bSep').disabled=false;
 }
 function rebuildBacking(){
@@ -1107,7 +1107,7 @@ function rebuildBacking(){
   for(const k of ks){if(!S.stemOn[k])continue;const a=S.stems[k].getChannelData(0),c=S.stems[k].getChannelData(1);for(let i=0;i<len;i++){L[i]+=a[i];R[i]+=c[i]}}
   S.backing=b;pk.bk=peaksOf(mixMono(b),44100);restart();draw();
 }
-function renderStems(){$('#stems').innerHTML=Object.keys(STEM_NAME).map(k=>`<label class="item" style="cursor:pointer"><input type="checkbox" data-stem="${k}" ${S.stemOn[k]?'checked':''}><span class="t">${STEM_NAME[k]} <small>${S.stemOn[k]?'반주에 넣음':'뺌'}</small></span><button type="button" data-stemdl="${k}">받기</button></label>`).join('')}
+function renderStems(){$('#stems').innerHTML=Object.keys(STEM_NAME).map(k=>`<label class="item" style="cursor:pointer"><input type="checkbox" data-stem="${k}" ${S.stemOn[k]?'checked':''}><span class="t">${STEM_NAME[k]} <small>${S.stemOn[k]?'음원에 넣음':'뺌'}</small></span><button type="button" data-stemdl="${k}">받기</button></label>`).join('')}
 $('#bSep').onclick=separate;
 $('#stems').onchange=e=>{const c=e.target.closest('[data-stem]');if(!c)return;S.stemOn[c.dataset.stem]=c.checked;rebuildBacking();renderStems()};
 $('#stems').onclick=async e=>{const b=e.target.closest('[data-stemdl]');if(!b)return;e.preventDefault();const k=b.dataset.stemdl;save(encodeWAV(S.stems[k]),baseName()+' '+STEM_NAME[k].split(' ')[0]+'.wav')};
