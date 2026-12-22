@@ -232,7 +232,7 @@ const folder=()=>{let f=mem.get('dir-'+R.id);if(!f){f=R.title+' '+R.id.slice(0,4
 const W={s:null,
   key(){return 'set-'+(HUB.raw?.cfg.input||'')+'-'+this.s.inst},
   save(){mem.set(this.key(),this.s);mem.set('inst',this.s.inst)},
-  pick(k){this.s={inst:k,n:8,talk:k=='vocal'?'rec':'pc',dev:''};const old=mem.get(this.key());this.s=old&&old.inst==k?old:{...this.s,tracks:preset(k,8)};this.on=0;const c={monitor:old?.mon??(k=='vocal'?1:0)};this.s.mon=c.monitor;HUB.send({t:'set',cfg:{...c,in_mask:this.mask()}});this.apply()},
+  pick(k){this.s={inst:k,n:8,talk:k=='vocal'?'rec':'pc',dev:''};const old=mem.get(this.key());this.s=old&&old.inst==k?old:{...this.s,tracks:preset(k,8)};if(k=='keys'){this.s.tracks=preset('keys');if(this.s.talk=='rec')this.s.talk='pc'}this.on=0;const c={monitor:old?.mon??(k=='vocal'?1:0)};this.s.mon=c.monitor;HUB.send({t:'set',cfg:{...c,in_mask:this.mask()}});this.apply()},
   mask(){let m=0;this.s.tracks.forEach(t=>t.ch.forEach(c=>{if(c<=50)m+=2**(c-1)*(Math.floor(m/2**(c-1))%2?0:1)}));return m||1},
   bad(){const n=HUB.raw?.in_ch||0,all=this.s.tracks.flatMap(t=>t.ch),over=all.filter(c=>c>n);if(over.length)return`지금 인터페이스에는 입력이 ${n}개뿐이에요. ${over.join(', ')}번을 다른 번호로 바꾸거나 트랙을 빼 주세요.`;const dup=all.filter((c,i)=>all.indexOf(c)!=i);if(dup.length)return`${[...new Set(dup)].join(', ')}번 입력이 두 트랙에 들어가 있어요.`;if(!this.s.tracks.length)return'트랙을 하나 이상 만들어 주세요.';if(all.length>32)return'한 번에 32채널까지 녹음할 수 있어요.';return''},
   apply(){this.save();clearTimeout(this.t);this.t=setTimeout(()=>{if(R&&!this.bad()){HUB.send({t:'set',cfg:{in_mask:this.mask()}});HUB.open()}},150);this.draw(true)},
@@ -248,10 +248,10 @@ const W={s:null,
      <div class="card"><h2>2. 악기와 입력 번호</h2><div class="inst">${Object.entries(INST).map(([k,v])=>`<button data-inst="${k}" class="${s?.inst==k?'on':''}">${v[0]}<small>${v[1]}</small></button>`).join('')}</div>
       ${s?`${s.inst=='drum'?`<div class="row"><span class="dim">마이크 수</span>${[8,10,12].map(n=>`<button data-n="${n}" class="${s.n==n?'on':''}">${n}채널</button>`).join('')}</div>`:''}
       ${s.inst=='keys'?`<label class="f">미디 건반<select id="wK">${st.midis.length?o(st.midis,c.midi):'<option>연결된 건반이 없어요</option>'}</select></label>`:''}
-      <div>${s.tracks.map((t,i)=>`<div class="trk"><span class="n">${i+1}</span><input type="text" data-nm="${i}" maxlength="40" value="${esc(t.name)}" aria-label="트랙 이름"><div class="chs">${t.midi?'<span class="dim">미디 (.mid)</span>':t.ch.map((v,j)=>num(v,i,j)).join('')}</div><div class="mts">${(t.midi?[0]:t.ch).map(()=>'<div class="mt"><i></i></div>').join('')}</div><button class="x" data-x="${i}">빼기</button></div>`).join('')}</div>
-      <div class="row"><button data-add="1">모노 트랙 더하기</button><button data-add="2">스테레오 트랙 더하기</button>${s.inst=='keys'?'<span class="dim">건반 소리도 같이 남기려면 스테레오 트랙을 더하세요.</span>':'<span class="dim">소리를 내서 막대가 움직이는지 확인하세요.</span>'}</div>`:'<p class="dim">악기를 고르면 트랙이 저절로 만들어져요.</p>'}
+      <div>${s.tracks.map((t,i)=>`<div class="trk"><span class="n">${i+1}</span><input type="text" data-nm="${i}" maxlength="40" value="${esc(t.name)}" aria-label="트랙 이름"><div class="chs">${t.midi?'<span class="dim">미디 (.mid)</span>':t.ch.map((v,j)=>num(v,i,j)).join('')}</div><div class="mts">${(t.midi?[0]:t.ch).map(()=>'<div class="mt"><i></i></div>').join('')}</div>${t.midi?'':`<button class="x" data-x="${i}">빼기</button>`}</div>`).join('')}</div>
+      ${s.inst=='keys'?'<p class="dim">건반을 눌러서 막대가 켜지는지 확인하세요. 연주는 미디 파일로만 저장돼요.</p>':'<div class="row"><button data-add="1">모노 트랙 더하기</button><button data-add="2">스테레오 트랙 더하기</button><span class="dim">소리를 내서 막대가 움직이는지 확인하세요.</span></div>'}`:'<p class="dim">악기를 고르면 트랙이 저절로 만들어져요.</p>'}
       ${bad?`<p class="warn">${bad}</p>`:''}</div>
-     <div class="card"><h2>3. 디렉터와 말할 마이크</h2><div class="row"><button data-tk="rec" class="${s?.talk=='rec'?'on':''}">녹음 마이크로 말하기</button><button data-tk="pc" class="${s?.talk=='pc'?'on':''}">다른 마이크로 말하기</button><button data-tk="no" class="${s?.talk=='no'?'on':''}">말하지 않기</button></div>
+     <div class="card"><h2>3. 디렉터와 말할 마이크</h2><div class="row">${s?.inst=='keys'?'':`<button data-tk="rec" class="${s?.talk=='rec'?'on':''}">녹음 마이크로 말하기</button>`}<button data-tk="pc" class="${s?.talk=='pc'?'on':''}">다른 마이크로 말하기</button><button data-tk="no" class="${s?.talk=='no'?'on':''}">말하지 않기</button></div>
       ${s?.talk=='pc'?`<label class="f">마이크<select id="wD"><option value="">컴퓨터 기본 마이크</option>${(this.mics||[]).map(m=>`<option value="${esc(m.deviceId)}" ${m.deviceId==s.dev?'selected':''}>${esc(m.label)}</option>`).join('')}</select></label>`:''}
       <p class="dim">디렉터 목소리는 내 헤드폰으로만 들리고 녹음 파일에는 들어가지 않아요. 꼭 헤드폰을 써 주세요.</p></div>
      <div class="row"><button class="pri big" id="wGo" ${!s||bad||!st.ready?'disabled':''}>레코딩 룸 들어가기</button></div>`},
@@ -261,7 +261,7 @@ const W={s:null,
       else if(d.ch){const[i,j]=d.ch.split(',');s.tracks[i].ch[j]=+v;this.apply()}else if(d.nm){s.tracks[d.nm].name=v.trim()||'트랙 '+(+d.nm+1);this.apply()}return}
     const b=e.target.closest('button');if(!b)return;const q=b.dataset;
     if(q.inst)this.pick(q.inst);else if(q.n){s.n=+q.n;s.tracks=preset('drum',s.n);this.apply()}else if(q.x){s.tracks.splice(q.x,1);this.apply()}
-    else if(q.add){let c=Math.max(0,...s.tracks.flatMap(t=>t.ch));s.tracks.push({name:s.inst=='keys'?'Keys Audio':'트랙 '+(s.tracks.length+1),ch:q.add==1?[c+1]:[c+1,c+2]});this.apply()}
+    else if(q.add){let c=Math.max(0,...s.tracks.flatMap(t=>t.ch));s.tracks.push({name:'트랙 '+(s.tracks.length+1),ch:q.add==1?[c+1]:[c+1,c+2]});this.apply()}
     else if(q.tk&&s){s.talk=q.tk;this.save();if(q.tk=='pc')navigator.mediaDevices?.getUserMedia({audio:true}).then(async m=>{m.getTracks().forEach(t=>t.stop());this.mics=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind=='audioinput'&&x.deviceId!='default'&&x.deviceId!='communications');this.draw(true)}).catch(()=>tell('마이크를 허용해 주세요.'));this.draw(true)}
     else if(b.id=='wGo')this.go(b)},
   async go(b){b.disabled=true;b.textContent='준비하는 중';try{const s=this.s;if(s.talk=='pc')await openMic(s.dev);await HUB.audio();HUB.in=true;ui();HUB.msg(HUB.raw);HUB.send({t:'air',on:true});beat();sigLoop();HUB.send({t:'state'});await restoreGuide()}catch(e){console.warn(e);HUB.in=false;tell('들어가지 못했어요. '+(e.message||''));wizard()}}};
