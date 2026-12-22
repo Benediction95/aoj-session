@@ -1,0 +1,62 @@
+name: AOJ Recorder
+on:
+  push:
+    paths: ['recorder/**', '.github/workflows/recorder.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: recorder
+        shell: bash
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: recorder
+      - name: Build
+        run: |
+          set -o pipefail
+          export LIBCLANG_PATH="C:/Program Files/LLVM/bin"
+          if ! cargo test --release --locked 2>&1 | tee build.log || ! cargo build --release --locked 2>&1 | tee -a build.log; then
+            m=$(grep -E "^error|panicked|LNK|error C|-->|not found|FAILED" build.log | head -25 | tr '\r\n' '  ' | cut -c1-3500)
+            echo "::error::${m:-$(tail -c 2000 build.log | tr '\r\n' '  ')}"
+            exit 1
+          fi
+          cp target/release/aoj-recorder.exe ../AOJ-Recorder.exe
+          ls -la ../AOJ-Recorder.exe
+      # 켜지는지 확인: 가짜 장치로 켜서 5초 뒤에도 살아 있고 문(포트)이 열렸는지 봄
+      - name: Smoke test
+        shell: pwsh
+        working-directory: .
+        run: |
+          foreach ($fake in '1','') {
+            if ($fake) { $env:AOJ_FAKE = '1' } else { Remove-Item Env:AOJ_FAKE -ErrorAction SilentlyContinue }
+            $p = Start-Process ./AOJ-Recorder.exe -PassThru
+            Start-Sleep 8
+            if ($p.HasExited) { Write-Output "::error::exited early fake=[$fake] code $($p.ExitCode)"; exit 1 }
+            $c = New-Object Net.Sockets.TcpClient
+            try { $c.Connect('127.0.0.1', 47800); Write-Output "::notice::running, port open, fake=[$fake]" } catch { Write-Output "::error::port closed"; exit 1 } finally { $c.Close() }
+            Stop-Process $p; Start-Sleep 2
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AOJ-Recorder
+          path: AOJ-Recorder.exe
+      - name: Release
+        if: github.ref == 'refs/heads/main'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(grep -m1 '^version' recorder/Cargo.toml | cut -d'"' -f2)
+          if gh release view "recorder-v$v" >/dev/null 2>&1; then
+            gh release upload "recorder-v$v" AOJ-Recorder.exe --clobber
+          else
+            gh release create "recorder-v$v" AOJ-Recorder.exe --target "$GITHUB_SHA" --latest --title "AOJ Recorder $v" --notes "AOJ Studio와 함께 쓰는 윈도우용 녹음 프로그램이에요. AOJ-Recorder.exe를 받아서 실행하세요."
+          fi
