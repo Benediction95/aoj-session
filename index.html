@@ -560,7 +560,7 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 
 <dialog id="guideWin" aria-label="Super Fast Guide Amen">
   <header><b>Super Fast Guide Amen</b><span>가이드를 다 만들면 위쪽의 "AOJ 첨부하기"를 누르세요</span><button data-act="guideClose">닫기</button></header>
-  <iframe id="guideFrame" title="Super Fast Guide Amen 가이드 만들기"></iframe>
+  <iframe id="guideFrame" title="AOJ Studio 가이드 만들기"></iframe>
 </dialog>
 <div id="chats"></div>
 <div id="pings" aria-live="polite"></div>
@@ -1233,7 +1233,7 @@ function renderBoard(){
     <label for="wYt">참고 링크 <small class="note">유튜브 주소는 글에서 바로 재생되고, 공모전 같은 다른 주소는 누르면 그 페이지로 이동해요</small></label><input id="wYt" inputmode="url" placeholder="유튜브·공모전·악보 등 주소 붙여넣기" value="${E?esc(E.yt||''):''}">
     ${E?`<label>지금 붙어 있는 파일 <small class="note">빼도 구글드라이브의 파일은 지워지지 않아요</small></label><ul class="files" id="wOld"></ul>`:''}
     <label for="wFiles">${E?'멀티·음원·영상 파일 더 첨부하기':'멀티·음원·영상 파일 첨부'} (여러 개 고를 수 있어요)</label><input id="wFiles" type="file" multiple accept="audio/*,video/*,.zip,.pdf">
-    <div class="bar" style="margin-top:8px"><button type="button" data-act="guideOpen">가이드 만들기</button><span class="note" id="wGuideNote">원곡 음원으로 클릭·가이드 파일을 만들어 바로 첨부할 수 있어요.</span></div>
+    <div class="bar" style="margin-top:8px"><button type="button" data-act="guideOpen">가이드 만들기</button><span class="note" id="wGuideNote">AOJ Studio가 열려요. 원곡으로 메트로놈·가이드 보이스·악기별 트랙을 만들어 바로 첨부할 수 있어요.</span></div>
     <ul class="files" id="wList"></ul>
     <p class="note">${DRIVE?(E?'저장하면 새로 고른 파일이 구글드라이브의 이 의뢰 폴더에 올라가요.':'의뢰를 올리면 구글드라이브에 이 의뢰의 폴더가 생기고, 첨부 파일이 그 안에 저장돼요.'):'지금은 파일 이름과 크기만 글에 남아요. 구글드라이브를 연결하면 AOJ Session 폴더에 저장됩니다.'}</p>
     <p class="err" id="wErr" role="alert"></p>
@@ -1438,7 +1438,7 @@ document.addEventListener('click',e=>{
     case'pfEditNo':pfEdit=-1;renderFolio();break;
     case'rmLink':if(roomOf==S.me){S.users[S.me].links.splice(+d.i,1);pushMe(['links']);renderFolio()}break;
     case'rmFolio':if(roomOf==S.me){pfEdit=-1;S.users[S.me].folio.splice(+d.i,1);playing=null;pushMe(['folio']);renderFolio()}break;
-    case'guideOpen':{let w=null;try{w=window.open('guide.html','aoj-guide')}catch(er){}if(w){guideRef=w;try{w.focus()}catch(er){}tell('가이드 만들기를 새 창에 열었어요. 다 만들면 그 창에서 "AOJ 첨부하기"를 누르세요.');break}const f=$('#guideFrame');if(!f.getAttribute('src'))f.src='guide.html';$('#guideWin').showModal();break}
+    case'guideOpen':{let w=null;try{w=window.open('studio.html','aoj-studio')}catch(er){}if(w){guideRef=w;try{w.focus()}catch(er){}tell('AOJ Studio를 새 창에 열었어요. 다 만들면 그 창 맨 위 "의뢰 글에 첨부하기"를 누르세요.');break}const f=$('#guideFrame');if(!f.getAttribute('src'))f.src='studio.html';$('#guideWin').showModal();break}
     case'guideClose':$('#guideWin').close();break;
     case'rmOld':keepOld=keepOld.filter(i=>i!=+d.i);drawOld();break;
     case'editPost':{const p=post();if(!p||p.author!=S.me||p.done)break;draftFiles=[];keepOld=p.files.map((f,i)=>i);draftParts=p.parts.map((x,i)=>({role:x.role,pay:x.pay,keep:i,taker:x.taker||null}));view={name:'write',edit:p.id};renderBoard();window.scrollTo(0,0);break}
