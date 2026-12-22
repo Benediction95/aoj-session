@@ -81,7 +81,7 @@ body{background:var(--bg)!important}body.guest{background:#000!important}body::b
 <video id="bgv" muted loop playsinline disablepictureinpicture preload="none" tabindex="-1" aria-hidden="true" poster="assets/bg/neon-poster.jpg"></video>
 <script>
 (function(){const v=document.getElementById('bgv'),de=document.documentElement,rm=matchMedia('(prefers-reduced-motion:reduce)'),c=navigator.connection;v.muted=true;
-  const BG={night:'neon',forest:'forest',vintage:'vintage',day:'neon',sunset:'neon'};let cur='',tm=0;
+  const BG={night:'neon',forest:'forest',vintage:'vintage',day:'day',sunset:'neon'};let cur='',tm=0;
   const still=()=>rm.matches||(c&&c.saveData);
   function go(){if(still()){v.pause();return}
     const u='assets/bg/'+cur+'-'+(innerWidth>900?'1080':'720')+'.mp4';if(v.dataset.u!==cur){v.dataset.u=cur;v.src=u}
