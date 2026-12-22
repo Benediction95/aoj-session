@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>AOJ Recorder</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
+<style>
+:root{color-scheme:dark;--bg:#0b0c14;--card:#141522;--well:#090a12;--line:rgba(226,230,255,.09);--text:#e6e8f7;--dim:#a3a6c4;--faint:#7d80a0;--blue:#7aa2ff;--purple:#7c5cf0;--red:#ff4f45;--green:#7fd8a6;
+--sans:'Pretendard Variable',Pretendard,'Malgun Gothic',sans-serif;--display:'Wanted Sans Variable','Pretendard Variable','Malgun Gothic',sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(900px 420px at 0 -10%,rgba(80,120,255,.16),transparent 65%),radial-gradient(800px 460px at 100% 110%,rgba(140,90,255,.13),transparent 65%),var(--bg);background-attachment:fixed;color:var(--text);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased;user-select:none;font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer;background:#23253a;border:1px solid rgba(226,230,255,.1);border-radius:8px;padding:7px 13px;white-space:nowrap}
+button:hover:not(:disabled){background:#2b2e47}
+button:disabled{opacity:.42;cursor:default}
+select{background:var(--well);border:1px solid rgba(226,230,255,.12);border-radius:8px;padding:7px 9px;width:100%;min-width:0}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--blue)}
+input[type=checkbox]{accent-color:var(--blue);width:16px;height:16px;margin:0}
+header{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line)}
+header h1{margin:0;font:800 18px var(--display);letter-spacing:-.01em}
+#link{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--dim);font-size:13px}
+#link i{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+#link.on{color:var(--text)}#link.on i{background:var(--green)}
+#deck{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:22px;align-items:center;padding:20px}
+.keys{display:flex;gap:8px}
+.keys button{height:52px;min-width:64px;font-weight:700}
+#bRec{min-width:112px;background:var(--red);border-color:transparent;color:#fff}
+#bRec:hover:not(:disabled){background:#ff655c}
+body.rec #bRec{background:#fff;color:#c4251c}
+#time b{display:block;font:800 34px/1.1 var(--display);letter-spacing:-.02em}
+#time span{color:var(--dim);font-size:13px}
+#lat{text-align:right;color:var(--dim);font-size:12.5px;line-height:1.45}
+#lat b{display:block;color:var(--text);font:700 20px/1.25 var(--display)}
+#bar{height:4px;margin:0 20px;border-radius:2px;background:var(--well);overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--blue)}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;padding:18px 20px 24px;align-items:start}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+section+section{margin-top:14px}
+h2{margin:0 0 12px;font:700 15px var(--display)}
+.f{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center;margin:9px 0}
+.f>label,.f>span:first-child{color:var(--dim);font-size:13px}
+.r{display:flex;gap:8px;align-items:center;min-width:0}
+.v{min-width:44px;text-align:right;color:var(--dim);font-size:13px}
+.n{margin:10px 0 0;color:var(--dim);font-size:12.5px}
+.err{margin:0 20px;padding:10px 14px;border-radius:8px;background:rgba(255,79,69,.12);border:1px solid rgba(255,79,69,.35);color:#ffc9c5}
+#meter{height:12px;border-radius:3px;background:var(--well);overflow:hidden;flex:1}#meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5f86ff 0 70%,#a78bff 88%,var(--red) 97%);background-size:var(--w,300px) 100%}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--well);border-radius:9px;padding:4px}
+.seg button{border:0;background:none;padding:8px 4px;color:var(--dim);font-size:13px}
+.seg button[aria-pressed=true]{background:#2b3160;color:#fff;font-weight:600}
+#cam{width:100%;aspect-ratio:16/9;border-radius:8px;background:var(--well);object-fit:cover;display:block;margin-top:10px}
+#cam[hidden]{display:none}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:calc(100vw - 40px);padding:11px 18px;border-radius:10px;background:#282b45;border:1px solid rgba(226,230,255,.15);opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+@media (max-width:820px){main{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header><h1>AOJ Recorder</h1><div id="link"><i></i><span>AOJ Studio를 기다리는 중</span></div></header>
+<div id="deck">
+  <div class="keys"><button id="bRec">녹음</button><button id="bPlay">재생</button><button id="bHome">처음으로</button></div>
+  <div id="time"><b id="pos">0:00.0</b><span id="song">스튜디오에서 가이드를 받으면 여기에 곡이 나와요</span></div>
+  <div id="lat"><b id="latms">-</b><span id="latd">내 소리가 들리기까지</span></div>
+</div>
+<div id="bar"><i></i></div>
+<p class="err" id="err" hidden></p>
+<main>
+  <div>
+    <section><h2>소리 장치</h2>
+      <div class="f"><label for="host">방식</label><select id="host"></select></div>
+      <div class="f"><label for="input">입력 장치</label><select id="input"></select></div>
+      <div class="f" id="outRow"><label for="output">출력 장치</label><select id="output"></select></div>
+      <div class="f"><label for="ch">입력 번호</label><select id="ch"></select></div>
+      <div class="f"><label for="pair">듣는 출력</label><select id="pair"></select></div>
+      <div class="f"><label for="buffer">버퍼</label><select id="buffer"></select></div>
+      <div class="f"><span>들어오는 소리</span><div class="r"><div id="meter"><i></i></div><span class="v" id="db">-∞</span></div></div>
+      <div class="f"><span></span><div class="r"><button id="bScan">장치 다시 찾기</button></div></div>
+      <p class="n" id="hostNote"></p>
+    </section>
+    <section><h2>녹음 위치 맞추기</h2>
+      <div class="r"><button id="bLat">지연 재기</button><span id="corr" style="color:var(--dim)"></span></div>
+      <p class="n">헤드폰 출력과 입력을 선으로 잇거나, 스피커 소리가 마이크로 들어오게 두고 누르세요. 딱 소리가 다섯 번 나요. 장치나 버퍼를 바꾸면 한 번 더 재 주세요.</p>
+    </section>
+  </div>
+  <div>
+    <section><h2>내 소리 듣기</h2>
+      <div class="seg" id="mon"><button data-m="0">끄기</button><button data-m="1">리버브만</button><button data-m="2">내 소리 + 리버브</button></div>
+      <p class="n" id="monNote"></p>
+      <div class="f"><label for="rv">리버브</label><select id="rv"><option value="0">Room</option><option value="1">Hall</option><option value="2">Plate</option><option value="3">Chamber</option><option value="4">Ambience</option></select></div>
+      <div class="f"><label for="amt">리버브 양</label><div class="r"><input type="range" id="amt" min="0" max="100"><span class="v" id="amtV"></span></div></div>
+      <div class="f"><label for="ig">내 소리 크기</label><div class="r"><input type="range" id="ig" min="0" max="200"><span class="v" id="igV"></span></div></div>
+      <div class="f"><label for="og">전체 크기</label><div class="r"><input type="range" id="og" min="0" max="100"><span class="v" id="ogV"></span></div></div>
+      <p class="n">녹음 파일에는 원본 소리만 들어가요. 여기서 고르는 크기와 리버브는 들을 때만 적용돼요.</p>
+    </section>
+    <section><h2>녹음 설정</h2>
+      <label class="r"><input type="checkbox" id="ci"> 시작 전에 한 마디 세기</label>
+      <label class="r" style="margin-top:10px"><input type="checkbox" id="camOn"> 웹캠 영상도 함께 녹화</label>
+      <div id="camBox" hidden><video id="cam" muted playsinline></video><div class="f"><label for="camDev">카메라</label><select id="camDev"></select></div></div>
+    </section>
+  </div>
+</main>
+<div id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s);
+/* ---------- 엔진과 주고받기 (창 안에서는 바로, 시험할 때는 웹소켓) ---------- */
+let ws=null;
+const send=o=>{const s=JSON.stringify(o);if(window.ipc)ipc.postMessage(s);else if(ws&&ws.readyState===1)ws.send(s)};
+function boot(){if(window.ipc){send({t:'state'});return}ws=new WebSocket('ws://127.0.0.1:47800');ws.onopen=()=>send({t:'hello',role:'ui'});ws.onmessage=e=>onEngine(JSON.parse(e.data))}
+async function sendVideo(head,blob){const h=new TextEncoder().encode(JSON.stringify(head)),d=blob?new Uint8Array(await blob.arrayBuffer()):new Uint8Array(0),off=window.ipc?0:4,u=new Uint8Array(off+4+h.length+d.length);
+  if(off)u[0]=5;new DataView(u.buffer).setUint32(off,h.length,true);u.set(h,off+4);u.set(d,off+4+h.length);
+  if(window.ipc){const r=await fetch('/video',{method:'POST',body:u.buffer});if(!r.ok)throw new Error('video')}else ws.send(u)}
+let St=null,phase='idle',tt=0;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4200)}
+const fmt=t=>{const n=t<0,a=Math.abs(t),m=Math.floor(a/60);return(n?'-':'')+m+':'+(a-m*60).toFixed(1).padStart(4,'0')};
+const set=c=>send({t:'set',cfg:c});
+/* ---------- 화면 ---------- */
+function fill(el,list,val){const h=list.map(([v,t])=>`<option value="${String(v).replace(/"/g,'&quot;')}">${String(t).replace(/</g,'&lt;')}</option>`).join('');if(el._h!==h){el.innerHTML=h;el._h=h}el.value=val;if(el.selectedIndex<0&&list.length)el.selectedIndex=0}
+const HN={ASIO:'ASIO (지연이 가장 적음)',WASAPI:'윈도우 기본'};
+function render(){const s=St,c=s.cfg,h=s.hosts.find(x=>x.name===c.host)||s.hosts[0]||{inputs:[],outputs:[]},asio=c.host==='ASIO';
+  $('#link').classList.toggle('on',s.studio);$('#link span').textContent=s.studio?'AOJ Studio와 연결됨':s.unsent?`보낼 녹음 ${s.unsent}개, AOJ Studio를 기다리는 중`:'AOJ Studio를 기다리는 중';
+  $('#err').hidden=!s.err;$('#err').textContent=s.err;
+  fill($('#host'),s.hosts.map(x=>[x.name,HN[x.name]||x.name]),c.host);
+  fill($('#input'),h.inputs.map(d=>[d.name,d.name]),c.input);fill($('#output'),h.outputs.map(d=>[d.name,d.name]),c.output);$('#outRow').hidden=asio;$('#outRow').style.display=asio?'none':'';
+  const chs=[];for(let i=0;i<Math.min(s.in_ch,32);i++)chs.push([String(2**i),`${i+1}번`]);for(let i=0;i+1<Math.min(s.in_ch,32);i+=2)chs.push([String(3*2**i),`${i+1}번 + ${i+2}번 섞기`]);
+  fill($('#ch'),chs,String(c.in_mask));
+  const ps=[];for(let i=0;i<Math.max(1,s.out_ch/2);i++)ps.push([i,`${i*2+1}-${i*2+2}번`]);fill($('#pair'),ps,c.out_pair);
+  const lo=s.buf_min||32,hi=s.buf_max||2048,bs=[32,48,64,96,128,192,256,384,512,1024,2048].filter(b=>b>=lo&&b<=hi);if(!bs.includes(c.buffer))bs.push(c.buffer);bs.sort((a,b)=>a-b);
+  fill($('#buffer'),bs.map(b=>[b,`${b} (${(b/s.sr*1000).toFixed(1)}ms)`]),c.buffer);
+  $('#hostNote').textContent=asio?'소리가 끊기거나 지직거리면 버퍼를 한 단계씩 올리세요.':s.hosts.some(x=>x.name==='ASIO')?'방식을 ASIO로 바꾸면 지연이 훨씬 줄어요.':'ASIO 드라이버가 없어요. 오디오 인터페이스 회사 홈페이지에서 드라이버를 설치하면 지연이 훨씬 줄어요.';
+  $('#corr').textContent=s.corr==null?'아직 안 쟀어요':`맞춤 완료 (드라이버 값과 ${Math.abs(s.corr).toFixed(1)}ms 차이를 보정)`;
+  document.querySelectorAll('#mon button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===c.monitor));
+  $('#monNote').textContent=['내 소리가 프로그램에서 안 나와요. 인터페이스의 다이렉트 모니터링만 쓸 때 고르세요.','원래 소리는 인터페이스의 다이렉트 모니터링으로 듣고, 여기서는 울림만 더해요. 가장 자연스럽게 들려요.','다이렉트 모니터링을 끄고 쓰세요. 켜 두면 소리가 두 번 들려요. 스피커를 쓰면 삐 소리가 날 수 있으니 헤드폰을 쓰세요.'][c.monitor];
+  $('#rv').value=c.rv_kind;
+  for(const[id,k,m]of[['amt','rv_amt',100],['ig','in_gain',100],['og','out_gain',100]]){const e=$('#'+id);if(document.activeElement!==e||!e._drag)e.value=Math.round(c[k]*m);$('#'+id+'V').textContent=e.value+'%'}
+  $('#ci').checked=c.count_in;$('#camOn').checked=c.cam;$('#camBox').hidden=!c.cam;
+  const g=s.guide;$('#song').textContent=g.dur>0?`${g.title||'제목 없음'} · ${Math.round(g.bpm*10)/10} BPM · ${fmt(g.dur)}`:'스튜디오에서 가이드를 받으면 여기에 곡이 나와요';
+  setPhase(s.phase);camSync()}
+function setPhase(p){phase=p;document.body.classList.toggle('rec',p==='rec');const busy=p==='tail'||p==='latency',no=!St||!St.ready;
+  $('#bRec').textContent=p==='rec'?'녹음 끝':'녹음';$('#bRec').disabled=busy||no;$('#bPlay').textContent=p==='play'?'멈춤':'재생';$('#bPlay').disabled=busy||p==='rec'||no;$('#bHome').disabled=busy||p==='rec';
+  $('#bLat').disabled=p!=='idle'||no;$('#bLat').textContent=p==='latency'?'재는 중':'지연 재기';$('#bScan').disabled=p!=='idle';
+  for(const id of['host','input','output','buffer'])$('#'+id).disabled=p!=='idle'}
+let hold=0,lastTick={pos:0,at:0};
+function onEngine(m){
+  if(m.t==='state'){St=m;render()}
+  else if(m.t==='tick'){lastTick={pos:m.pos,at:performance.now()};if(m.phase!==phase&&St)setPhase(m.phase);
+    $('#pos').textContent=fmt(m.pos);const d=St&&St.guide.dur||0;$('#bar i').style.width=d?Math.max(0,Math.min(100,m.pos/d*100))+'%':'0';
+    hold=Math.max(m.lv,hold*.86);const db=20*Math.log10(hold||1e-6);$('#meter i').style.width=Math.max(0,Math.min(100,(db+60)/60*100))+'%';$('#db').textContent=db<-59?'-∞':db.toFixed(0)+'dB';
+    const l=m.in_ms+m.out_ms;$('#latms').textContent=l>0?l.toFixed(1)+'ms':'-'}
+  else if(m.t==='toast')toast(m.msg);
+  else if(m.t==='rec')camStart(m.take);
+  else if(m.t==='rec_end')camStop(m.take,true);
+  else if(m.t==='rec_cancel')camStop(m.take,false)}
+/* ---------- 웹캠 ---------- */
+let cam=null,camErr=false,camBusy=false,mr=null;
+const camId=()=>{try{return localStorage.getItem('cam')||''}catch(e){return''}};
+async function camSync(){const want=St.cfg.cam;if(camBusy)return;
+  if(!want){if(cam){cam.getTracks().forEach(t=>t.stop());cam=null;$('#cam').srcObject=null}camErr=false;return}
+  if(cam||camErr)return;camBusy=true;
+  try{const id=camId(),v={width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}};
+    try{cam=await navigator.mediaDevices.getUserMedia({video:id?{...v,deviceId:{exact:id}}:v})}catch(e){if(!id)throw e;cam=await navigator.mediaDevices.getUserMedia({video:v})}
+    $('#cam').srcObject=cam;$('#cam').play().catch(()=>{});
+    const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');fill($('#camDev'),ds.map((d,i)=>[d.deviceId,d.label||`카메라 ${i+1}`]),cam.getVideoTracks()[0].getSettings().deviceId)}
+  catch(e){camErr=true;toast('웹캠을 열 수 없어요. 다른 프로그램이 쓰고 있거나, 윈도우 설정의 개인 정보에서 카메라가 꺼져 있을 수 있어요.')}
+  camBusy=false}
+function camStart(take){if(!St||!St.cfg.cam||!cam)return;const mime=['video/mp4;codecs=avc1','video/webm;codecs=vp9','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
+  const c={take,parts:[],vt0:0,r:new MediaRecorder(cam,{mimeType:mime,videoBitsPerSecond:8e6})};c.r.onstart=()=>{c.vt0=lastTick.pos+(performance.now()-lastTick.at)/1000};c.r.ondataavailable=e=>{if(e.data.size)c.parts.push(e.data)};c.r.start(1000);mr=c}
+async function camStop(take,keep){const c=mr;mr=null;
+  if(!c||c.take!==take){if(keep&&St&&St.cfg.cam)sendVideo({take,mime:'',vt0:0},null).catch(()=>{});return}
+  await new Promise(r=>{c.r.onstop=r;c.r.state==='inactive'?r():c.r.stop()});if(!keep)return;
+  try{await sendVideo({take,mime:(c.r.mimeType||'video/webm').split(';')[0],vt0:c.vt0},new Blob(c.parts))}
+  catch(e){toast('영상을 넘기지 못해서 소리만 보냈어요.');sendVideo({take,mime:'',vt0:0},null).catch(()=>{})}}
+/* ---------- 누르기 ---------- */
+$('#bRec').onclick=()=>send(phase==='rec'?{t:'stop'}:{t:'record'});
+$('#bPlay').onclick=()=>send({t:phase==='play'?'stop':'play'});
+$('#bHome').onclick=()=>send({t:'seek',to:0});
+$('#bLat').onclick=()=>send({t:'latency'});$('#bScan').onclick=()=>send({t:'scan'});
+$('#host').onchange=e=>set({host:e.target.value,in_mask:1,out_pair:0});$('#input').onchange=e=>set({input:e.target.value,in_mask:1});$('#output').onchange=e=>set({output:e.target.value,out_pair:0});
+$('#ch').onchange=e=>set({in_mask:+e.target.value});$('#pair').onchange=e=>set({out_pair:+e.target.value});$('#buffer').onchange=e=>set({buffer:+e.target.value});
+$('#mon').onclick=e=>{const b=e.target.closest('[data-m]');if(b)set({monitor:+b.dataset.m})};
+$('#rv').onchange=e=>set({rv_kind:+e.target.value});
+for(const[id,k]of[['amt','rv_amt'],['ig','in_gain'],['og','out_gain']]){const el=$('#'+id);el.oninput=()=>{el._drag=true;$('#'+id+'V').textContent=el.value+'%';set({[k]:el.value/100})};el.onchange=()=>{el._drag=false}}
+$('#ci').onchange=e=>set({count_in:e.target.checked});$('#camOn').onchange=e=>{camErr=false;set({cam:e.target.checked})};
+$('#camDev').onchange=e=>{try{localStorage.setItem('cam',e.target.value)}catch(x){}if(cam){cam.getTracks().forEach(t=>t.stop());cam=null}camSync()};
+addEventListener('keydown',e=>{if(e.target.closest('select'))return;if(e.code==='Space'){e.preventDefault();document.activeElement.blur();(phase==='rec'?$('#bRec'):$('#bPlay')).click()}else if(e.code==='KeyR'&&!e.ctrlKey){e.preventDefault();$('#bRec').click()}});
+addEventListener('contextmenu',e=>e.preventDefault());
+boot();
+</script>
+</body>
+</html>
