@@ -70,6 +70,7 @@ pub fn run(hub: Arc<Hub>, tx: Sender<Cmd>, rx: Receiver<Cmd>, fake: bool, busy: 
                 _ => PermissionResponse::Deny,
             })
             .with_navigation_handler(|u| u.starts_with("https://aoj.localhost") || u.starts_with("aoj:"))
+            .with_background_color((11, 11, 18, 255))
             .with_url("aoj://localhost/")
             .build(&window)
     };

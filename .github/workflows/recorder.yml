@@ -46,20 +46,22 @@ jobs:
         working-directory: .
         run: |
           foreach ($fake in '1','') {
-            if ($fake) { $env:AOJ_FAKE = '1' } else { Remove-Item Env:AOJ_FAKE -ErrorAction SilentlyContinue }
+            if ($fake) { $env:AOJ_FAKE = '1'; $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--use-fake-device-for-media-stream'; pip install -q websocket-client } else { Remove-Item Env:AOJ_FAKE -ErrorAction SilentlyContinue }
             $p = Start-Process ./AOJ-Recorder.exe -PassThru
-            Start-Sleep 8
+            Start-Sleep $(if ($fake) { 20 } else { 8 })
             if ($p.HasExited) { Write-Output "::error::exited early fake=[$fake] code $($p.ExitCode)"; exit 1 }
             $c = New-Object Net.Sockets.TcpClient
             try { $c.Connect('127.0.0.1', 47800); Write-Output "::notice::running, port open, fake=[$fake]" } catch { Write-Output "::error::port closed"; exit 1 } finally { $c.Close() }
+            if ($fake) { $env:PYTHONUTF8 = '1'; python recorder/ci_test.py 2>&1 | Tee-Object t.log; if ($LASTEXITCODE) { Write-Output "::error::$((Get-Content t.log -Tail 4) -join ' ')"; $bad = 1 } }
             Add-Type -AssemblyName System.Windows.Forms,System.Drawing
             $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width,$b.Height
             [Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); $i.Save("$env:RUNNER_TEMP/shot$fake.png")
             Stop-Process $p; Start-Sleep 2
           }
+          if ($bad) { exit 1 }
       # 시험 브랜치에서만: 창이 실제로 어떻게 보이는지 찍어서 ci-shot 브랜치에 둬요
       - name: Screenshot
-        if: github.ref != 'refs/heads/main'
+        if: always() && github.ref != 'refs/heads/main'
         working-directory: .
         run: |
           mkdir "$RUNNER_TEMP/s" && cd "$RUNNER_TEMP/s" && cp ../shot*.png . && git init -q -b ci-shot && git add . 
