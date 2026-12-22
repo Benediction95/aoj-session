@@ -86,7 +86,7 @@ async function enter(id){
   Object.assign(A,{st:null,room:null,guide:null,sel:null,lvs:[]});
   if(b.role=='player')return wizard();
   $('#app').innerHTML=`<div class="page set"><div class="card"><h2>${esc(b.title)}</h2><p class="dim">${b.role=='director'?'디렉터로 들어가요. 헤드폰을 쓰면 목소리가 되돌아 울리지 않아요.':'관전으로 들어가요. 녹음 소리와 대화를 듣고 채팅할 수 있어요.'}</p>${b.role=='director'?`<label class="f">말하기용 마이크<select id="tk"></select></label><div class="mt"><i id="tkM"></i></div><p class="warn" id="tkW" hidden></p><p class="dim">말해 보고 막대가 움직이는지 확인하세요. USB나 C타입 마이크는 꽂으면 목록에 나와요.</p>`:''}<div><button class="pri big" id="go">들어가기</button></div></div></div>`;
-  if(b.role=='director'){tkUi();$('#tk').onchange=e=>MIC.use(MIC.read(e.target.value));MIC.scan(true).then(async()=>{if(!R)return;await MIC.open(MIC.get());tkUi()})}
+  if(b.role=='director'){tkUi();$('#tk').onchange=e=>MIC.use(MIC.read(e.target.value));MIC.scan(true).then(async()=>{if(!R)return;await MIC.use(MIC.get(),true);tkUi()})}
   $('#go').onclick=()=>{ui();beat();sigLoop();linkLoop()}}
 function leave(){if(!R)return;const r=R;MIC.stop();MIC.lost=false;PR.flush(true);W.s=null;R=null;clearTimeout(beat.t);clearTimeout(sigLoop.t);clearTimeout(linkLoop.t);
   for(const n in r.peers){rpc('aoj_sig_send',{p_room:r.sig,p_to:n,p_kind:'bye',p_body:{}},true).catch(()=>{});try{r.peers[n].pc.close()}catch(e){}}
