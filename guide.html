@@ -2936,7 +2936,7 @@ buildRack(); requestAnimationFrame(meterLoop);
 renderHeads(); renderInspector(); updateLCD();
 </script>
 <script>
-/* AOJ Session 연결: AOJ Session에서 새 창(또는 안쪽 창)으로 열렸을 때만 "AOJ 첨부하기" 버튼을 붙이고, 다운로드와 같은 설정으로 만든 파일을 바깥 창으로 넘김 */
+/* AOJ Music Production 연결: AOJ Music Production에서 새 창(또는 안쪽 창)으로 열렸을 때만 "AOJ 첨부하기" 버튼을 붙이고, 다운로드와 같은 설정으로 만든 파일을 바깥 창으로 넘김 */
 (function(){ const host=(window.opener&&!window.opener.closed)?window.opener:(window.parent!==window?window.parent:null); if(!host) return;
   const ex=document.getElementById('btnExport'); if(!ex||typeof doDownload!=='function') return;
   const b=document.createElement('button'); b.id='aojAttach'; b.textContent='AOJ 첨부하기';
@@ -2950,7 +2950,7 @@ renderHeads(); renderInspector(); updateLCD();
     renderDlPanel(); bag=[]; b.disabled=true;
     try{ await doDownload(); }
     finally{ const files=bag; bag=null; b.disabled=false;
-      if(files&&files.length){ try{ host.postMessage({type:'aoj-guide-files',files:files},'*'); toast('AOJ 의뢰 글에 첨부했어요 ('+files.length+'개) — AOJ Session 창으로 돌아가 확인하세요',6000); }catch(e){ toast('AOJ Session 창을 찾지 못했어요. 그 창이 열려 있는지 확인해 주세요',6000); } } }
+      if(files&&files.length){ try{ host.postMessage({type:'aoj-guide-files',files:files},'*'); toast('AOJ 의뢰 글에 첨부했어요 ('+files.length+'개) — AOJ Music Production 창으로 돌아가 확인하세요',6000); }catch(e){ toast('AOJ Music Production 창을 찾지 못했어요. 그 창이 열려 있는지 확인해 주세요',6000); } } }
   };
 })();
 </script>

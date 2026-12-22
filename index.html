@@ -3,8 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AOJ Session</title>
-<meta name="claude:search" content="AOJ Session은 악기·보컬 세션 연주자들이 서로 의뢰를 주고받는 게시판 체험판입니다. 로그인이나 회원가입을 하고 들어와, 가운데 구인 의뢰 게시판에서 내 파트에 참여하거나 파트별 페이와 마감기한을 정해 의뢰를 올리고 유튜브 주소와 멀티 파일을 붙이며, 오른쪽에서는 옛 미니홈피처럼 도트 그림 미니룸을 악기·가구·조명·식물 같은 수백 가지 꾸미기로 꾸밉니다. 홈페이지는 깔끔한 요즘 화면이고 천천히 흐르는 그라데이션 바탕에 테마 5가지를 고를 수 있고, 미니룸만 쿼터뷰 도트 그림입니다. 의뢰 글을 쓸 때 가이드 만들기 창에서 클릭·가이드 음원을 만들어 바로 첨부할 수 있습니다.">
+<title>AOJ Music Production | 악기·보컬 세션 구인 의뢰</title>
+<meta name="description" content="아티스트와 악기·보컬 세션 연주자가 의뢰를 주고받는 곳. 작곡·편곡, 믹싱·마스터링, 보컬튠, 영상 편집까지 함께할 사람을 찾아보세요.">
+<link rel="canonical" href="https://aojmusic.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AOJ Music Production">
+<meta property="og:title" content="AOJ Music Production">
+<meta property="og:description" content="아티스트와 악기·보컬 세션 연주자가 의뢰를 주고받는 곳. 작곡·편곡, 믹싱·마스터링, 보컬튠, 영상 편집까지 함께할 사람을 찾아보세요.">
+<meta property="og:url" content="https://aojmusic.com/">
+<meta property="og:image" content="https://aojmusic.com/assets/logo-full.png">
+<meta name="claude:search" content="AOJ Music Production은 악기·보컬 세션 연주자들이 서로 의뢰를 주고받는 게시판 체험판입니다. 로그인이나 회원가입을 하고 들어와, 가운데 구인 의뢰 게시판에서 내 파트에 참여하거나 파트별 페이와 마감기한을 정해 의뢰를 올리고 유튜브 주소와 멀티 파일을 붙이며, 오른쪽에서는 옛 미니홈피처럼 도트 그림 미니룸을 악기·가구·조명·식물 같은 수백 가지 꾸미기로 꾸밉니다. 홈페이지는 깔끔한 요즘 화면이고 천천히 흐르는 그라데이션 바탕에 테마 5가지를 고를 수 있고, 미니룸만 쿼터뷰 도트 그림입니다. 의뢰 글을 쓸 때 가이드 만들기 창에서 클릭·가이드 음원을 만들어 바로 첨부할 수 있습니다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard/dist/web/static/pretendard.css">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -129,7 +137,8 @@ body[data-tab=members] .ib.pwr{display:inline-flex}body[data-tab=members] .mem l
 .hero{padding-top:env(safe-area-inset-top)}
 .hero .nav{padding-left:max(var(--pad-x),env(safe-area-inset-left));padding-right:max(var(--pad-x),env(safe-area-inset-right))}
 .nav__right .who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
-@media (max-width:600px){.theme>button{font-size:0;gap:0;width:38px;height:38px;padding:0;justify-content:center}.theme>button i{width:16px;height:16px}.nav__right{gap:.4rem}.nav__right .who{max-width:92px;font-size:14px}.logo{font-size:1.05rem}}
+@media (max-width:600px){.nav__right{flex:none}.logo{font-size:14px;gap:.45rem;min-width:0}.logo .tile{width:30px;height:30px}.theme>button{font-size:0;gap:0;width:38px;height:38px;padding:0;justify-content:center}.theme>button i{width:16px;height:16px}.nav__right{gap:.4rem}.nav__right .who{max-width:92px;font-size:14px}}
+@media (min-width:901px) and (max-width:1240px){.logo{font-size:15px;gap:.45rem}.nav__links{position:static;transform:none;gap:clamp(8px,1.4vw,18px);white-space:nowrap}.nav__links a{font-size:clamp(13.5px,1.35vw,15.5px)}.nav__right{flex:none}}
 .chatbtn .badge{margin-left:2px}
 .reflink{display:flex;align-items:center;gap:12px;margin:10px 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);text-decoration:none}
 .reflink:hover{border-color:var(--pt)}
@@ -230,7 +239,7 @@ dialog::backdrop{animation:fade .2s}
 </style>
 <header class="hero">
   <div class="nav">
-    <a class="logo rise d1" href="#board" data-home="1" aria-label="AOJ Session 처음으로"><img class="tile" src="assets/logo-mark.png" alt="" width="34" height="34"><span class="lt">AOJ Session<small>(아오지)</small></span></a>
+    <a class="logo rise d1" href="#board" data-home="1" aria-label="AOJ Music Production 처음으로"><img class="tile" src="assets/logo-mark.png" alt="" width="34" height="34"><span class="lt">AOJ Music Production<small>(아오지)</small></span></a>
     <ul class="nav__links"><li class="rise d2"><a href="#board" data-go="board">의뢰 게시판</a></li><li class="rise d2"><a href="#done" data-go="done">완료 게시판</a></li><li class="rise d3"><a href="#members" data-go="members">회원</a></li><li class="rise d4"><a href="#room" data-go="room">마이룸</a></li><li class="rise d5"><a href="#info" data-go="info">내 정보</a></li><li class="rise d5"><a href="#guide" data-go="guide">이용 가이드</a></li><li class="rise d6"><a href="studio.html" class="studioLink">AOJ Studio</a></li></ul>
     <div class="nav__right rise d6"><div class="inbox" id="inbox" hidden><button type="button" id="inboxBtn" aria-haspopup="true" aria-expanded="false" aria-label="메시지"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg><i class="badge" id="inboxN" hidden></i></button><div class="inlist" id="inboxList" hidden></div></div><div class="theme" id="theme"><button type="button" id="themeBtn" aria-haspopup="true" aria-expanded="false"><i id="themeDot"></i>테마</button><ul id="themeList" hidden></ul></div><span class="who" id="who"></span></div>
   </div>
@@ -470,7 +479,7 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 
 <details open><summary><span class="gi">1</span>휴대폰 바탕화면에 앱처럼 추가하기</summary><div class="gb">
 <h3>아이폰 (사파리)</h3>
-<ol><li>사파리에서 AOJ Session 주소를 열어요.</li>
+<ol><li>사파리에서 AOJ Music Production 주소를 열어요.</li>
 <li>아래쪽(또는 주소창 옆)의 <b class="k">공유</b> 버튼(네모에서 화살표가 위로 나온 모양)을 눌러요.</li>
 <li>목록을 내려서 <b class="k">홈 화면에 추가</b>를 눌러요.</li>
 <li>오른쪽 위 <b class="k">추가</b>를 누르면 바탕화면에 AOJ 아이콘이 생겨요.</li></ol>
@@ -635,7 +644,7 @@ dialog h2{margin:0 0 6px;font-size:17px}
 <p class="err" id="ntErr" role="alert"></p><div class="bar"><span class="sp"></span><button type="button" data-act="ntClose">취소</button><button class="main" type="submit" id="ntGo">올리기</button></div></form></dialog>
 <dialog id="resetWin" aria-labelledby="rsTitle"><div class="gin" id="rsBox"></div></dialog>
 <dialog id="gate"><div class="gin">
-  <h2 id="gTitle">AOJ Session</h2>
+  <h2 id="gTitle">AOJ Music Production</h2>
   <div class="seg" id="gTabs"><button type="button" data-gate="login" aria-pressed="true">로그인</button><button type="button" data-gate="join" aria-pressed="false">회원가입</button></div>
   <form class="form" id="loginForm">
     <label for="lId">아이디</label><input id="lId" maxlength="20" required autocomplete="username" autocapitalize="off">
@@ -1195,7 +1204,7 @@ function notifyNew(){if(!S.me||!ONLINE){seenMax=null;return}const cur={},L=convs
 function ping(c,who,body){const box=$('#pings');if(!box)return;const el=document.createElement('button');el.className='ping';el.type='button';el.innerHTML=`<b>${esc(who)}</b><span>${esc(body)}</span>`;
   el.onclick=()=>{el.remove();if(c)openConv(c)};box.appendChild(el);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},7000)}
 function alertsUI(){const n=S.me?chatTotal()+teamTotal():0,ib=$('#inbox'),nb=$('#inboxN');if(ib)ib.hidden=!S.me;if(nb){nb.hidden=!n;nb.textContent=n>99?'99+':n}
-  document.title=(n?`(${n}) `:'')+'AOJ Session';if(!$('#inboxList')?.hidden)drawInbox()}
+  document.title=n?`(${n}) AOJ Music Production`:'AOJ Music Production | 악기·보컬 세션 구인 의뢰';if(!$('#inboxList')?.hidden)drawInbox()}
 function drawInbox(){const el=$('#inboxList');if(!el)return;const L=convs(),nf='Notification'in window?Notification.permission:'none';
   el.innerHTML=`<p class="ih">메시지</p>${L.length?`<ul>${L.slice(0,20).map((c,i)=>`<li><button type="button" data-inbox="${i}"><b>${c.kind=='u'?dot(c.n):''}${esc(c.name)}</b><span>${c.last.from?esc(c.last.from==S.me?'나: ':c.kind=='t'?c.last.from+': ':''):''}${esc(String(c.last.text).slice(0,40))}</span>${c.un?`<i class="badge">${c.un}</i>`:''}</button></li>`).join('')}</ul>`:'<p class="note" style="padding:8px 12px">아직 주고받은 메시지가 없어요. 회원 페이지에서 "채팅하기"를 눌러보세요.</p>'}
   <div class="ifoot"><label><input type="checkbox" id="sndToggle" ${soundOn?'checked':''}> 알림 소리</label>${nf=='default'?'<button type="button" id="notifyOn">컴퓨터 알림 켜기</button>':nf=='granted'?'<span class="note">컴퓨터 알림 켜짐</span>':nf=='denied'?'<span class="note">컴퓨터 알림이 막혀 있어요 (브라우저 설정에서 허용)</span>':''}</div>`;
@@ -1392,7 +1401,7 @@ const pledgeOk=()=>(gateMode=='edit'&&!!S.users[S.me]?.pledged)||[...document.qu
 function pledgeCheck(){const b=$('#jGo'),ok=gateMode=='login'||pledgeOk();b.disabled=!ok;b.setAttribute('aria-disabled',String(!ok));b.title=ok?'':'서약 세 가지에 모두 체크해 주세요'}
 document.addEventListener('change',e=>{if(e.target.closest('#jPledge'))pledgeCheck();if(e.target.closest('#jKind'))jKindUI()});
 function openGate(mode){gateMode=mode;const ed=mode=='edit',u=S.users[S.me];
-  $('#gTitle').textContent=ed?'내 정보 수정':'AOJ Session';$('#gTabs').hidden=ed;$('#loginForm').hidden=mode!='login';$('#joinForm').hidden=mode=='login';
+  $('#gTitle').textContent=ed?'내 정보 수정':'AOJ Music Production';$('#gTabs').hidden=ed;$('#loginForm').hidden=mode!='login';$('#joinForm').hidden=mode=='login';
   document.querySelectorAll('#gTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.gate==mode));
   $('#lErr').textContent=$('#jErr').textContent='';$('#jNick').disabled=ed;$('#jAcct').hidden=$('#jNote').hidden=ed;$('#jId').value=$('#jPw').value=$('#lPw').value='';$('#jClose').hidden=false;$('#jGo').textContent=ed?'저장':'가입하기';
   if(mode!='login'){document.querySelectorAll('#joinForm [name=sex]').forEach(x=>x.checked=ed&&x.value==u.sex);jr=ed?[...u.roles]:[];$('#jNick').value=ed?S.me:'';$('#jPay').value=ed?(u.pay||'협의'):'크래딧';$('#jBio').value=ed?(u.bio||''):'';drawJRoles();document.querySelectorAll('#jKind input').forEach(x=>x.checked=false);jKindUI();const had=ed&&!!u.pledged;document.querySelectorAll('#jPledge .pl').forEach(x=>{x.checked=false;x.closest('label').hidden=had});$('#plVideo').checked=ed&&!!u.video;$('#jPledge legend small').hidden=had;$('#jPledge legend').firstChild.textContent=had?'장비 ':'서약 ';$('#jPledged').hidden=!had;$('#jPledged').textContent=had?'서약 세 가지에 '+day(u.pledged)+' 동의했어요.':'';pledgeCheck()}
@@ -1445,7 +1454,7 @@ document.addEventListener('click',e=>{
     case'pwClose':if(!$('#pwWin')._force)$('#pwWin').close();break;
     case'pwReset':RS={nick:d.nick};drawReset();$('#resetWin').showModal();break;
     case'rsClose':RS=null;$('#resetWin').close();break;
-    case'rsCopy':if(RS&&RS.done){const tx=`AOJ Session 아이디: ${RS.id}\n임시 비밀번호: ${RS.pw}\n로그인하면 새 비밀번호를 정해주세요.`;const bt=t;(navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(()=>{bt.textContent='복사했어요'},()=>{bt.textContent='직접 길게 눌러 복사해주세요'})}break;
+    case'rsCopy':if(RS&&RS.done){const tx=`AOJ Music Production 아이디: ${RS.id}\n임시 비밀번호: ${RS.pw}\n로그인하면 새 비밀번호를 정해주세요.`;const bt=t;(navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(()=>{bt.textContent='복사했어요'},()=>{bt.textContent='직접 길게 눌러 복사해주세요'})}break;
     case'rsGo':if(RS&&!RS.busy){RS.busy=true;RS.err='';drawReset();const nk=RS.nick;rpc('aoj_admin_reset',{p_token:TOKEN,p_nick:nk}).then(x=>{if(RS&&RS.nick==nk){RS={nick:x.nick,id:x.id,pw:x.pw,done:true};drawReset()}}).catch(er=>{if(RS){RS.busy=false;RS.err=er.message;drawReset()}})}break;
     case'gClose':$('#gate').close();break;
     case'logout':if($('#pwWin').open){$('#pwWin')._force=false;$('#pwWin').close()}FLAGS={admin:false,must:false};openChats=[];renderChats();if(ONLINE){const t=TOKEN;setToken(null);lastSnap='';S.chats={};clearTimeout(roomTimer);roomTimer=null;rpc('aoj_logout',{p_token:t}).catch(()=>{})}S.me=null;editing=false;roomOf=null;view={name:'list'};save();renderAll();break;

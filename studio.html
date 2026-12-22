@@ -253,7 +253,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
   <span class="sp"></span>
   <button type="button" id="bSheet" title="코드 · 멜로디 · 가사 악보를 만들고 PDF로 받기">악보</button>
   <button type="button" id="bSaves" title="프로젝트 저장하고 불러오기">세이브</button>
-  <a class="back" href="index.html">← AOJ Session으로</a>
+  <a class="back" href="index.html">← AOJ Music Production으로</a>
 </header>
 
 <nav id="steps">
@@ -1265,11 +1265,11 @@ async function bundleTracks(toHost){
   const noGv=!S.sections.length;
   if(toHost){const bounce=await makeBounce(L,len);busy(true,'zip 파일로 묶는 중…');await nextFrame();const zip=makeZip(files);busy(false);
     const out=[];if(bounce)out.push({name:base+' 가이드 바운스 24bit 48kHz.wav',blob:new Blob([bounce],{type:'audio/wav'}),kind:'guide'});out.push({name:base+' 멀티 24bit 48kHz.zip',blob:zip,kind:'multi'});
-    try{toHost.postMessage({type:'aoj-guide-files',files:out},location.origin);toast(`${bounce?'바운스는 가이드 음원으로, ':''}트랙 ${files.length}개 zip은 멀티·스템으로 의뢰 글에 붙였어요. AOJ Session 창으로 돌아가 확인하세요.`,6500)}catch(e){toast('AOJ Session 창을 찾지 못했어요. 그 창이 열려 있는지 확인해 주세요.',6000)}return}
+    try{toHost.postMessage({type:'aoj-guide-files',files:out},location.origin);toast(`${bounce?'바운스는 가이드 음원으로, ':''}트랙 ${files.length}개 zip은 멀티·스템으로 의뢰 글에 붙였어요. AOJ Music Production 창으로 돌아가 확인하세요.`,6500)}catch(e){toast('AOJ Music Production 창을 찾지 못했어요. 그 창이 열려 있는지 확인해 주세요.',6000)}return}
   busy(true,'zip 파일로 묶는 중…');await nextFrame();save(makeZip(files),base+' 트랙 24bit 48kHz.zip');busy(false);toast(`트랙 ${files.length}개를 zip 하나로 받았어요.${noGv?' 파트를 만들지 않아서 가이드 보이스는 빠졌어요.':''}`,4500)}
 (()=>{const host=(window.opener&&!window.opener.closed)?window.opener:(window.parent!==window?window.parent:null);if(!host)return;
   const b=document.createElement('button');b.id='bAttach';b.className='pri';b.textContent='의뢰 글에 첨부하기';b.style.marginLeft='auto';const bk=document.querySelector('a.back');bk.before(b);
-  b.onclick=()=>{if(host.closed){toast('AOJ Session 창이 닫혀 있어요.');return}bundleTracks(host).catch(e=>{console.error(e);busy(false);toast('트랙 파일을 만들지 못했어요.')})};
+  b.onclick=()=>{if(host.closed){toast('AOJ Music Production 창이 닫혀 있어요.');return}bundleTracks(host).catch(e=>{console.error(e);busy(false);toast('트랙 파일을 만들지 못했어요.')})};
   const n=document.createElement('p');n.className='note';n.textContent='의뢰하기에서 열었어요. 맨 위 "의뢰 글에 첨부하기"를 누르면 지금 들리는 그대로 바운스한 소리는 가이드 음원으로, 모든 트랙 zip은 멀티·스템으로 쓰던 의뢰 글에 바로 붙어요. 바운스에는 M으로 끈 트랙이 빠져요.';$('#bZip').parentElement.after(n)})();
 /* ---------- 세이브 (로그인한 회원, 2개까지) ---------- */
 const SB={url:'https://xjteuuudirzoweqchjwb.supabase.co',key:'sb_publishable_jdWYGxzr0wYhAh6rHbAXcg_EdU_EFrV'};
@@ -1289,14 +1289,14 @@ function svState(song){return{v:1,bpm:S.bpm,bpb:S.bpb,first:S.first,bkName:S.bkN
   takes:S.takes.map(t=>({id:t.id,a:t.a,b:t.b,rawT0:t.rawT0,punch:t.punch,exact:!!t.exact,vT0:t.vT0,color:t.color,f:'take-'+t.id+'.wav'}))}}
 function svMsg(t){const m=$('#svMsg');if(m)m.textContent=t||''}
 const fmtDate=d=>{const x=new Date(d);return`${x.getMonth()+1}월 ${x.getDate()}일 ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`},fmtMB=n=>n>0?(n/1048576).toFixed(1)+'MB':'';
-function svRender(){const b=$('#svBody');if(!tok()){b.innerHTML=`<p>세이브는 AOJ Session 회원만 쓸 수 있어요. 로그인하면 다른 기기에서도 같은 세이브를 열 수 있어요.</p><p><a href="index.html" target="_blank" rel="noopener">AOJ Session에서 로그인하기</a></p><p class="svMsg">로그인한 뒤 이 창을 다시 열어 주세요.</p>`;return}
+function svRender(){const b=$('#svBody');if(!tok()){b.innerHTML=`<p>세이브는 AOJ Music Production 회원만 쓸 수 있어요. 로그인하면 다른 기기에서도 같은 세이브를 열 수 있어요.</p><p><a href="index.html" target="_blank" rel="noopener">AOJ Music Production에서 로그인하기</a></p><p class="svMsg">로그인한 뒤 이 창을 다시 열어 주세요.</p>`;return}
   const full=SVL.length>=2,cur=PJ.id&&SVL.find(x=>x.id===PJ.id);
   b.innerHTML=`<div class="svNew"><input type="text" id="svName" maxlength="40" placeholder="세이브 이름" value="${esc(cur?cur.name:(S.bkName||'').replace(/\.[^.]+$/,''))}"><button type="button" class="pri" data-sv="new" ${full?'disabled':''}>새로 저장</button>${cur?`<button type="button" data-sv="over">지금 세이브에 덮어쓰기</button>`:''}</div>
   <p class="svMsg" id="svMsg">${full?'세이브는 2개까지예요. 새로 저장하려면 하나를 지워 주세요.':`${SVL.length}/2 사용 중. 원곡, 녹음한 소리, 파트·자르기·자막 같은 설정이 저장돼요. 카메라 영상과 악기별로 나눈 소리는 저장되지 않아요.`}</p>
   <div class="svList">${SVL.length?SVL.map(x=>`<div class="svItem ${x.id===PJ.id?'cur':''}"><div class="nm"><b>${esc(x.name)}</b><small>${fmtDate(x.updated_at)}${x.size?' · '+fmtMB(x.size):''}${x.id===PJ.id?' · 지금 열려 있음':''}</small></div>
     <button type="button" data-sv="load" data-id="${x.id}">불러오기</button>${svDel===x.id?`<button type="button" class="del sure" data-sv="delok" data-id="${x.id}">정말 지우기</button><button type="button" data-sv="delno">취소</button>`:`<button type="button" class="del" data-sv="del" data-id="${x.id}">지우기</button>`}</div>`).join(''):'<p class="k">아직 세이브가 없어요.</p>'}</div>`}
 async function svOpen(){svDel=null;$('#saveWin').showModal();if(!tok()){svRender();return}$('#svBody').innerHTML='<p class="k">세이브 목록을 불러오는 중…</p>';
-  try{SVL=await rpc('aoj_studio_list',{p_token:tok()})||[];svRender()}catch(e){$('#svBody').innerHTML=`<p>${esc(e.message)}</p><p><a href="index.html" target="_blank" rel="noopener">AOJ Session에서 다시 로그인하기</a></p>`}}
+  try{SVL=await rpc('aoj_studio_list',{p_token:tok()})||[];svRender()}catch(e){$('#svBody').innerHTML=`<p>${esc(e.message)}</p><p><a href="index.html" target="_blank" rel="noopener">AOJ Music Production에서 다시 로그인하기</a></p>`}}
 async function svSave(asNew){if(svBusy)return;const name=($('#svName').value||'').trim();if(!name){svMsg('세이브 이름을 적어 주세요.');$('#svName').focus();return}
   if(!S.backing&&!S.takes.length&&!S.sections.length){svMsg('저장할 내용이 없어요. 먼저 음원을 넣거나 녹음해 주세요.');return}
   if(T.playing)stop();if(R.on){svMsg('녹음을 멈춘 뒤 저장해 주세요.');return}

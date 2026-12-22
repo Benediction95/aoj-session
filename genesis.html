@@ -1878,7 +1878,7 @@ async function unzip(u8){const v=new DataView(u8.buffer,u8.byteOffset,u8.byteLen
   let data;if(meth===0)data=raw;else if(meth===8){const st=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));data=new Uint8Array(await new Response(st).arrayBuffer())}else continue;
   out.push({name,data})}
  return out}
-async function fetchRemote(post,f,on){const tok=localStorage.getItem('aoj-token');if(!tok)throw new Error('AOJ Session 로그인이 필요해요');
+async function fetchRemote(post,f,on){const tok=localStorage.getItem('aoj-token');if(!tok)throw new Error('AOJ Music Production 로그인이 필요해요');
  const r=await fetch(SBX.url+'/functions/v1/aoj-drive-get',{method:'POST',headers:{'Content-Type':'application/json',apikey:SBX.key},body:JSON.stringify({token:tok,post_id:post,fid:f.fid})});
  if(!r.ok){const j=await r.json().catch(()=>null);throw new Error((j&&j.error)||'다운로드 실패')}
  const total=+r.headers.get('content-length')||f.size||0,rd=r.body.getReader(),parts=[];let got=0;

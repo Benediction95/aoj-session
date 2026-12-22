@@ -1,4 +1,4 @@
-# AOJ Session
+# AOJ Music Production
 
 세션 연주자들이 구인 의뢰를 주고받는 홈페이지입니다.
 
