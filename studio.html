@@ -1098,7 +1098,7 @@ async function bundleTracks(toHost){
   const b=document.createElement('button');b.id='bAttach';b.className='pri';b.textContent='의뢰 글에 첨부하기';b.style.marginLeft='auto';const bk=document.querySelector('a.back');bk.before(b);
   b.onclick=()=>{if(host.closed){toast('AOJ Session 창이 닫혀 있어요.');return}bundleTracks(host).catch(e=>{console.error(e);busy(false);toast('트랙 파일을 만들지 못했어요.')})};
   const n=document.createElement('p');n.className='note';n.textContent='의뢰하기에서 열었어요. 맨 위 "의뢰 글에 첨부하기"를 누르면 이 트랙 파일들이 쓰던 의뢰 글에 바로 붙어요.';$('#bZip').parentElement.after(n)})();
-/* ---------- 세이브 (로그인한 회원, 5개까지) ---------- */
+/* ---------- 세이브 (로그인한 회원, 2개까지) ---------- */
 const SB={url:'https://xjteuuudirzoweqchjwb.supabase.co',key:'sb_publishable_jdWYGxzr0wYhAh6rHbAXcg_EdU_EFrV'};
 const tok=()=>{try{return localStorage.getItem('aoj-token')}catch(e){return null}};
 async function rpc(fn,args){let r;try{r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(args||{})})}catch(e){throw new Error('저장 창고와 연결이 잘 안 돼요. 잠시 뒤 다시 해 주세요.')}
@@ -1117,9 +1117,9 @@ function svState(song){return{v:1,bpm:S.bpm,bpb:S.bpb,first:S.first,bkName:S.bkN
 function svMsg(t){const m=$('#svMsg');if(m)m.textContent=t||''}
 const fmtDate=d=>{const x=new Date(d);return`${x.getMonth()+1}월 ${x.getDate()}일 ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`},fmtMB=n=>n>0?(n/1048576).toFixed(1)+'MB':'';
 function svRender(){const b=$('#svBody');if(!tok()){b.innerHTML=`<p>세이브는 AOJ Session 회원만 쓸 수 있어요. 로그인하면 다른 기기에서도 같은 세이브를 열 수 있어요.</p><p><a href="index.html" target="_blank" rel="noopener">AOJ Session에서 로그인하기</a></p><p class="svMsg">로그인한 뒤 이 창을 다시 열어 주세요.</p>`;return}
-  const full=SVL.length>=5,cur=PJ.id&&SVL.find(x=>x.id===PJ.id);
+  const full=SVL.length>=2,cur=PJ.id&&SVL.find(x=>x.id===PJ.id);
   b.innerHTML=`<div class="svNew"><input type="text" id="svName" maxlength="40" placeholder="세이브 이름" value="${esc(cur?cur.name:(S.bkName||'').replace(/\.[^.]+$/,''))}"><button type="button" class="pri" data-sv="new" ${full?'disabled':''}>새로 저장</button>${cur?`<button type="button" data-sv="over">지금 세이브에 덮어쓰기</button>`:''}</div>
-  <p class="svMsg" id="svMsg">${full?'세이브는 5개까지예요. 새로 저장하려면 하나를 지워 주세요.':`${SVL.length}/5 사용 중. 원곡, 녹음한 소리, 파트·자르기·자막 같은 설정이 저장돼요. 카메라 영상과 악기별로 나눈 소리는 저장되지 않아요.`}</p>
+  <p class="svMsg" id="svMsg">${full?'세이브는 2개까지예요. 새로 저장하려면 하나를 지워 주세요.':`${SVL.length}/2 사용 중. 원곡, 녹음한 소리, 파트·자르기·자막 같은 설정이 저장돼요. 카메라 영상과 악기별로 나눈 소리는 저장되지 않아요.`}</p>
   <div class="svList">${SVL.length?SVL.map(x=>`<div class="svItem ${x.id===PJ.id?'cur':''}"><div class="nm"><b>${esc(x.name)}</b><small>${fmtDate(x.updated_at)}${x.size?' · '+fmtMB(x.size):''}${x.id===PJ.id?' · 지금 열려 있음':''}</small></div>
     <button type="button" data-sv="load" data-id="${x.id}">불러오기</button>${svDel===x.id?`<button type="button" class="del sure" data-sv="delok" data-id="${x.id}">정말 지우기</button><button type="button" data-sv="delno">취소</button>`:`<button type="button" class="del" data-sv="del" data-id="${x.id}">지우기</button>`}</div>`).join(''):'<p class="k">아직 세이브가 없어요.</p>'}</div>`}
 async function svOpen(){svDel=null;$('#saveWin').showModal();if(!tok()){svRender();return}$('#svBody').innerHTML='<p class="k">세이브 목록을 불러오는 중…</p>';
