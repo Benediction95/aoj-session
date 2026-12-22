@@ -261,12 +261,12 @@ body[data-tab=room] .wrap{max-width:1180px}
 #contests{display:none}
 body[data-tab=board] #contests{display:block;margin-top:0;padding:16px}
 @media (max-width:1099px){body[data-tab=board] #contests{order:-1;margin-bottom:12px}}
-@media (min-width:1100px){body[data-tab=board] .wrap{grid-template-columns:270px minmax(0,1fr) 360px!important;max-width:1840px;grid-template-areas:"mm bd sd" "ct bd sd";grid-template-rows:auto 1fr}
+@media (min-width:1100px){body[data-tab=board] .wrap{grid-template-columns:270px minmax(0,1fr) 360px!important;max-width:none;padding:0 8px;gap:10px;grid-template-areas:"mm bd sd" "ct bd sd";grid-template-rows:auto 1fr}
   body[data-tab=board] #contests{grid-area:ct}body[data-tab=board] #members{grid-area:mm;align-self:start}body[data-tab=board] #boardBox{grid-area:bd}body[data-tab=board] #side{grid-area:sd}
   body[data-tab=board] #members,body[data-tab=board] #side{display:block}body[data-tab=board] #members{padding:14px}
   body[data-tab=board] #contests{margin-top:0}
   body[data-tab=board] #info,body[data-tab=board] #folio{display:none!important}}
-@media (min-width:1500px){body[data-tab=board] .wrap{grid-template-columns:240px 260px minmax(0,1fr) 340px!important;grid-template-areas:"mm ct bd sd";grid-template-rows:auto}
+@media (min-width:1500px){body[data-tab=board] .wrap{grid-template-columns:clamp(250px,15vw,320px) clamp(250px,14vw,300px) minmax(0,1fr) clamp(320px,18vw,380px)!important;grid-template-areas:"mm ct bd sd";grid-template-rows:auto;max-width:none}
   body[data-tab=board] #members,body[data-tab=board] #contests{align-self:start;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:none;background:var(--paper);border-top:1px solid var(--line);padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));gap:8px;z-index:5}
 .tabs button{flex:1;min-height:46px;font-weight:600}
@@ -391,6 +391,10 @@ button.main:disabled::after{display:none}
 .mem .chatbtn{background:var(--pt);color:var(--onpt);border:1px solid var(--pt);border-radius:8px;padding:6px 12px;min-height:34px;font-size:13px;font-weight:600;margin:0 6px 0 2px;white-space:nowrap}
 .mem .chatbtn:hover{filter:brightness(1.1)}
 .mem .ib[data-act=fav]{font-size:18px;min-width:36px}
+@media (min-width:1100px){body[data-tab=board] .mem li{flex-wrap:wrap;padding:0 2px 8px}body[data-tab=board] .mem .mwho{flex:1 1 100%;padding:9px 4px 4px}
+  body[data-tab=board] .mem .mwho span{font-size:12.5px}
+  body[data-tab=board] .mem .ib[data-act=fav]{margin-left:auto;min-height:28px;min-width:30px;font-size:16px;padding:0 4px}
+  body[data-tab=board] .mem .chatbtn{padding:3px 10px;min-height:28px;font-size:12px;margin:0 2px}}
 .mbar{margin:0 0 14px}.mbar small{opacity:.65;font-size:12px}
 body[data-tab=board] .mbar{display:none}
 .st{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:1px;flex:none}
