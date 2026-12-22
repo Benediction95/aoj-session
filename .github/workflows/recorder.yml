@@ -32,8 +32,9 @@ jobs:
         run: |
           set -o pipefail
           export LIBCLANG_PATH="C:/Program Files/LLVM/bin"
+          export BINDGEN_EXTRA_CLANG_ARGS="-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"
           if ! cargo test --release --locked 2>&1 | tee build.log || ! cargo build --release --locked 2>&1 | tee -a build.log; then
-            m=$(grep -E "^error|panicked|LNK|error C|-->|not found|FAILED" build.log | head -25 | tr '\r\n' '  ' | cut -c1-3500)
+            m=$(grep -E "^error|panicked|LNK|error C|-->|file not found|not found|FAILED" build.log | head -25; grep -A14 "panicked" build.log | head -30); m=$(echo "$m" | tr '\r\n' '  ' | cut -c1-3500)
             echo "::error::${m:-$(tail -c 2000 build.log | tr '\r\n' '  ')}"
             exit 1
           fi
