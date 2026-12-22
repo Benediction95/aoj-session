@@ -309,6 +309,8 @@ body[data-tab=board] #contests{display:block;margin-top:0;padding:16px}
 .files{list-style:none;margin:8px 0;padding:0}
 .files li{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:14px}
 .files li span{flex:1;min-width:0;overflow-wrap:anywhere}
+.fhead{margin:14px 0 4px;font-weight:700;font-size:14px}.fhead small{font-weight:400;margin-left:4px}
+.files li select.fkind{font-size:12px;padding:4px 6px;width:auto;max-width:130px}
 .files li button{min-height:28px;padding:2px 8px}
 .note{font-size:12px;color:var(--sub)}
 .cm{border-top:1px solid var(--line);margin-top:18px;padding-top:12px}
@@ -998,7 +1000,7 @@ async function sendFiles(pid,idx,files,mkFolder){files=files.filter(f=>f.size>0)
     for(let i=0;i<files.length;i++){const f=files[i];UP={i:i+1,n:files.length,name:f.name,pct:0};showUp();
       const s=await drive({action:'start',post_id:pid,idx,name:f.name,size:f.size,mime:f.type||'application/octet-stream'}),on=p=>{UP.pct=p;showUp()};
       let fid;try{fid=await putDirect(s.uploadUrl,f,on)}catch(e){fid=await putRelay(s,f,on)}
-      UP.pct=100;showUp();await drive({action:'done',post_id:pid,idx,file_id:fid})}
+      UP.pct=100;showUp();await drive({action:'done',post_id:pid,idx,file_id:fid,kind:f.aojKind||''})}
   }catch(e){tell(e.message)}finally{UP=null;showUp();removeEventListener('beforeunload',warnUp);refresh().catch(()=>{})}}
 function warnUp(e){e.preventDefault();e.returnValue=''}
 const flink=f=>f.url?`<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.name)}</a>`:esc(f.name);
@@ -1263,7 +1265,7 @@ function renderBoard(){
     ${p.yt?(id?(ytBlocked?`<a class="yt" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer"><i></i><span>유튜브에서 참고 영상 보기<br><small class="note">지금 미리보기 화면은 바깥 영상을 막아서 새 창으로 열려요. 진짜 사이트에서는 이 자리에서 바로 재생됩니다.</small></span></a>`
       :`<div class="ytbox"><iframe src="https://www.youtube-nocookie.com/embed/${id}" title="참고 영상" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="note">참고 영상이에요. <a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer">유튜브에서 열기</a></p>`)
       :/^https?:\/\//i.test(p.yt)?(()=>{let host='';try{host=new URL(p.yt).hostname.replace(/^www\./,'')}catch(e){}return`<a class="reflink" href="${esc(p.yt)}" target="_blank" rel="noopener noreferrer"><span class="rli" aria-hidden="true">↗</span><span><b>참고 링크 열기</b><small>${esc(host)}</small></span></a>`})():''):''}
-    ${p.files.length?`<ul class="files">${p.files.map(f=>`<li>${ftag(f.name)}<span>${flink(f)}</span><small class="note">${size(f.size)}</small></li>`).join('')}</ul><p class="note">첨부 ${p.files.length}개. ${p.files.some(f=>f.url)?'파일 이름을 누르면 구글드라이브에서 열려요.':'내려받기는 구글드라이브를 연결하면 열립니다.'}</p>`:''}
+    ${p.files.length?`${filesHtml(p.files,f=>`<li>${ftag(f.name)}<span>${flink(f)}</span><small class="note">${size(f.size)}</small></li>`)}<p class="note">첨부 ${p.files.length}개. ${p.files.some(f=>f.url)?'파일 이름을 누르면 구글드라이브에서 열려요.':'내려받기는 구글드라이브를 연결하면 열립니다.'}</p>`:''}
     ${lock&&(own||(p.result||[]).length)?`<h3 class="sec">완성 영상</h3>${(p.result||[]).length?`<div class="pfgrid">${p.result.map((x,j)=>`<div class="pf">${vidBox(x.url,p.id+'|'+j,p.title)}${own?`<div class="pfh"><b>영상 ${j+1}</b><span class="pfb"><button data-act="rmResult" data-j="${j}">빼기</button></span></div>`:''}</div>`).join('')}</div>`:'<p class="note">완성된 영상의 유튜브나 인스타그램 릴스 주소를 넣으면 완료 게시판에 올라가요.</p>'}
       ${own&&(p.result||[]).length<5?`<form class="form" id="resForm"><div class="line" style="margin-top:8px"><input id="resUrl" inputmode="url" placeholder="유튜브 또는 릴스 주소 붙여넣기" aria-label="완성 영상 주소"><button class="main">완료 게시판에 올리기</button></div><p class="err" id="resErr" role="alert"></p></form>`:''}`:''}
     <h3 class="sec">모집 파트</h3><ul class="slots">${p.parts.map(slot).join('')}</ul>
@@ -1281,7 +1283,10 @@ function drawParts(){const el=$('#wParts');if(!el)return;el.innerHTML=draftParts
   <select data-pp="${i}" aria-label="페이">${paysFor(s.role).map(k=>`<option ${k==s.pay?'selected':''}>${k}</option>`).join('')}</select>${draftParts.length>1?`<button type="button" data-act="rmPart" data-i="${i}">빼기</button>`:''}</div>`).join('')+`<button type="button" data-act="addPart">파트 더 추가</button>`}
 let keepOld=[];
 function drawOld(){const l=$('#wOld'),E=view.edit&&S.posts.find(x=>x.id==view.edit);if(!l||!E)return;const F=keepOld.map(i=>[E.files[i],i]).filter(x=>x[0]);l.innerHTML=F.length?F.map(([f,i])=>`<li>${ftag(f.name)}<span>${esc(f.name)}</span><small class="note">${size(f.size)}</small><button type="button" data-act="rmOld" data-i="${i}">빼기</button></li>`).join(''):'<li class="note">붙어 있는 파일이 없어요.</li>'}
-function drawDraft(){const l=$('#wList');if(l)l.innerHTML=draftFiles.map((f,i)=>`<li>${ftag(f.name)}<span>${esc(f.name)}</span><small class="note">${size(f.size)}</small><button type="button" data-act="rmFile" data-i="${i}">빼기</button></li>`).join('')}
+function drawDraft(){const l=$('#wList');if(l)l.innerHTML=draftFiles.map((f,i)=>`<li>${ftag(f.name)}<span>${esc(f.name)}</span><small class="note">${size(f.size)}</small><select class="fkind" data-fkind="${i}" aria-label="파일 종류"><option value="" ${!f.aojKind?'selected':''}>그 밖의 파일</option><option value="guide" ${f.aojKind=='guide'?'selected':''}>가이드 음원</option><option value="multi" ${f.aojKind=='multi'?'selected':''}>멀티·스템</option></select><button type="button" data-act="rmFile" data-i="${i}">빼기</button></li>`).join('')}
+const FKIND={guide:'가이드 음원',multi:'멀티·스템'};
+function filesHtml(F,li){const g=[['guide',F.filter(f=>f.kind=='guide')],['multi',F.filter(f=>f.kind=='multi')],['',F.filter(f=>!FKIND[f.kind])]].filter(x=>x[1].length);
+  return g.map(([k,L])=>`${g.length>1||k?`<p class="fhead">${k?FKIND[k]:'그 밖의 첨부'} <small class="note">${L.length}개</small></p>`:''}<ul class="files">${L.map(li).join('')}</ul>`).join('')}
 
 /* ---------- 미니룸 ---------- */
 const cv=$('#room'),ctx=cv.getContext('2d');
@@ -1454,7 +1459,8 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   if(d.pr){const s=draftParts[+d.pr];s.role=t.value;if(!paysFor(s.role).includes(s.pay))s.pay='크래딧';drawParts()}
   if(d.pp)draftParts[+d.pp].pay=t.value;
   if(d.up!=null){const p=S.posts.find(x=>x.id==view.id),x=p?.parts[+d.up];if(x&&x.taker==S.me){const fs=[...t.files];if(ONLINE){if(DRIVE)sendFiles(view.id,+d.up,fs);else fs.reduce((q,f)=>q.then(()=>rpc('aoj_part_file_name',{p_token:TOKEN,p_id:view.id,p_idx:+d.up,p_name:f.name,p_size:f.size})),Promise.resolve()).then(()=>refresh()).catch(er=>tell(er.message))}else{x.files=(x.files||[]).concat(fs.map(f=>({name:f.name,size:f.size,t:Date.now()})));save();renderBoard();renderInfo()}}}
-  if(t.id=='wFiles'){draftFiles.push(...t.files);t.value='';drawDraft()}});
+  if(t.id=='wFiles'){for(const f of t.files){if(/\.zip$/i.test(f.name))f.aojKind='multi'}draftFiles.push(...t.files);t.value='';drawDraft()}
+  if(t.dataset&&t.dataset.fkind!=null){const f=draftFiles[+t.dataset.fkind];if(f)f.aojKind=t.value}});
 $('#ntForm').addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();const er=$('#ntErr'),b=$('#ntGo');er.textContent='';b.disabled=true;
   rpc('aoj_notice_save',{p_token:TOKEN,p_id:NT.edit,p_title:$('#ntTitle').value,p_body:$('#ntBody').value}).then(id=>{$('#noticeWin').close();NT.open=id;NT._k='';return loadNotices()}).catch(x=>{er.textContent=x.message}).finally(()=>{b.disabled=false})},true);
 $('#pwWin').addEventListener('cancel',e=>{if($('#pwWin')._force)e.preventDefault()});
@@ -1472,7 +1478,7 @@ document.addEventListener('submit',e=>{
       const back=()=>{draftFiles=[];view={name:'post',id:E.id};renderBoard();renderInfo();window.scrollTo(0,0)};
       if(ONLINE){act('aoj_post_update',{p_id:E.id,p:pl},()=>{back();tell('고친 내용을 저장했어요.');if(DRIVE&&fs.length)sendFiles(E.id,null,fs,false)});return}
       const old=E.parts;Object.assign(E,{type:pl.type,title:t,body:b,yt,due,parts:draftParts.map(x=>x.taker&&old[x.keep]?old[x.keep]:{role:x.role,pay:x.pay,taker:null,files:[]}),files:[...keepOld.map(i=>E.files[i]).filter(Boolean),...fs.map(f=>({name:f.name,size:f.size,t:Date.now()}))]});save();back();tell('고친 내용을 저장했어요.');return}
-    const p={id:uid(),type:e.target.type.value,title:$('#wTitle').value.trim(),body:$('#wBody').value.trim(),yt,due,author:S.me,t:Date.now(),parts:draftParts.map(s=>({role:s.role,pay:s.pay,taker:null})),files:draftFiles.map(f=>({name:f.name,size:f.size})),comments:[]};
+    const p={id:uid(),type:e.target.type.value,title:$('#wTitle').value.trim(),body:$('#wBody').value.trim(),yt,due,author:S.me,t:Date.now(),parts:draftParts.map(s=>({role:s.role,pay:s.pay,taker:null})),files:draftFiles.map(f=>Object.assign({name:f.name,size:f.size},f.aojKind?{kind:f.aojKind}:{})),comments:[]};
     if(!p.title||!p.body){$('#wErr').textContent='제목과 내용을 적어주세요.';return}
     if(ONLINE){const fs=draftFiles.slice();act('aoj_post_create',{p:{type:p.type,title:p.title,body:p.body,yt:p.yt,due:p.due,parts:p.parts,files:DRIVE?[]:p.files}},nid=>{draftFiles=[];view={name:'post',id:nid};renderBoard();renderInfo();window.scrollTo(0,0);if(DRIVE)sendFiles(nid,null,fs,true)});return}
     S.posts.push(p);draftFiles=[];save();view={name:'post',id:p.id};renderBoard();renderInfo();window.scrollTo(0,0)}
@@ -1511,9 +1517,9 @@ document.addEventListener('submit',e=>{
 });
 let guideRef=null;
 addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if((e.source!==f.contentWindow&&!(guideRef&&e.source===guideRef))||(location.origin!='null'&&e.origin!==location.origin)||!d||d.type!='aoj-guide-files'||!Array.isArray(d.files))return;
-  const got=d.files.filter(x=>x&&x.blob instanceof Blob&&typeof x.name=='string').map(x=>new File([x.blob],x.name.slice(0,120),{type:x.blob.type}));if(!got.length)return;
+  const got=d.files.filter(x=>x&&x.blob instanceof Blob&&typeof x.name=='string').map(x=>{const f=new File([x.blob],x.name.slice(0,120),{type:x.blob.type});if(x.kind=='guide'||x.kind=='multi')f.aojKind=x.kind;else if(/\.zip$/i.test(f.name))f.aojKind='multi';return f});if(!got.length)return;
   if(view.name!='write'){if(!S.me)return;draftFiles=[];draftParts=[{role:myRoles()[0]||'드럼',pay:'크래딧'}];view={name:'write'};renderBoard()}
-  draftFiles.push(...got);drawDraft();$('#guideWin').close();const n=$('#wGuideNote');if(n)n.textContent='가이드 파일 '+got.length+'개를 첨부했어요: '+got.map(x=>x.name).join(', ')});
+  draftFiles.push(...got);drawDraft();$('#guideWin').close();const n=$('#wGuideNote');if(n)n.textContent='가이드 파일 '+got.length+'개를 첨부했어요: '+got.map(x=>(FKIND[x.aojKind]?FKIND[x.aojKind]+': ':'')+x.name).join(', ')});
 (()=>{
   const fine=matchMedia('(hover:hover)').matches;if(fine)addEventListener('pointermove',e=>{document.querySelectorAll('.glow').forEach(el=>{const r=el.getBoundingClientRect();el.style.setProperty('--mx',(e.clientX-r.left)+'px');el.style.setProperty('--my',(e.clientY-r.top)+'px')})},{passive:true})})();
 (()=>{const TH=[["day", "낮", "#eef2f9", "#3f55e0"], ["night", "밤", "#0a0f24", "#8fa0ff"], ["vintage", "빈티지", "#efe4cf", "#b5532a"], ["forest", "숲", "#08140f", "#5fd39a"], ["sunset", "노을", "#1a0d14", "#ff8a5c"]],btn=$('#themeBtn'),ul=$('#themeList'),dot=$('#themeDot');
