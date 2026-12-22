@@ -55,7 +55,9 @@ function leave(){if(!R)return;const r=R;R=null;clearTimeout(beat.t);clearTimeout
   rpc('aoj_rec_beat',{p_room:r.id,p_after:0,p_leave:true},true).catch(()=>{});r.mic?.getTracks().forEach(t=>t.stop());HUB.close()}
 addEventListener('pagehide',leave);addEventListener('hashchange',()=>route());
 addEventListener('beforeunload',e=>{if(A.st?.phase=='rec'||busyFiles){e.preventDefault();e.returnValue=''}});
-function route(){leave();const id=location.hash.slice(1);/^[0-9a-f-]{36}$/.test(id)?enter(id):lobby()}
+const PHONE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
+function route(){if(PHONE){$('#app').innerHTML='<div class="page"><div class="card"><h2>레코딩 룸은 컴퓨터에서 열어 주세요</h2><p class="dim" style="margin:8px 0 14px">휴대폰과 태블릿에서는 온라인 녹음을 쓸 수 없어요. 컴퓨터의 크롬에서 aojmusic.com에 로그인한 뒤 들어와 주세요.</p><a href="./">홈으로 가기</a></div></div>';return}
+ leave();const id=location.hash.slice(1);/^[0-9a-f-]{36}$/.test(id)?enter(id):lobby()}
 $('#back').onclick=e=>{if(R){e.preventDefault();location.hash=''}};
 
 async function beat(){clearTimeout(beat.t);const r=R;if(!r)return;try{const b=await rpc('aoj_rec_beat',{p_room:r.id,p_after:r.last});if(R!==r)return;
@@ -313,7 +315,7 @@ function cursor(m){let c=curs[m.n];if(m.x==null){if(c){c.el.remove();delete curs
 addEventListener('keydown',e=>{if(!R||!$('#tl')||!ctl()||/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement?.tagName))return;const rec=A.st&&(A.st.phase=='rec'||A.st.phase=='tail');if(e.code=='Space'){e.preventDefault();act(rec?'stop':'play',{})}else if(e.code=='KeyR'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();act(rec?'stop':'rec')}});
 function linkUi(m){const el=$('#link');if(!el||!R)return;let t='',bad=false;
   if(m)t=m;else if(hub()){if(!HUB.ws)t='AOJ Recorder와 연결이 끊겼어요. 프로그램이 켜지면 저절로 다시 이어져요.',bad=true;else if(!A.st?.ready)t='소리 장치가 열리지 않았어요. 입력 세팅에서 확인해 주세요.',bad=true;else{const d=R.seats.find(s=>s.role=='director');if(d&&R.peers[d.nick]?.c?.readyState!='open')t=d.on?'디렉터와 연결하는 중이에요.':'디렉터를 기다리고 있어요. 혼자서도 녹음할 수 있어요.'}}
-  else{const p=pl();if(!p)t='이 방에는 아직 연주자가 정해지지 않았어요.';else if(!up()){R.tries=(R.tries||0)+1;t=p.on?(R.tries>25?'연결이 오래 걸려요. 회사나 학교 인터넷은 막혀 있을 수 있어요. 휴대폰 인터넷으로 바꿔 보세요.':'연주자와 연결하는 중이에요.'):'연주자가 들어오기를 기다리고 있어요. 채팅은 지금도 할 수 있어요.';bad=R.tries>25&&p.on}else{R.tries=0;if(A.st&&!A.st.ready)t='연주자의 AOJ Recorder가 꺼져 있어요.',bad=true}}
+  else{const p=pl();if(!p)t='이 방에는 아직 연주자가 정해지지 않았어요.';else if(!up()){R.tries=(R.tries||0)+1;t=p.on?(R.tries>25?'연결이 오래 걸려요. 회사나 학교 인터넷은 막혀 있을 수 있어요. 휴대폰 핫스팟 같은 다른 인터넷으로 바꿔 보세요.':'연주자와 연결하는 중이에요.'):'연주자가 들어오기를 기다리고 있어요. 채팅은 지금도 할 수 있어요.';bad=R.tries>25&&p.on}else{R.tries=0;if(A.st&&!A.st.ready)t='연주자의 AOJ Recorder가 꺼져 있어요.',bad=true}}
   el.hidden=!t;el.textContent=t;el.classList.toggle('bad',bad)}
 const fmt=t=>{t=Math.max(0,t);return Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0')};
 function dur(){return Math.max(10,A.guide?.dur||60,...(A.room?.takes||[]).map(t=>t.b))}
