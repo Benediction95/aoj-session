@@ -130,6 +130,10 @@ body.mixstep #main{grid-template-columns:minmax(0,1fr)}body.mixstep #pvCard,body
 .loadGrid .sub[hidden]{display:none}
 .loadGrid .sub h3{margin-top:0}
 body.loaded #loadFresh{display:none}
+.stepfoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px -20px -20px;padding:14px 20px;border-top:1px solid var(--line);background:rgba(255,255,255,.02);border-radius:0 0 var(--r) var(--r)}
+.stepfoot.inl{margin:14px 0 0;padding:12px 0 0;background:none;border-radius:0}
+.stepfoot .sp2{flex:1}.stepfoot .next{padding:9px 18px;font-weight:700}
+#steps button.lock{opacity:.45}
 #secMenu{position:absolute;z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:min(340px,100%);padding:8px;border-radius:12px;background:rgba(22,23,38,.97);border:1px solid rgba(0,0,0,.7);box-shadow:0 0 0 1px rgba(226,230,255,.07),0 20px 40px -12px rgba(0,0,0,.95);backdrop-filter:blur(12px)}
 #secMenu[hidden]{display:none}
 #secMenu p{grid-column:1/-1;margin:0 0 4px;font-size:12px;color:var(--dim)}
@@ -249,11 +253,10 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
 </header>
 
 <nav id="steps">
-  <button data-step="1" class="on"><b>1</b>음원 불러오기</button>
-  <button data-step="2"><b>2</b>녹음</button>
+  <button data-step="1" class="on"><b>1</b>Guide Setting</button>
+  <button data-step="2"><b>2</b>Recording</button>
   <button data-step="3"><b>3</b>Mixing &amp; Mastering</button>
-  <button data-step="4"><b>4</b>자막</button>
-  <button data-step="5"><b>5</b>영상 만들기</button>
+  <button data-step="4"><b>4</b>Edit Video</button>
 </nav>
 
 <div id="tlWrap">
@@ -271,7 +274,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
 <section>
   <!-- 1 -->
   <div class="pane card on" data-pane="1">
-    <h2>음원 불러오기</h2>
+    <h2>Guide Setting</h2>
     <p class="lead">내 악기 소리가 빠진 음원 파일을 넣으면 빠르기와 첫 박을 자동으로 찾아 박자 칸을 맞춰요.</p>
     <div id="loadFresh">
     <div class="drop" id="drop"><b>여기에 음원 파일을 끌어다 놓으세요</b>또는 눌러서 고르기 (mp3, wav, m4a 등)</div>
@@ -302,11 +305,12 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
     </div>
     </div>
     <p class="note">원곡을 쓸 때는 저작권을 꼭 확인하세요.</p>
+    <div class="stepfoot"><button data-proxy="#bZip">가이드 파일 받기 (zip)</button><button data-proxy="#bWavMix">섞은 소리 받기 (wav)</button><span class="sp2"></span><button class="pri next" data-next="2">다음: Recording</button></div>
   </div>
 
   <!-- 2 -->
   <div class="pane card" data-pane="2">
-    <h2>녹음</h2>
+    <h2>Recording</h2>
     <p class="lead">악기 소리와 웹캠 영상을 한 번에 녹음해요. 틀린 곳은 위 그림에서 구간을 끌어 고른 뒤 그 부분만 다시 녹음하세요.</p>
     <div class="row"><button id="bAllow" class="pri">녹음 장치 허용하기</button><span class="k" id="allowInfo">처음 한 번만 누르면 장치 이름이 보여요.</span></div>
     <h3>악기 소리</h3>
@@ -314,6 +318,8 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
     <div class="row"><label>입력 번호</label><select id="inCh"><option value="0">1번</option><option value="1">2번</option><option value="m">1번+2번 섞기</option></select></div>
     <div class="row"><label>소리 크기</label><div id="meter"><i></i></div><span class="k" id="meterDb" style="font-family:var(--mono);min-width:56px">-∞</span></div>
     <div class="row"><label>내 소리 듣기</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="monitor"> 컴퓨터에서 내 소리 같이 듣기</label><span class="k">(장비에서 바로 듣고 있다면 끄세요)</span></div>
+    <div class="row"><label>리버브 (듣기용)</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="rvOn"> 켜기</label><select id="rvType"><option value="room">Room</option><option value="hall">Hall</option><option value="plate" selected>Plate</option><option value="chamber">Chamber</option><option value="ambience">Ambience</option></select><input type="range" id="rvAmt" min="0" max="100" value="30" style="flex:1;min-width:120px"><span class="k" id="rvAmtV" style="min-width:40px;font-family:var(--mono)">30%</span></div>
+    <p class="note">리버브는 녹음할 때 내 소리 듣기와 이 화면 재생에만 들어가요. 녹음 파일에는 원본 소리만 저장되고, 믹싱은 3단계에서 따로 해요. 리버브는 원래 소리에 덧붙는 소리라 내 소리가 늦게 들리지 않아요.</p>
     <div class="row"><label>녹음 늦음 보정</label><input type="range" id="lat" min="-100" max="250" value="0" style="flex:1;min-width:140px"><span class="k" id="latV" style="font-family:var(--mono);min-width:150px"></span></div>
     <p class="note">녹음이 음원보다 늦게 들리면 보정 값을 올리세요. 이미 녹음한 것에도 바로 적용돼요.</p>
     <h3>웹캠 영상</h3>
@@ -330,6 +336,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
     <p class="note">구간 다시 녹음은 고른 구간보다 한 마디 앞에서 음원이 나오고, 고른 구간 안의 소리만 새것으로 바뀌어요.</p>
     <h3>녹음한 것</h3>
     <div class="list" id="takes"><span class="k">아직 녹음한 것이 없어요.</span></div>
+    <div class="stepfoot"><button data-proxy="#bWavMe">내 악기 받기 (wav)</button><button data-proxy="#bWavMix">섞은 소리 받기 (wav)</button><span class="sp2"></span><button class="pri next" data-next="3">다음: Mixing &amp; Mastering</button></div>
   </div>
 
   <!-- 3 -->
@@ -357,17 +364,20 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
     <div class="row"><label>마무리</label><select id="fxMaster"><option value="0">하지 않기</option><option value="1" selected>보통 (자연스럽게)</option><option value="2">크게 (유튜브용으로 꽉 차게)</option></select></div>
     </div>
     <div class="card mixfiles">
-    <h3>소리 파일 받기</h3>
+    <h3>파일 받기</h3>
     <div class="row"><button id="bWavMix">섞은 소리 받기 (wav)</button><button id="bWavMe">내 악기만 받기 (wav)</button></div>
     <div class="row"><button class="pri" id="bZip">트랙 전부 묶어서 받기 (zip)</button></div>
     <p class="note mixnote">위 트랙에 올라간 소리를 자르고 옮긴 그대로, 트랙마다 파일 하나씩 묶어서 받아요. 모두 24비트, 48000Hz wav이고 0초부터 같은 길이라서 다른 프로그램에 그대로 올리면 위치가 딱 맞아요. M으로 꺼 둔 트랙도 빠짐없이 들어가고, 트랙 크기는 그대로 들어가요. 가이드 보이스는 파트를 만들었을 때만 들어가요.</p>
+    <div class="stepfoot inl"><span class="sp2"></span><button class="pri next" data-next="4">다음: Edit Video</button></div>
+
     </div>
       </div>
 
   <!-- 4 -->
   <div class="pane card" data-pane="4">
-    <h2>자막</h2>
-    <p class="lead">원하는 글을 원하는 시간에 넣어요. 오른쪽 미리보기에서 바로 확인할 수 있어요.</p>
+    <h2>Edit Video</h2>
+    <p class="lead">자막을 넣고, 녹음한 영상과 섞은 소리, 자막을 합쳐 영상 파일 하나로 만들어요. 오른쪽 미리보기에서 바로 확인할 수 있어요.</p>
+    <h3>자막</h3>
     <div class="subform">
       <textarea id="sText" placeholder="자막 글 (여러 줄 가능)"></textarea>
       <label>시작 (초)<input type="number" id="sT0" step="0.1" min="0" value="0"></label>
@@ -377,12 +387,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
     </div>
     <div class="row"><button id="bSubNow">지금 위치로 시간 맞추기</button><button id="bSubReg">고른 구간으로 시간 맞추기</button><button class="pri" id="bSubAdd">자막 넣기</button></div>
     <div class="list" id="subs"><span class="k">아직 자막이 없어요.</span></div>
-  </div>
-
-  <!-- 5 -->
-  <div class="pane card" data-pane="5">
-    <h2>영상 만들기</h2>
-    <p class="lead">녹음한 영상, 섞은 소리, 자막을 합쳐 영상 파일 하나로 만들어요.</p>
+    <h3>영상 만들기</h3>
     <div class="row"><label>화면 형태</label><span class="seg" data-aspect-seg><button data-aspect="h" class="on">가로 1920×1080</button><button data-aspect="v">세로 1080×1920</button></span></div>
     <div class="row"><label>만들 범위</label><select id="range"><option value="all">처음부터 끝까지</option><option value="reg">고른 구간만</option></select></div>
     <div class="row"><label>영상 싱크 조절</label><input type="range" id="vsync" min="-500" max="500" value="0" style="flex:1"><span class="k" id="vsyncV" style="min-width:70px;font-family:var(--mono)"></span></div>
@@ -391,6 +396,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
     <div id="prog"><i></i></div>
     <p class="note" id="makeInfo">영상은 실제 길이만큼 시간이 걸려요 (3분 곡이면 약 3분). 만드는 동안 이 창을 앞에 띄워 두세요.</p>
     <div id="result"></div>
+    <div class="stepfoot"><button data-proxy="#bWavMix">섞은 소리 받기 (wav)</button><button data-proxy="#bZip">트랙 전부 받기 (zip)</button><span class="sp2"></span></div>
   </div>
 </section>
 
@@ -579,7 +585,7 @@ const COLORS=['#7aa2ff','#93b3ff','#7fd8a6','#ff9a6b','#c9a7ff','#b48cff'];
 let takeSeq=0;
 
 function ensureCtx(){
-  if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});master=ctx.createGain();master.connect(ctx.destination)}
+  if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:0});master=ctx.createGain();master.connect(ctx.destination)}
   if(ctx.state==='suspended')ctx.resume();
   return ctx;
 }
@@ -602,7 +608,7 @@ async function loadFile(f){
     S.backing=buf;S.original=buf;S.bkName=f.name;clipsReset();relayout();$('#bUnsep').hidden=true;$('#sepBox').hidden=false;$('#stemList').hidden=true;$('#sepProg').style.display='none';busy(true,'빠르기와 첫 박을 찾는 중…');await nextFrame();
     const m=mixMono(buf);pk.bk=peaksOf(m,buf.sampleRate);
     detect();fitView();buildComp();
-    $('#bkInfo').hidden=false;$('#bkName').textContent=f.name+' ('+fmtT(buf.duration)+')';document.body.classList.add('loaded');
+    $('#bkInfo').hidden=false;$('#bkName').textContent=f.name+' ('+fmtT(buf.duration)+')';document.body.classList.add('loaded');syncSteps();
     toast('음원을 불러왔어요. 재생해서 메트로놈과 맞는지 들어 보세요.');
   }catch(e){console.error(e);toast('이 파일은 읽을 수 없어요. 다른 형식(mp3, wav)으로 해 보세요.')}
   busy(false);draw();
@@ -621,7 +627,7 @@ $('#file').onchange=e=>loadFile(e.target.files[0]);
 $('#drop').addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',e=>{if(!e.target.closest('#drop')){e.preventDefault();const f=e.dataTransfer.files[0];if(f&&/audio|video/.test(f.type))loadFile(f)}});
-$('#bNoBacking').onclick=()=>{ensureCtx();S.bkFile=null;S.songDirty=true;S.backing=null;S.original=null;clipsReset();relayout();$('#sepBox').hidden=true;pk.bk=null;S.first=0;$('#bkInfo').hidden=false;$('#bkName').textContent='음원 없음 (메트로놈만)';$('#bkBpm').textContent=S.bpm+' BPM';fitView();draw();toast('빠르기를 정하고 녹음 단계로 가세요.')};
+$('#bNoBacking').onclick=()=>{ensureCtx();S.blankMode=true;setTimeout(syncSteps,0);S.bkFile=null;S.songDirty=true;S.backing=null;S.original=null;clipsReset();relayout();$('#sepBox').hidden=true;pk.bk=null;S.first=0;$('#bkInfo').hidden=false;$('#bkName').textContent='음원 없음 (메트로놈만)';$('#bkBpm').textContent=S.bpm+' BPM';fitView();draw();toast('빠르기를 정하고 녹음 단계로 가세요.')};
 $('#bRedetect').onclick=async()=>{busy(true,'다시 찾는 중…');await nextFrame();detect();busy(false);draw()};
 $('#bpb').onchange=e=>{S.bpb=+e.target.value;if(S.backing)detect();draw()};
 $('#bpm').onchange=e=>{const v=+e.target.value;if(v>=30&&v<=300){S.bpm=v;$('#bkBpm').textContent=v+' BPM';draw()}};
@@ -665,7 +671,7 @@ function makeChain(c,dest){
   bk.gain.value=dbToG(S.vol.bk);me.gain.value=dbToG(S.vol.me);
   let meIn=me;
   if(S.fxMe){const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=40;const cp=c.createDynamicsCompressor();cp.threshold.value=-22;cp.ratio.value=3;cp.knee.value=8;cp.attack.value=.01;cp.release.value=.15;hp.connect(cp);cp.connect(me);meIn=hp}
-  bk.connect(bus);me.connect(bus);
+  bk.connect(bus);me.connect(bus);if(c===ctx&&dest===master)me.connect(rvSend());
   if(S.fxMaster>0){const glue=c.createDynamicsCompressor();glue.threshold.value=-16;glue.ratio.value=2;glue.knee.value=6;glue.attack.value=.02;glue.release.value=.2;
     const pre=c.createGain();pre.gain.value=S.fxMaster==2?dbToG(5):dbToG(1.5);
     const lim=c.createDynamicsCompressor();lim.threshold.value=-2;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.08;
@@ -761,7 +767,7 @@ function stop(silent){
   T.playing=false;$('#bPlay').textContent='▶';$('#bPlay').classList.remove('on');stopVideos();
 }
 function restart(){if(T.playing&&!R.on){const p=pos();play(p)}}
-function togglePlay(){if(R.on){stopRec();return}if(T.playing){stop()}else play(S.ph)}
+function togglePlay(){if(S.step===3){gxCmd('aoj-mix-toggle');return}if(R.on){stopRec();return}if(T.playing){stop()}else play(S.ph)}
 $('#bPlay').onclick=togglePlay;
 $('#bHome').onclick=()=>{const was=T.playing&&!R.on;stop(true);S.ph=0;S.v0=0;if(was)play(0);draw()};
 
@@ -813,7 +819,7 @@ $('#tl').addEventListener('dblclick',e=>{const r=tl.getBoundingClientRect(),x=e.
   openSecMenu(i,true,X(barT(a)),SECY+SECH)});
 function warmVoices(){const go=()=>{for(const s of S.sections){const k=GVK[s.name];if(k)gvVoice('n',k)}for(let i=0;i<4;i++)gvVoice('c',i)};(window.requestIdleCallback||setTimeout)(go)}
 
-document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select'))return;if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z')){e.preventDefault();clipsUndo();return}if((e.key==='s'||e.key==='S')&&!e.ctrlKey&&!e.metaKey&&!R.on){e.preventDefault();cutAt(pos());return}if((e.key==='g'||e.key==='G')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();setSnap(!S.snap.on);return}if((e.key==='Delete'||e.key==='Backspace')&&S.selClip>=0){e.preventDefault();delClip();return}if(e.key==='Escape'&&S.region&&!R.on){S.region=null;S.selSec=-1;updReg();renderSecs();return}if(e.code==='Space'){e.preventDefault();togglePlay()}else if(e.key==='r'||e.key==='R'){e.preventDefault();R.on?stopRec():recAll()}});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select'))return;if(S.step===3&&e.code!=='Space')return;if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z')){e.preventDefault();clipsUndo();return}if((e.key==='s'||e.key==='S')&&!e.ctrlKey&&!e.metaKey&&!R.on){e.preventDefault();cutAt(pos());return}if((e.key==='g'||e.key==='G')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();setSnap(!S.snap.on);return}if((e.key==='Delete'||e.key==='Backspace')&&S.selClip>=0){e.preventDefault();delClip();return}if(e.key==='Escape'&&S.region&&!R.on){S.region=null;S.selSec=-1;updReg();renderSecs();return}if(e.code==='Space'){e.preventDefault();togglePlay()}else if(e.key==='r'||e.key==='R'){e.preventDefault();R.on?stopRec():recAll()}});
 
 /* ---------- 장치 ---------- */
 let inStream=null,camStream=null,inSrc=null,anal=null,monGain=null,recNode=null,workletOk=false;
@@ -844,7 +850,7 @@ async function openInput(){
   recNode=new AudioWorkletNode(ctx,'aoj-rec',{numberOfInputs:1,numberOfOutputs:1,channelCount:2,channelCountMode:'explicit'});
   const sink=ctx.createGain();sink.gain.value=0;inSrc.connect(recNode);recNode.connect(sink);sink.connect(ctx.destination);
   recNode.port.onmessage=e=>{const d=e.data;if(d.lv!==undefined)meter(d.lv);else if(d.ch&&R.on)R.chunks.push(d)};
-  monGain=ctx.createGain();monGain.gain.value=S.monitor?1:0;inSrc.connect(monGain);monGain.connect(master);
+  monGain=ctx.createGain();monGain.gain.value=S.monitor?1:0;inSrc.connect(monGain);monGain.connect(master);monGain.connect(rvSend());
   const st=inStream.getAudioTracks()[0].getSettings();R.inLat=st.latency||0;showLat();
 }
 let lvHold=0;function meter(v){lvHold=Math.max(v,lvHold*.85);const db=20*Math.log10(lvHold||1e-6);$('#meter i').style.width=Math.max(0,Math.min(100,(db+60)/60*100))+'%';$('#meterDb').textContent=db<-59?'-∞':db.toFixed(0)+' dB';$('#meterDb').className='k'+(db>-1?' warn':'')}
@@ -858,6 +864,17 @@ $('#bAllow').onclick=async()=>{try{await openInput();await openCam();await listD
 $('#inDev').onchange=async e=>{S.inDev=e.target.value;try{await openInput()}catch(er){toast('이 장치를 열 수 없어요.')}};
 $('#inCh').onchange=e=>{S.inCh=e.target.value};
 $('#monitor').onchange=e=>{S.monitor=e.target.checked;if(monGain)monGain.gain.value=S.monitor?1:0};
+/* 듣기용 리버브: 마른 소리는 그대로 두고 옆으로 보내는 소리에만 울림을 더해요 (녹음 파일에는 안 들어감) */
+const RV={on:false,type:'plate',amt:.3,send:null,conv:null,wet:null};
+const RVP={room:[.7,.008,.55],hall:[2.4,.025,.45],plate:[1.7,.004,.8],chamber:[1.3,.012,.55],ambience:[.35,.002,.7]};
+function rvIR(){const[rt,pre,br]=RVP[RV.type],sr=ctx.sampleRate,len=Math.floor(sr*(rt*1.15+pre)),b=ctx.createBuffer(2,len,sr);let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647*2-1;
+  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let y=0;const a=.2+.7*br;for(let i=Math.floor(pre*sr);i<len;i++){const t=i/sr;y+=a*Math.exp(-t*2/rt)*(rnd()-y);d[i]=y*Math.exp(-6.9*t/rt)}}
+  let e=0;for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<len;i++)e+=d[i]*d[i]}const n=.5/Math.sqrt(e/2+1e-9);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<len;i++)d[i]*=n}return b}
+function rvSend(){if(!RV.send){RV.send=ctx.createGain();RV.conv=ctx.createConvolver();RV.conv.normalize=false;RV.wet=ctx.createGain();RV.send.connect(RV.conv);RV.conv.connect(RV.wet);RV.wet.connect(master);RV.conv.buffer=rvIR();rvApply()}return RV.send}
+function rvApply(){if(!RV.wet)return;RV.wet.gain.setTargetAtTime(RV.on?RV.amt*1.4:0,ctx.currentTime,.03)}
+$('#rvOn').onchange=e=>{RV.on=e.target.checked;ensureCtx();rvSend();rvApply()};
+$('#rvType').onchange=e=>{RV.type=e.target.value;ensureCtx();rvSend();RV.conv.buffer=rvIR()};
+$('#rvAmt').oninput=e=>{RV.amt=+e.target.value/100;$('#rvAmtV').textContent=e.target.value+'%';if(ctx){rvSend();rvApply()}};
 $('#camOn').onchange=async e=>{S.cam=e.target.checked;try{await openCam()}catch(er){toast('웹캠을 열 수 없어요.');S.cam=false;e.target.checked=false}};
 $('#camDev').onchange=async e=>{S.camDev=e.target.value;try{await openCam()}catch(er){toast('이 카메라를 열 수 없어요.')}};
 function autoLat(){return(ctx?(ctx.outputLatency||0)+(ctx.baseLatency||0):0)+(R.inLat||0)}
@@ -887,7 +904,7 @@ async function beginRec(a,b,punch){
   toast(punch?'고른 구간 다시 녹음 중… 끝나면 자동으로 멈춰요.':'녹음 중… 다 치면 "녹음 끝"이나 R을 누르세요.');
 }
 function recAll(){const a=Math.max(0,S.ph>=songEnd()-.5?0:S.ph);beginRec(a,Infinity,false)}
-$('#bRecAll').onclick=recAll;$('#bRec').onclick=()=>R.on?stopRec():(S.region?beginRec(S.region.a,S.region.b,true):recAll());
+$('#bRecAll').onclick=recAll;$('#bRec').onclick=()=>{if(S.step===3){toast('녹음은 Recording 단계에서 할 수 있어요.');return}R.on?stopRec():(S.region?beginRec(S.region.a,S.region.b,true):recAll())};
 $('#bPunch').onclick=()=>{if(S.region)beginRec(S.region.a,S.region.b,true)};
 $('#bStopRec').onclick=()=>stopRec();
 async function stopRec(){
@@ -1073,7 +1090,19 @@ $('#bClearReg').onclick=()=>{S.region=null;updReg()};
 addEventListener('resize',()=>{updScroll();draw()});
 
 /* ---------- 단계 ---------- */
-$$('#steps button').forEach(b=>b.onclick=()=>{S.step=+b.dataset.step;$$('#steps button').forEach(x=>x.classList.toggle('on',x===b));$$('.pane').forEach(p=>p.classList.toggle('on',p.dataset.pane==S.step));document.body.classList.toggle('mixstep',S.step===3);if(S.step===3)mixOpen()});
+const guideReady=()=>!!(S.backing||S.blankMode||compBuf);
+function syncSteps(){const ok=guideReady();$$('#steps button').forEach(b=>{const n=+b.dataset.step;b.classList.toggle('lock',n>1&&!ok);b.title=n>1&&!ok?'먼저 Guide Setting에서 음원을 넣어 주세요':''})}
+function goStep(n){n=+n;if(n>1&&!guideReady()){toast('먼저 Guide Setting에서 음원을 넣거나 "음원 없이 메트로놈만으로 시작"을 눌러 주세요.',3500);return}
+  if(R.on){toast('녹음을 먼저 끝내 주세요.');return}
+  const was=S.step;if(was===n)return;
+  if(n===3&&T.playing)stop();
+  if(was===3)gxCmd('aoj-mix-pause');
+  S.step=n;$$('#steps button').forEach(x=>x.classList.toggle('on',+x.dataset.step===n));$$('.pane').forEach(p=>p.classList.toggle('on',+p.dataset.pane===n));
+  document.body.classList.toggle('mixstep',n===3);if(n===3)mixOpen();
+  try{$('#steps').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}}
+$$('#steps button').forEach(b=>b.onclick=()=>goStep(b.dataset.step));syncSteps();
+document.addEventListener('click',e=>{const nx=e.target.closest('[data-next]');if(nx){goStep(nx.dataset.next);return}const px=e.target.closest('[data-proxy]');if(px){const t=$(px.dataset.proxy);if(t)t.click()}});
+function gxCmd(type){const f=$('#gxFrame');if(f&&GX.ready&&f.contentWindow)f.contentWindow.postMessage({type},location.origin)}
 
 /* ---------- 소리 다듬기 ---------- */
 function setVol(){$('#vBkV').textContent=(S.vol.bk>0?'+':'')+S.vol.bk+' dB';$('#vMeV').textContent=(S.vol.me>0?'+':'')+S.vol.me+' dB';liveMutes();if(typeof renderHeads==='function'&&!document.activeElement?.dataset?.tvol)renderHeads()}
@@ -1199,7 +1228,7 @@ async function svLoad(id){if(svBusy)return;if(T.playing)stop();if(R.on)return;sv
     $('#bpm').value=S.bpm;$('#bpb').value=S.bpb;if($('#bkBpm'))$('#bkBpm').textContent=S.bpm+' BPM';$('#vBk').value=S.vol.bk;$('#vMe').value=S.vol.me;setVol();$('#fxMe').checked=S.fxMe;$('#fxMaster').value=S.fxMaster;$('#lat').value=S.lat;try{showLat()}catch(e){}
     $('#bgTitle').value=S.bgTitle;setSnap(S.snap.on);$('#snapG').value=S.snap.g;if(st.aspect)setAspect(st.aspect);
     $('#sepBox').hidden=!buf;$('#stemList').hidden=true;$('#bUnsep').hidden=true;$('#sepProg').style.display='none';
-    $('#bkInfo').hidden=!buf;if(buf)$('#bkName').textContent=S.bkName+' ('+fmtT(buf.duration)+')';document.body.classList.toggle('loaded',!!buf);
+    $('#bkInfo').hidden=!buf;if(buf)$('#bkName').textContent=S.bkName+' ('+fmtT(buf.duration)+')';document.body.classList.toggle('loaded',!!buf);if(!buf&&takes.length)S.blankMode=true;syncSteps();
     buildComp();renderTakes();renderSubs();renderHeads();fitView();S.ph=0;draw();
     if(st.sep)$('#sepInfo').textContent='저장할 때 악기별로 나눠 있었어요. "6가지로 나누기"를 다시 누르면 끄고 켠 상태 그대로 돌아와요.';
     PJ.id=id;PJ.name=p.name;PJ.files=new Set(p.files||[]);S.songDirty=false;busy(false);$('#saveWin').close();
@@ -1229,6 +1258,7 @@ $('#bMixSend').onclick=()=>mixSend().catch(e=>{console.error(e);busy(false);toas
 $('#bMixClear').onclick=()=>mixClear(false);
 addEventListener('message',e=>{const f=$('#gxFrame');if(!f||e.source!==f.contentWindow||e.origin!==location.origin)return;const d=e.data;if(!d)return;
   if(d.type==='aoj-mix-ready'){GX.ready=true;$('#mixInfo').textContent='';if(S.step===3&&(S.backing||compBuf||S.stems))mixSend().catch(err=>{console.error(err);busy(false)})}
+  else if(d.type==='aoj-mix-playing'){if(T.playing)stop();$('#bPlay').classList.toggle('on',!!d.on)}
   else if(d.type==='aoj-mix-height')f.style.height=Math.max(900,Math.min(6000,+d.h||0))+'px';
   else if(d.type==='aoj-mix-master'&&d.L&&d.R){ensureCtx();const b=ctx.createBuffer(2,d.L.length,d.sr||48000);b.copyToChannel(d.L,0);b.copyToChannel(d.R,1);S.mastered=b;mixShow(d);toast('마스터를 스튜디오에 적용했어요.',3500)}});
 /* ---------- 악보 (가이드 아멘 리드시트) ---------- */

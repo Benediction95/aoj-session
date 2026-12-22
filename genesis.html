@@ -958,11 +958,12 @@ function startSources(pos){const when=ctx.currentTime+.03;
  S.tracks.forEach(t=>{if(!t.n)return;const s=ctx.createBufferSource();s.buffer=t.buffer;s.connect(t.n.in);s.connect(t.n.rawm);s.start(when,pos);t.srcNode=s});
  S.startAt=when;S.offset=pos}
 function stopSources(){S.tracks.forEach(t=>{if(t.srcNode){try{t.srcNode.stop()}catch(e){}t.srcNode.disconnect();t.srcNode=null}})}
-function play(){initAudio();if(!S.result){toast('Load stems first');return}
+function play(){initAudio();if(!S.result){toast('Load stems first');return}if(EMB_HOST)EMB_HOST.postMessage({type:'aoj-mix-playing',on:true},location.origin);
  ctx.resume();if(S.offset>=S.dur-.05)S.offset=0;startSources(S.offset);S.playing=true;setPlayIcon()}
-function pause(){if(!S.playing)return;S.offset=Math.min(S.dur,curPos());stopSources();S.playing=false;setPlayIcon()}
-function stop(){stopSources();S.playing=false;S.offset=0;setPlayIcon();resetLoudness();ARR.follow&&ensureVisible(0)}
+function pause(){if(EMB_HOST)EMB_HOST.postMessage({type:'aoj-mix-playing',on:false},location.origin);if(!S.playing)return;S.offset=Math.min(S.dur,curPos());stopSources();S.playing=false;setPlayIcon()}
+function stop(){if(EMB_HOST)EMB_HOST.postMessage({type:'aoj-mix-playing',on:false},location.origin);stopSources();S.playing=false;S.offset=0;setPlayIcon();resetLoudness();ARR.follow&&ensureVisible(0)}
 function seek(pos){pos=clamp(pos,0,S.dur||0);if(S.playing){stopSources();startSources(pos)}else S.offset=pos}
+const EMB_HOST=window.parent!==window?window.parent:null;
 function setPlayIcon(){$('#playIco').innerHTML=S.playing?'<rect x="3.5" y="2.5" width="3.2" height="11" rx="1" fill="#10203a"/><rect x="9.3" y="2.5" width="3.2" height="11" rx="1" fill="#10203a"/>':'<path d="M4 2.5v11l9.5-5.5z" fill="#10203a"/>';
  $('#playBtn').setAttribute('aria-label',S.playing?'Pause':'Play')}
 function setAB(b){S.useB=b;$('#bA').setAttribute('aria-pressed',String(!b));$('#bB').setAttribute('aria-pressed',String(b));
@@ -1861,6 +1862,8 @@ async function loadFromHost(d){if(d.bpm)S.bpm=+d.bpm;clearTracks();buildDelayPan
  await addSources(list);fitView();toast(`${list.length} tracks loaded`)}
 addEventListener('message',e=>{if(location.origin!=='null'&&e.origin!==location.origin)return;const d=e.data;if(!d||typeof d!=='object')return;
  if(d.type==='aoj-mix-tracks')loadFromHost(d).catch(err=>{console.error(err);say('Error:',String(err.message||err))});
+ else if(d.type==='aoj-mix-pause'){if(S.playing)pause()}
+ else if(d.type==='aoj-mix-toggle'){S.playing?pause():play()}
  else if(d.type==='aoj-mix-remote')loadRemote(d).catch(err=>{console.error(err);say('Error:',String(err.message||err))})});
 /* request multis: download through AOJ's checked proxy, unzip, decode */
 const SBX={url:'https://xjteuuudirzoweqchjwb.supabase.co',key:'sb_publishable_jdWYGxzr0wYhAh6rHbAXcg_EdU_EFrV'};
