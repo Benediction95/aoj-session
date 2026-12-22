@@ -141,7 +141,7 @@ body[data-tab=members] .ib.pwr{display:inline-flex}body[data-tab=members] .mem l
 .hero .nav{padding-left:max(var(--pad-x),env(safe-area-inset-left));padding-right:max(var(--pad-x),env(safe-area-inset-right))}
 .nav__right .who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
 @media (max-width:600px){.nav__right{flex:none}.logo{font-size:14px;gap:.45rem;min-width:0}.logo .tile{width:30px;height:30px}.theme>button{font-size:0;gap:0;width:38px;height:38px;padding:0;justify-content:center}.theme>button i{width:16px;height:16px}.nav__right{gap:.4rem}.nav__right .who{max-width:92px;font-size:14px}}
-@media (min-width:901px) and (max-width:1240px){.logo{font-size:15px;gap:.45rem}.nav__links{position:static;transform:none;gap:clamp(8px,1.4vw,18px);white-space:nowrap}.nav__links a{font-size:clamp(13.5px,1.35vw,15.5px)}.nav__right{flex:none}}
+@media (min-width:901px) and (max-width:1420px){.logo{font-size:15px;gap:.45rem}.nav__links{position:static;transform:none;gap:clamp(8px,1.4vw,18px);white-space:nowrap}.nav__links a{font-size:clamp(13.5px,1.35vw,15.5px)}.nav__right{flex:none}}
 .chatbtn .badge{margin-left:2px}
 .reflink{display:flex;align-items:center;gap:12px;margin:10px 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);text-decoration:none}
 .reflink:hover{border-color:var(--pt)}
@@ -239,11 +239,12 @@ dialog::backdrop{animation:fade .2s}
 .trial span{background:var(--soft);border-radius:8px;padding:6px 10px;display:inline-block}
 .studioLink{font-weight:700;color:var(--pt)!important}
 .tabs .tabStudio{flex:1;min-height:46px;display:grid;place-items:center;font-weight:700;font-size:12px;white-space:nowrap;border-radius:10px;background:var(--pt);color:var(--onpt);text-decoration:none;padding:7px 4px}
+@media (max-width:460px){.tabs{gap:4px!important;padding-left:6px!important;padding-right:6px!important}.tabs button,.tabs .tabStudio{font-size:11px!important;padding:7px 1px!important;white-space:nowrap;letter-spacing:-.03em;flex:1 1 auto!important;min-width:0}}
 </style>
 <header class="hero">
   <div class="nav">
     <a class="logo rise d1" href="#board" data-home="1" aria-label="AOJ Music Production 처음으로"><img class="tile" src="assets/logo-mark.png" alt="" width="34" height="34"><span class="lt">AOJ Music Production</span></a>
-    <ul class="nav__links"><li class="rise d2"><a href="#board" data-go="board">의뢰 게시판</a></li><li class="rise d2"><a href="#done" data-go="done">완료 게시판</a></li><li class="rise d3"><a href="#members" data-go="members">회원</a></li><li class="rise d4"><a href="#room" data-go="room">마이룸</a></li><li class="rise d5"><a href="#info" data-go="info">내 정보</a></li><li class="rise d5"><a href="#guide" data-go="guide">이용 가이드</a></li><li class="rise d6"><a href="studio.html" class="studioLink">AOJ Studio</a></li></ul>
+    <ul class="nav__links"><li class="rise d2"><a href="#board" data-go="board">의뢰 게시판</a></li><li class="rise d2"><a href="#done" data-go="done">완료 게시판</a></li><li class="rise d3"><a href="#members" data-go="members">회원</a></li><li class="rise d4"><a href="#room" data-go="room">마이룸</a></li><li class="rise d5"><a href="#info" data-go="info">내 정보</a></li><li class="rise d5"><a href="#guide" data-go="guide">이용 가이드</a></li><li class="rise d6"><a href="room.html">레코딩 룸</a></li><li class="rise d6"><a href="studio.html" class="studioLink">AOJ Studio</a></li></ul>
     <div class="nav__right rise d6"><div class="inbox" id="inbox" hidden><button type="button" id="inboxBtn" aria-haspopup="true" aria-expanded="false" aria-label="메시지"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg><i class="badge" id="inboxN" hidden></i></button><div class="inlist" id="inboxList" hidden></div></div><div class="theme" id="theme"><button type="button" id="themeBtn" aria-haspopup="true" aria-expanded="false"><i id="themeDot"></i>테마</button><ul id="themeList" hidden></ul></div><span class="who" id="who"></span></div>
   </div>
 </header>
@@ -549,13 +550,22 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 <p class="gtip">이어폰을 끼면 소리가 울리지 않아요. 연결이 안 되면 와이파이를 바꾸거나 다시 걸어보세요.</p>
 </div></details>
 
-<details><summary><span class="gi">7</span>알림 받기</summary><div class="gb">
+<details><summary><span class="gi">7</span>레코딩 룸 (온라인 녹음)</summary><div class="gb">
+<ol><li>위쪽 메뉴의 <b class="k">레코딩 룸</b>이나 팀 채팅창의 <b class="k">레코딩 룸</b>을 눌러 방을 만들어요.</li>
+<li>디렉터 1명, 연주자 1명, 관전 2명까지 정할 수 있어요. 관전하는 사람은 듣기와 채팅만 돼요.</li>
+<li>연주자는 윈도우 컴퓨터에서 AOJ Recorder를 켜고, 악기와 입력 번호를 맞춘 다음 들어가요.</li>
+<li>디렉터와 연주자 모두 재생, 녹음, 구간 고르기를 할 수 있어요. 디렉터의 커서는 초록색, 연주자의 커서는 빨간색이에요.</li>
+<li>다 끝나면 완성 트랙을 받아요. 트랙마다 파일이 따로 나오고, 건반은 미디 파일로 나와요.</li></ol>
+<p class="gtip">연주자는 꼭 헤드폰을 써 주세요. 디렉터의 목소리가 녹음에 들어가지 않게 하기 위해서예요.</p>
+</div></details>
+
+<details><summary><span class="gi">8</span>알림 받기</summary><div class="gb">
 <ol><li>위쪽 <b class="k">말풍선</b> 버튼을 눌러요.</li>
 <li>알림 소리를 켜고, 브라우저 알림 허용을 눌러두면 다른 화면을 보고 있어도 새 메시지를 알려줘요.</li></ol>
 <p class="gtip">아이폰은 바탕화면에 추가한 AOJ 아이콘으로 열어야 알림이 와요.</p>
 </div></details>
 
-<details><summary><span class="gi">8</span>마이룸 꾸미기</summary><div class="gb">
+<details><summary><span class="gi">9</span>마이룸 꾸미기</summary><div class="gb">
 <ol><li>위쪽 메뉴 <b class="k">마이룸</b>에서 <b class="k">내 방 꾸미기</b>를 눌러요.</li>
 <li>모니터 스피커, 악기, 벽걸이 모니터 같은 소품을 골라 원하는 자리에 놓아요.</li>
 <li>방명록에는 방문한 사람들이 한마디씩 남길 수 있어요.</li></ol>
@@ -614,6 +624,7 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
   <button data-tab="room" aria-pressed="false">마이룸</button>
   <button data-tab="info" aria-pressed="false">내 정보</button>
   <button data-tab="guide" aria-pressed="false">가이드</button>
+  <a class="tabStudio" href="room.html">레코딩</a>
   <a class="tabStudio" href="studio.html">스튜디오</a>
 </nav>
 
@@ -1075,11 +1086,11 @@ function noticesHtml(){if(!ONLINE||!NT.items.length)return'';
 function openNotice(id){const n=id?NT.items.find(x=>x.id==id):null;NT.edit=id||null;$('#ntForm').reset();$('#ntErr').textContent='';$('#ntTitleH').textContent=n?'공지 고치기':'공지 쓰기';$('#ntGo').textContent=n?'저장하기':'올리기';if(n){$('#ntTitle').value=n.title;$('#ntBody').value=n.body||''}$('#noticeWin').showModal();setTimeout(()=>$('#ntTitle').focus(),50)}
 function askConfirm(t,m,ok){return new Promise(res=>{const d=$('#askWin');$('#askT').textContent=t;$('#askM').innerHTML=m;$('#askYes').textContent=ok||'확인';
   const fin=v=>{d.close();$('#askYes').onclick=$('#askNo').onclick=null;d.oncancel=null;res(v)};$('#askYes').onclick=()=>fin(true);$('#askNo').onclick=()=>fin(false);d.oncancel=e=>{e.preventDefault();fin(false)};d.showModal();setTimeout(()=>$('#askYes').focus(),30)})}
-async function loadPending(){if(!ONLINE||!TOKEN||!FLAGS.admin)return;try{const L=await rpc('aoj_pending_list',{p_token:TOKEN});if(L.length>PENDN)ping(null,'가입 승인 요청',L.length+'명의 연주자가 승인을 기다리고 있어요. 회원 메뉴에서 확인하세요.');PENDN=L.length;const k=JSON.stringify(L);if(k!==PEND._k){PEND=L;PEND._k=k;renderMembers()}}catch(e){}}
-function pendHtml(){if(!FLAGS.admin||!ONLINE||!PEND.length)return'';return`<section class="pend" aria-label="가입 승인 대기"><h3>가입 승인 대기 ${PEND.length}명</h3><ul style="list-style:none;margin:0;padding:0">${PEND.map(u=>`<li><div class="pw"><b>${esc(u.nick)} <small>(${esc(u.id)})</small></b><span>${esc((u.roles||[]).join(', '))} · ${esc(u.sex||'-')} · ${esc(u.pay||'협의')}${u.video?' · 영상 장비':''}${u.bio?' · '+esc(u.bio):''} · ${day(u.t)} 신청</span></div>${PEND.del==u.nick?`<span class="note">거절하면 가입 신청이 지워져요.</span><button type="button" data-act="pendNo2">아니요</button><button type="button" data-act="pendNoYes" data-nick="${esc(u.nick)}">거절하기</button>`:`<button type="button" data-act="pendNo" data-nick="${esc(u.nick)}">거절</button><button type="button" class="main" data-act="pendOk" data-nick="${esc(u.nick)}">승인</button>`}</li>`).join('')}</ul></section>`}
+async function loadPending(){if(!ONLINE||!TOKEN||!FLAGS.admin)return;try{const L=await rpc('aoj_pending_list',{p_token:TOKEN});if(L.length>PENDN)ping(null,'가입 승인 요청',L.length+'명이 승인을 기다리고 있어요. 회원 메뉴에서 확인하세요.');PENDN=L.length;const k=JSON.stringify(L);if(k!==PEND._k){PEND=L;PEND._k=k;renderMembers()}}catch(e){}}
+function pendHtml(){if(!FLAGS.admin||!ONLINE||!PEND.length)return'';return`<section class="pend" aria-label="가입 승인 대기"><h3>가입 승인 대기 ${PEND.length}명</h3><ul style="list-style:none;margin:0;padding:0">${PEND.map(u=>`<li><div class="pw"><b>${esc(u.nick)} <small>(${esc(u.id)})</small></b><span>${u.kind?(u.kind=='artist'?'아티스트':'연주자')+' · ':''}${esc((u.roles||[]).join(', '))} · ${esc(u.sex||'-')} · ${esc(u.pay||'협의')}${u.video?' · 영상 장비':''}${u.bio?' · '+esc(u.bio):''} · ${day(u.t)} 신청</span></div>${PEND.del==u.nick?`<span class="note">거절하면 가입 신청이 지워져요.</span><button type="button" data-act="pendNo2">아니요</button><button type="button" data-act="pendNoYes" data-nick="${esc(u.nick)}">거절하기</button>`:`<button type="button" data-act="pendNo" data-nick="${esc(u.nick)}">거절</button><button type="button" class="main" data-act="pendOk" data-nick="${esc(u.nick)}">승인</button>`}</li>`).join('')}</ul></section>`}
 function jKindUI(){const k=(document.querySelector('#jKind input:checked')||{}).value,ed=gateMode=='edit',art=ed?(S.users[S.me]?.kind=='artist'):k=='artist';
   $('#jKindBox').hidden=ed;$('#jPay').hidden=$('#jPayL').hidden=art;$('#jRolesL').textContent=art?'함께 하는 파트 (선택)':'내 파트 (여러 개 골라도 돼요)';
-  $('#jKindNote').textContent=!k||ed?'곡을 맡기는 쪽이면 아티스트, 연주·작업을 맡는 쪽이면 연주자를 골라주세요.':art?'아티스트는 바로 가입돼요.':'연주자는 관리자 승인이 끝나야 가입이 완료돼요. 승인되면 로그인할 수 있어요.'}
+  $('#jKindNote').textContent=!k||ed?'곡을 맡기는 쪽이면 아티스트, 연주·작업을 맡는 쪽이면 연주자를 골라주세요.':'관리자 승인이 끝나야 가입이 완료돼요. 승인되면 로그인할 수 있어요.'}
 function loadFlags(){if(!ONLINE||!TOKEN)return;const t=TOKEN;rpc('aoj_flags',{p_token:t}).then(f=>{if(t!==TOKEN)return;FLAGS={admin:!!f.admin,must:!!f.must};if(FLAGS.admin)loadPending();if(FLAGS.admin){renderMembers();if(view.name=='list')renderBoard()}if(FLAGS.must)openPw(true)}).catch(()=>{})}
 function openPw(force){const d=$('#pwWin');$('#pwForm').reset();$('#pwErr').textContent='';d._force=!!force;$('#pwOldL').hidden=!!force;$('#pwOld').required=!force;$('#pwClose').hidden=!!force;$('#pwOut').hidden=!force;
   $('#pwMsg').textContent=force?'관리자가 비밀번호를 초기화했어요. 앞으로 쓸 새 비밀번호를 정해주세요.':'지금 비밀번호를 확인한 뒤 새 비밀번호로 바꿔요.';if(!d.open)d.showModal();setTimeout(()=>(force?$('#pwNew'):$('#pwOld')).focus(),50)}
@@ -1231,7 +1242,7 @@ function renderChats(focus){const el=$('#chats'),kv={};el.querySelectorAll('.cwf
   let changed=false,cchg=false;if(!document.hidden){openTeams.forEach(id=>{if(teamRead(id))changed=true});openChats.forEach(n=>{if(chatReadSet(n))cchg=true})}
   const role=(p,n)=>n==p.author?'의뢰자':p.parts.filter(x=>x.taker==n).map(x=>x.role).join(', ')||'나간 회원';
   el.innerHTML=openTeams.map(id=>{const p=S.posts.find(x=>x.id==id),m=teamMsgs(id),mem=[p.author,...new Set(p.parts.map(x=>x.taker).filter(n=>n&&n!=p.author))];
-    return`<section class="cw team" aria-label="${esc(p.title)} 팀 채팅"><header><b>팀 채팅 <small>${esc(p.title)}</small></b><button class="vbtn" data-act="vroom" data-id="${id}" title="팀 음성방">${MIC}음성방${((S.voice||{})[id]||[]).length?` <i class="vcount">${(S.voice[id]||[]).length}</i>`:''}</button><button data-act="teamClose" data-id="${id}" aria-label="채팅창 닫기">닫기</button></header>
+    return`<section class="cw team" aria-label="${esc(p.title)} 팀 채팅"><header><b>팀 채팅 <small>${esc(p.title)}</small></b><button class="vbtn" data-act="vroom" data-id="${id}" title="팀 음성방">${MIC}음성방${((S.voice||{})[id]||[]).length?` <i class="vcount">${(S.voice[id]||[]).length}</i>`:''}</button><button data-act="recRoom" data-id="${id}" title="온라인으로 함께 녹음하기">레코딩 룸</button><button data-act="teamClose" data-id="${id}" aria-label="채팅창 닫기">닫기</button></header>
     <div class="who2">${mem.map(n=>`<span>${S.users[n]?dot(n):''}${esc(n)} <small>${esc(role(p,n))}</small></span>`).join('')}</div>
     <div class="chatlog">${m.map(x=>!x.from?`<p class="sys">${esc(x.text)}</p>`:`<p class="${x.from==S.me?'mine':''}">${x.from==S.me?'':`<em>${esc(x.from)} · ${esc(role(p,x.from))}</em>`}${esc(x.text)}</p>`).join('')||`<span class="note">이 의뢰에 참여한 사람들만 볼 수 있는 방이에요. 첫 말을 남겨보세요.${ONLINE?'':' 체험판에서는 보낸 말이 이 기기에만 남아요.'}</span>`}</div>
     <form class="line cwf" data-key="t:${id}" data-team="${id}"><input maxlength="500" placeholder="팀에게 메시지 쓰기" aria-label="메시지" autocomplete="off"><button class="main">보내기</button></form></section>`}).join('')
@@ -1496,6 +1507,7 @@ document.addEventListener('click',e=>{
     case'pfEditNo':pfEdit=-1;renderFolio();break;
     case'rmLink':if(roomOf==S.me){S.users[S.me].links.splice(+d.i,1);pushMe(['links']);renderFolio()}break;
     case'rmFolio':if(roomOf==S.me){pfEdit=-1;S.users[S.me].folio.splice(+d.i,1);playing=null;pushMe(['folio']);renderFolio()}break;
+    case'recRoom':window.open('room.html?post='+encodeURIComponent(d.id),'_blank');break;
     case'guideOpen':{let w=null;try{w=window.open('studio.html','aoj-studio')}catch(er){}if(w){guideRef=w;try{w.focus()}catch(er){}tell('AOJ Studio를 새 창에 열었어요. 다 만들면 그 창 맨 위 "의뢰 글에 첨부하기"를 누르세요.');break}const f=$('#guideFrame');if(!f.getAttribute('src'))f.src='studio.html';$('#guideWin').showModal();break}
     case'guideClose':$('#guideWin').close();break;
     case'rmOld':keepOld=keepOld.filter(i=>i!=+d.i);drawOld();break;

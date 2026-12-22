@@ -41,3 +41,40 @@ off = max(abs(a[round((t - m["t0"]) * sr)] - tone[round(t * sr)]) for t in (2.6,
 print(f"::notice::take ok: corr={state['corr']} error={off:.6f} video={m['video']} bytes={len(v)}")
 assert off < 1e-3, "녹음 위치가 어긋남"
 assert m["video"] and len(v) == m["video"]["size"] > 10000, "웹캠 영상이 없음"
+
+# ---------- 레코딩 룸: 드럼처럼 여러 채널 + 미디 건반 ----------
+ws.close(); time.sleep(1)
+ws = websocket.create_connection("ws://127.0.0.1:47800", origin="http://localhost:1", timeout=20)
+got, parts, air = {}, {}, 0
+
+def wait(until, limit=20):
+    global air
+    end = time.time() + limit
+    while time.time() < end:
+        op, d = ws.recv_data()
+        if op == 2:
+            if d[0] == 6: air += len(d) - 4
+            if d[0] == 7: parts.setdefault(d[1], bytearray()).extend(d[4:]); got["part"] = 1
+        elif op == 1:
+            m = json.loads(d); got[m["t"]] = m
+        if until(): return
+    sys.exit(f"::error::룸 시간 초과: {got.get('toast')} {got.get('state', {}).get('phase')}")
+
+send(t="hello", role="room"); wait(lambda: "state" in got)
+send(t="room_open", title="시험 곡 / ci", tracks=[{"name": "Kick", "ch": [0]}, {"name": "OH", "ch": [4, 5]}, {"name": "건반", "ch": [], "midi": True}])
+wait(lambda: "room" in got and got["state"]["room"]); got.pop("room")
+send(t="air", on=True); send(t="record", a=1, b=None)
+wait(lambda: got.get("tick", {}).get("pos", 0) > 1.6 and got["tick"]["phase"] == "rec")
+send(t="midi_test", m=[0x90, 60, 100]); time.sleep(0.3); send(t="midi_test", m=[0x80, 60, 0])
+wait(lambda: got["tick"]["pos"] > 3); send(t="stop"); wait(lambda: "room" in got)
+send(t="export"); wait(lambda: "exported" in got)
+fs = got["exported"]["files"]
+for i, f in enumerate(fs):
+    while len(parts.get(i, b"")) < f["size"]:
+        got.pop("part", None); send(t="file", i=i, off=len(parts.get(i, b""))); wait(lambda: "part" in got)
+at = lambda b, ch, t: int.from_bytes(b[44 + round(t * sr) * ch * 3:][:3], "little", signed=True) / 8388607
+err = max(abs(at(parts[0], 1, t) - tone[round(t * sr)]) for t in (1.2, 1.9, 2.6))
+print(f"::notice::room ok: {[f['name'] for f in fs]} error={err:.6f} air={air} dir={got['room']['dir']}")
+assert [f["name"] for f in fs] == ["01 Kick.wav", "02 OH.wav", "03 건반.mid"], fs
+assert err < 1e-3 and air > 100000 and parts[2][:4] == b"MThd" and b"\x90\x3c" in parts[2]
+send(t="room_close"); got.pop("state"); wait(lambda: "state" in got and not got["state"]["room"])
