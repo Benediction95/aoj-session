@@ -19,16 +19,18 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: recorder
-      # 스타인버그의 ASIO 개발 도구: 새 판은 헤더끼리 "host/pc/..."로 불러서 최상위 폴더도 찾는 길에 넣어야 해요
+      # 스타인버그의 ASIO 개발 도구: 새 판은 헤더끼리 "host/pc/..."로 불러서, 부르는 파일 기준 길로 바꿔 줘요
       - name: ASIO SDK
         run: |
           curl -L --fail --retry 3 -o "$RUNNER_TEMP/asio.zip" https://www.steinberg.net/asiosdk
           7z x -y -o"$(cygpath -w "$RUNNER_TEMP/asio")" "$(cygpath -w "$RUNNER_TEMP/asio.zip")" >/dev/null
           f=$(find "$RUNNER_TEMP/asio" -name asiodrivers.h | head -1); d=$(cygpath -m "$(dirname "$(dirname "$f")")")
-          echo "::notice::ASIO SDK at $d"
+          grep -rl '"host/pc/' "$d" --include=*.h --include=*.cpp | while read -r x; do
+            case "$x" in */host/pc/*) r=;; */host/*) r=pc/;; *) r=host/pc/;; esac
+            sed -i "s#\"host/pc/#\"$r#" "$x"
+          done
+          echo "::notice::ASIO SDK at $d: $(cd "$d" && find . -name 'asiolist*' | tr '\n' ' ') $(grep -h asiolist "$d/host/asiodrivers.h" | tr -d '\r')"
           echo "CPAL_ASIO_DIR=$d" >> "$GITHUB_ENV"
-          echo "CL=/I\"$d\"" >> "$GITHUB_ENV"
-          echo "BINDGEN_EXTRA_CLANG_ARGS=-I\"$d\"" >> "$GITHUB_ENV"
       - name: Build
         run: |
           set -o pipefail
