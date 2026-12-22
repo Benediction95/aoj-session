@@ -51,6 +51,8 @@ pub fn run(hub: Arc<Hub>, tx: Sender<Cmd>, rx: Receiver<Cmd>, fake: bool, busy: 
         }));
         std::thread::spawn(move || crate::engine::run(hub, rx, fake));
         let (tx1, tx2) = (tx.clone(), tx);
+        // 시험 때만: 카메라 대신 가짜 화면을 써요
+        let b = if fake { b.with_additional_browser_args("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --use-fake-device-for-media-stream") } else { b };
         b.with_https_scheme(true)
             .with_custom_protocol("aoj".into(), move |_, req| {
                 let r = Response::builder();

@@ -46,7 +46,7 @@ jobs:
         working-directory: .
         run: |
           foreach ($fake in '1','') {
-            if ($fake) { $env:AOJ_FAKE = '1'; $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--use-fake-device-for-media-stream'; pip install -q websocket-client } else { Remove-Item Env:AOJ_FAKE -ErrorAction SilentlyContinue }
+            if ($fake) { $env:AOJ_FAKE = '1'; pip install -q websocket-client } else { Remove-Item Env:AOJ_FAKE -ErrorAction SilentlyContinue }
             $p = Start-Process ./AOJ-Recorder.exe -PassThru
             Start-Sleep $(if ($fake) { 20 } else { 8 })
             if ($p.HasExited) { Write-Output "::error::exited early fake=[$fake] code $($p.ExitCode)"; exit 1 }
