@@ -66,7 +66,7 @@ fn client(s: TcpStream, id: u64, hub: &Arc<Hub>, tx: &Sender<Cmd>, dev: bool) ->
     ws.get_mut().set_read_timeout(Some(Duration::from_millis(8))).ok()?;
     ws.get_mut().set_write_timeout(Some(Duration::from_secs(20))).ok()?;
     let (otx, orx) = unbounded::<Out>();
-    let mut guide: Option<(Vec<f32>, u64, Value)> = None;
+    let mut guide: Option<(Vec<f32>, Vec<f32>, u64, Value)> = None;
     loop {
         match ws.read() {
             Ok(Message::Text(t)) => {
@@ -86,13 +86,14 @@ fn client(s: TcpStream, id: u64, hub: &Arc<Hub>, tx: &Sender<Cmd>, dev: bool) ->
                     }
                     "guide_begin" => {
                         let n = v["frames"].as_u64().unwrap_or(0);
-                        guide = (n > 0 && n <= MAX_FRAMES).then(|| (Vec::with_capacity(n as usize * 2), n, v));
+                        guide = (n > 0 && n <= MAX_FRAMES).then(|| (Vec::with_capacity(n as usize * 2), vec![], n, v));
                     }
                     "guide_end" => {
-                        if let Some((mut d, n, m)) = guide.take() {
+                        if let Some((mut d, me, n, m)) = guide.take() {
                             d.resize(n as usize * 2, 0.0);
                             let g = Guide {
                                 data: d,
+                                me,
                                 frames: n,
                                 bpm: m["bpm"].as_f64().unwrap_or(120.0).clamp(20.0, 400.0),
                                 first: m["first"].as_f64().unwrap_or(0.0),
@@ -108,8 +109,10 @@ fn client(s: TcpStream, id: u64, hub: &Arc<Hub>, tx: &Sender<Cmd>, dev: bool) ->
             }
             Ok(Message::Binary(b)) if b.len() > 4 => match b[0] {
                 TAG_GUIDE => {
-                    if let Some((d, n, _)) = guide.as_mut() {
-                        let room = (*n as usize * 2).saturating_sub(d.len());
+                    if let Some((d, me, n, _)) = guide.as_mut() {
+                        // 둘째 바이트: 0 = 가이드(스테레오), 1 = 전에 녹음한 내 악기(모노)
+                        let (d, w) = if b[1] == 1 { (me, 1) } else { (d, 2) };
+                        let room = (*n as usize * w).saturating_sub(d.len());
                         d.extend(b[4..].chunks_exact(4).take(room).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])));
                     }
                 }

@@ -458,6 +458,8 @@ impl Engine {
         let c = &self.core;
         c.ci_from.store(k(from), Release);
         c.ci_to.store(k(click_to), Release);
+        c.me_off_from.store(0, Release);
+        c.me_off_to.store(0, Release);
         c.stop_at.store(stop_at.map_or(-1, k), Release);
         c.play_start_guide.store(k(from), Release);
         c.play_start_out.store(c.out_frames.load(Acquire) + (sr * 0.06) as u64, Release);
@@ -481,6 +483,9 @@ impl Engine {
         let from = if lead && bpm > 0.0 { a - bar } else { a };
         self.cursor = a;
         self.roll(from, if self.cfg.count_in { a } else { from }, b.map(|b| b + 0.25), true);
+        // 시작까지 0.06초 여유가 있어서 첫 소리 전에 들어가요
+        self.core.me_off_from.store((a * self.sr as f64).round() as i64, Release);
+        self.core.me_off_to.store(b.map_or(i64::MAX, |b| (b * self.sr as f64).round() as i64), Release);
         self.cur_take = self.next_take;
         self.next_take += 1;
         self.phase = Phase::Rec { a, b, punch };

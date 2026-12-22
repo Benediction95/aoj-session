@@ -20,6 +20,8 @@ pub const LT_STEP: f64 = 0.4;
 pub struct Guide {
     /// 스테레오로 번갈아 놓인 표본 (L R L R ...), 가이드 0초 = 스튜디오 타임라인 0초
     pub data: Vec<f32>,
+    /// 전에 녹음한 내 악기 (모노, 없으면 빈 칸). 다시 녹음하는 구간에서는 들리지 않아요
+    pub me: Vec<f32>,
     pub frames: u64,
     pub bpm: f64,
     pub first: f64,
@@ -27,7 +29,7 @@ pub struct Guide {
 }
 impl Guide {
     pub fn empty() -> Self {
-        Guide { data: vec![], frames: 0, bpm: 120.0, first: 0.0, bpb: 4 }
+        Guide { data: vec![], me: vec![], frames: 0, bpm: 120.0, first: 0.0, bpb: 4 }
     }
 }
 
@@ -55,6 +57,9 @@ pub struct Core {
     /// 시작 전 박자: 이 가이드 위치 구간에서 딸깍 소리를 넣어요
     pub ci_from: AtomicI64,
     pub ci_to: AtomicI64,
+    /// 이 가이드 위치 구간에서는 전에 녹음한 내 악기를 끔 (녹음 중)
+    pub me_off_from: AtomicI64,
+    pub me_off_to: AtomicI64,
     pub monitor: AtomicU8,
     pub rv_kind: AtomicU8,
     pub rv_amt: AtomicU32,
@@ -101,6 +106,8 @@ impl Core {
             end_req: AtomicBool::new(false),
             ci_from: AtomicI64::new(0),
             ci_to: AtomicI64::new(0),
+            me_off_from: AtomicI64::new(0),
+            me_off_to: AtomicI64::new(0),
             monitor: AtomicU8::new(1),
             rv_kind: AtomicU8::new(2),
             rv_amt: AtomicU32::new(0.3f32.to_bits()),
@@ -196,6 +203,7 @@ pub fn process_output(core: &Core, st: &mut OutState, out: &mut [f32], channels:
     let first = (guide.first * sr) as i64;
     let lt = core.lt_start.load(Acquire);
     let lt_step = (sr * LT_STEP) as i64;
+    let me_off = (core.me_off_from.load(Acquire), core.me_off_to.load(Acquire));
     for i in 0..frames {
         let mut l = 0.0f32;
         let mut r = 0.0f32;
@@ -205,6 +213,12 @@ pub fn process_output(core: &Core, st: &mut OutState, out: &mut [f32], channels:
                 let k = g as usize * 2;
                 l = guide.data[k];
                 r = guide.data[k + 1];
+                if !(g >= me_off.0 && g < me_off.1) {
+                    if let Some(m) = guide.me.get(g as usize) {
+                        l += m;
+                        r += m;
+                    }
+                }
             } else if g >= 0 && guide.frames > 0 && g as u64 >= guide.frames {
                 core.end_req.store(true, Release);
             }
@@ -397,7 +411,7 @@ mod tests {
                 let mut d = vec![0.0f32; 48000 * 4];
                 d[48000 * 2] = 1.0;
                 d[48000 * 2 + 1] = 1.0;
-                c.guide.store(Arc::new(Guide { data: d, frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
+                c.guide.store(Arc::new(Guide { data: d, me: vec![], frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
                 c.monitor.store(0, Release);
                 c.play_start_guide.store(24000, Release);
                 c.playing.store(true, Release);
@@ -408,5 +422,25 @@ mod tests {
         );
         let j = rec.iter().position(|v| *v > 0.5).unwrap() as i64;
         assert_eq!(core.rec_t0.load(Acquire) - hidden as i64 + j, 48000);
+    }
+
+    #[test]
+    fn my_old_take_is_silent_while_rerecording() {
+        // 전에 녹음한 내 악기는 다시 녹음하는 구간(0.5~1.0초)에서만 안 들려야 함
+        let (_, rec, _) = run(
+            0,
+            72000,
+            |c| {
+                c.guide.store(Arc::new(Guide { data: vec![0.0; 192000], me: vec![0.5; 96000], frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
+                c.monitor.store(0, Release);
+                c.me_off_from.store(24000, Release);
+                c.me_off_to.store(48000, Release);
+                c.playing.store(true, Release);
+                c.rec_first.store(true, Release);
+                c.recording.store(true, Release);
+            },
+            2,
+        );
+        assert!(rec[23999].abs() > 0.3 && rec[24000].abs() < 1e-6 && rec[47999].abs() < 1e-6 && rec[48000].abs() > 0.3);
     }
 }
