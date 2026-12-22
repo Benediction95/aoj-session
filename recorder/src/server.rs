@@ -12,7 +12,8 @@ use tungstenite::handshake::server::{ErrorResponse, Request, Response};
 use tungstenite::{accept_hdr, Error, Message, WebSocket};
 
 pub const PORT: u16 = 47800;
-const ORIGIN: &str = "https://benediction95.github.io";
+/// 이 주소의 스튜디오만 연결할 수 있어요
+const ORIGINS: [&str; 3] = ["https://aojmusic.com", "https://www.aojmusic.com", "https://benediction95.github.io"];
 /// 가이드 최대 길이: 30분 (48kHz 스테레오)
 const MAX_FRAMES: u64 = 48000 * 60 * 30 * 2;
 
@@ -24,7 +25,7 @@ pub const TAG_UI_VIDEO: u8 = 5;
 
 pub fn origin_ok(origin: Option<&str>, dev: bool) -> bool {
     match origin {
-        Some(o) if o == ORIGIN => true,
+        Some(o) if ORIGINS.contains(&o) => true,
         Some(o) => dev && o.starts_with("http://localhost:"),
         None => false,
     }
@@ -160,7 +161,10 @@ mod tests {
     use super::*;
     #[test]
     fn only_our_site_may_connect() {
-        assert!(origin_ok(Some(ORIGIN), false));
+        for o in ORIGINS {
+            assert!(origin_ok(Some(o), false));
+        }
+        assert!(!origin_ok(Some("http://aojmusic.com"), false));
         assert!(!origin_ok(Some("https://evil.example"), true));
         assert!(!origin_ok(Some("https://benediction95.github.io.evil.example"), true));
         assert!(!origin_ok(Some("http://localhost:8809"), false));
