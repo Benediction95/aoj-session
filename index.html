@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AOJ Music Production | 악기·보컬 세션 구인 의뢰</title>
+<title>AOJ Music Production | 음악 제작·세션 연결</title>
 <meta name="description" content="아티스트와 악기·보컬 세션 연주자가 의뢰를 주고받는 곳. 작곡·편곡, 믹싱·마스터링, 보컬튠, 영상 편집까지 함께할 사람을 찾아보세요.">
 <meta name="naver-site-verification" content="cd52a393039eab7f7465521a8286ded7503568dd" />
 <meta name="naver-site-verification" content="8ee67e5d30a973b3921052f1833f60df09a24ae1" />
@@ -1207,7 +1207,7 @@ function notifyNew(){if(!S.me||!ONLINE){seenMax=null;return}const cur={},L=convs
 function ping(c,who,body){const box=$('#pings');if(!box)return;const el=document.createElement('button');el.className='ping';el.type='button';el.innerHTML=`<b>${esc(who)}</b><span>${esc(body)}</span>`;
   el.onclick=()=>{el.remove();if(c)openConv(c)};box.appendChild(el);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},7000)}
 function alertsUI(){const n=S.me?chatTotal()+teamTotal():0,ib=$('#inbox'),nb=$('#inboxN');if(ib)ib.hidden=!S.me;if(nb){nb.hidden=!n;nb.textContent=n>99?'99+':n}
-  document.title=n?`(${n}) AOJ Music Production`:'AOJ Music Production | 악기·보컬 세션 구인 의뢰';if(!$('#inboxList')?.hidden)drawInbox()}
+  document.title=n?`(${n}) AOJ Music Production`:'AOJ Music Production | 음악 제작·세션 연결';if(!$('#inboxList')?.hidden)drawInbox()}
 function drawInbox(){const el=$('#inboxList');if(!el)return;const L=convs(),nf='Notification'in window?Notification.permission:'none';
   el.innerHTML=`<p class="ih">메시지</p>${L.length?`<ul>${L.slice(0,20).map((c,i)=>`<li><button type="button" data-inbox="${i}"><b>${c.kind=='u'?dot(c.n):''}${esc(c.name)}</b><span>${c.last.from?esc(c.last.from==S.me?'나: ':c.kind=='t'?c.last.from+': ':''):''}${esc(String(c.last.text).slice(0,40))}</span>${c.un?`<i class="badge">${c.un}</i>`:''}</button></li>`).join('')}</ul>`:'<p class="note" style="padding:8px 12px">아직 주고받은 메시지가 없어요. 회원 페이지에서 "채팅하기"를 눌러보세요.</p>'}
   <div class="ifoot"><label><input type="checkbox" id="sndToggle" ${soundOn?'checked':''}> 알림 소리</label>${nf=='default'?'<button type="button" id="notifyOn">컴퓨터 알림 켜기</button>':nf=='granted'?'<span class="note">컴퓨터 알림 켜짐</span>':nf=='denied'?'<span class="note">컴퓨터 알림이 막혀 있어요 (브라우저 설정에서 허용)</span>':''}</div>`;
