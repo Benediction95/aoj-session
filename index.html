@@ -42,7 +42,24 @@ a{color:var(--mint)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body data-tab="board">
+<body data-tab="board" class="guest">
+<style>
+/* 로그인 전 첫 화면: 로고와 응원 문구만 보여요 */
+body.guest{overflow:hidden}body.guest>:not(#cover):not(dialog){display:none!important}body:not(.guest)>#cover{display:none}
+#cover{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000;color:#fff;text-align:center;padding:24px;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+#cover img{width:min(440px,84vw);aspect-ratio:2/1.24;object-fit:cover;display:block}
+#cover p{margin:clamp(16px,4vh,36px) 0 0;font-size:clamp(16px,2.2vw,21px);line-height:1.6;font-weight:500;word-break:keep-all;text-wrap:balance}
+#cover .cv{display:flex;gap:10px;margin-top:clamp(28px,6vh,52px);min-height:48px}
+#cover .cv button{min-width:128px;min-height:48px;border-radius:10px;font-size:16px;font-weight:700;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.34)}
+#cover .cv button.main{background:#5271ff;border-color:#5271ff;color:#fff}
+#cover .cv button:hover{border-color:#fff}#cover .cv button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+body.boot #cover .cv{visibility:hidden}
+</style>
+<div id="cover">
+  <img src="assets/logo-full.png" alt="AOJ Music Production" width="440" height="273">
+  <p>모든 아티스트와 세션분들을 응원합니다.</p>
+  <div class="cv"><button type="button" class="main" data-gate="login">로그인</button><button type="button" data-gate="join">회원가입</button></div>
+</div>
 
 <style>
 .top{max-width:1840px;margin:0 auto;padding:14px 12px 8px;display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
@@ -980,7 +997,7 @@ async function rpc(fn,args){let r;try{r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{m
   if(!r.ok)throw new Error(j&&j.message||'저장 창고와 연결이 잘 안 돼요. 잠시 뒤 다시 해주세요.');return j}
 function setToken(t){TOKEN=t;roomSent='';FLAGS={admin:false,must:false};if(t)setTimeout(loadFlags,0);if(t)setTimeout(()=>window.aojHello&&aojHello(),0);try{t?localStorage.setItem('aoj-token',t):localStorage.removeItem('aoj-token')}catch(e){}}
 const roomJson=()=>{const r=Object.assign({},S.users[S.me].room);delete r.guest;return JSON.stringify(r)};
-function applySnap(sn){const keep=S.me&&S.me==sn.me&&(editing||roomTimer)?S.users[S.me]?.room:null,U=sn.users||{};
+function applySnap(sn){setTimeout(guestUI,0);const keep=S.me&&S.me==sn.me&&(editing||roomTimer)?S.users[S.me]?.room:null,U=sn.users||{};
   Object.values(U).forEach(u=>{u.room=Object.assign(newRoom(),u.room||{});if(!Array.isArray(u.room.items)||!u.room.items.length)u.room.items=[{type:'me',x:42,y:44}];u.room.guest=u.room.guest||[];u.roles=u.roles||[];u.links=u.links||[];u.folio=u.folio||[]});
   if(keep&&U[sn.me])U[sn.me].room=Object.assign(keep,{guest:U[sn.me].room.guest});
   S={me:sn.me&&U[sn.me]?sn.me:null,users:U,posts:(sn.posts||[]).map(p=>{p.parts=p.parts||[];p.files=p.files||[];p.comments=p.comments||[];p.result=p.result||[];return p}),chats:{},teams:sn.teams||{},teamRead:sn.teamRead||{},chatRead:sn.chatRead||{},voice:sn.voice||{},v:99};
@@ -1377,10 +1394,10 @@ document.addEventListener('change',e=>{if(e.target.closest('#jPledge'))pledgeChe
 function openGate(mode){gateMode=mode;const ed=mode=='edit',u=S.users[S.me];
   $('#gTitle').textContent=ed?'내 정보 수정':'AOJ Session';$('#gTabs').hidden=ed;$('#loginForm').hidden=mode!='login';$('#joinForm').hidden=mode=='login';
   document.querySelectorAll('#gTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.gate==mode));
-  $('#lErr').textContent=$('#jErr').textContent='';$('#jNick').disabled=ed;$('#jAcct').hidden=$('#jNote').hidden=ed;$('#jId').value=$('#jPw').value=$('#lPw').value='';$('#jClose').hidden=!ed;$('#jGo').textContent=ed?'저장':'가입하기';
+  $('#lErr').textContent=$('#jErr').textContent='';$('#jNick').disabled=ed;$('#jAcct').hidden=$('#jNote').hidden=ed;$('#jId').value=$('#jPw').value=$('#lPw').value='';$('#jClose').hidden=false;$('#jGo').textContent=ed?'저장':'가입하기';
   if(mode!='login'){document.querySelectorAll('#joinForm [name=sex]').forEach(x=>x.checked=ed&&x.value==u.sex);jr=ed?[...u.roles]:[];$('#jNick').value=ed?S.me:'';$('#jPay').value=ed?(u.pay||'협의'):'크래딧';$('#jBio').value=ed?(u.bio||''):'';drawJRoles();document.querySelectorAll('#jKind input').forEach(x=>x.checked=false);jKindUI();const had=ed&&!!u.pledged;document.querySelectorAll('#jPledge .pl').forEach(x=>{x.checked=false;x.closest('label').hidden=had});$('#plVideo').checked=ed&&!!u.video;$('#jPledge legend small').hidden=had;$('#jPledge legend').firstChild.textContent=had?'장비 ':'서약 ';$('#jPledged').hidden=!had;$('#jPledged').textContent=had?'서약 세 가지에 '+day(u.pledged)+' 동의했어요.':'';pledgeCheck()}
   if(!$('#gate').open)$('#gate').showModal()}
-$('#gate').addEventListener('cancel',e=>{if(!S.me)e.preventDefault()});
+$('#gate').addEventListener('mousedown',e=>{if(e.target==$('#gate')&&gateMode!='edit')$('#gate').close()});
 $('#jPay').innerHTML=PAYS_ALL.map(p=>`<option>${p}</option>`).join('');
 async function pwHash(id,pw){const t=id+':'+pw;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('aoj-trial:'+t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const c of t)h=(Math.imul(h,33)^c.codePointAt(0))>>>0;return'x'+h.toString(16)}}
 const byId=id=>Object.entries(S.users).find(([,u])=>u.id&&u.id==id);
@@ -1431,7 +1448,7 @@ document.addEventListener('click',e=>{
     case'rsCopy':if(RS&&RS.done){const tx=`AOJ Session 아이디: ${RS.id}\n임시 비밀번호: ${RS.pw}\n로그인하면 새 비밀번호를 정해주세요.`;const bt=t;(navigator.clipboard?navigator.clipboard.writeText(tx):Promise.reject()).then(()=>{bt.textContent='복사했어요'},()=>{bt.textContent='직접 길게 눌러 복사해주세요'})}break;
     case'rsGo':if(RS&&!RS.busy){RS.busy=true;RS.err='';drawReset();const nk=RS.nick;rpc('aoj_admin_reset',{p_token:TOKEN,p_nick:nk}).then(x=>{if(RS&&RS.nick==nk){RS={nick:x.nick,id:x.id,pw:x.pw,done:true};drawReset()}}).catch(er=>{if(RS){RS.busy=false;RS.err=er.message;drawReset()}})}break;
     case'gClose':$('#gate').close();break;
-    case'logout':if($('#pwWin').open){$('#pwWin')._force=false;$('#pwWin').close()}FLAGS={admin:false,must:false};openChats=[];renderChats();if(ONLINE){const t=TOKEN;setToken(null);lastSnap='';S.chats={};clearTimeout(roomTimer);roomTimer=null;rpc('aoj_logout',{p_token:t}).catch(()=>{})}S.me=null;editing=false;roomOf=null;view={name:'list'};save();renderAll();openGate('login');break;
+    case'logout':if($('#pwWin').open){$('#pwWin')._force=false;$('#pwWin').close()}FLAGS={admin:false,must:false};openChats=[];renderChats();if(ONLINE){const t=TOKEN;setToken(null);lastSnap='';S.chats={};clearTimeout(roomTimer);roomTimer=null;rpc('aoj_logout',{p_token:t}).catch(()=>{})}S.me=null;editing=false;roomOf=null;view={name:'list'};save();renderAll();break;
     case'write':if(needJoin())break;draftFiles=[];keepOld=[];draftParts=[{role:myRoles()[0]||'드럼',pay:'크래딧'}];view={name:'write'};renderBoard();break;
     case'addPart':if(draftParts.length<8){draftParts.push({role:'드럼',pay:'크래딧'});drawParts()}break;
     case'rmPart':if(!draftParts[+d.i]?.taker){draftParts.splice(+d.i,1);drawParts()}break;
@@ -1556,10 +1573,11 @@ addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if((e.source!==
   ul.addEventListener('click',e=>{const b=e.target.closest('[data-theme-pick]');if(b){set(b.dataset.themePick);close()}});
   addEventListener('click',e=>{if(!e.target.closest('#theme'))close()});addEventListener('keydown',e=>{if(e.key=='Escape')close()});
   set(document.documentElement.dataset.theme||'day',true)})();
-function renderAll(){setTimeout(navBadge,0);drawContests();renderDone();renderWho();renderInfo();renderBoard();renderRoom()}
+function guestUI(){document.body.classList.toggle('guest',!S.me)}
+function renderAll(){guestUI();setTimeout(navBadge,0);drawContests();renderDone();renderWho();renderInfo();renderBoard();renderRoom()}
 document.body.classList.add('boot');
-Promise.race([rpc('aoj_snapshot',{p_token:TOKEN}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('늦음')),8000))]).then(sn=>{ONLINE=true;setTimeout(()=>window.aojHello&&aojHello(),0);setTimeout(loadFlags,0);drive({action:'ping'}).then(x=>{DRIVE=!!x.connected;if(view.name!='write')renderBoard()}).catch(()=>{});lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);$('#trialNote').parentNode.hidden=true;renderAll();if(S.me){if($('#gate').open)$('#gate').close()}else openGate(gateMode=='join'?'join':'login');
-  sigLoop();loadContests();setInterval(loadContests,10*60e3);loadNotices();setInterval(()=>{loadNotices();loadPending()},60e3);let tick=0;setInterval(()=>{tick++;if(!document.hidden||tick%4==0)refresh(true).catch(()=>{})},6000);addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true).catch(()=>{})})}).catch(()=>{renderAll();if(!S.me)openGate('login')}).finally(()=>document.body.classList.remove('boot'));
+Promise.race([rpc('aoj_snapshot',{p_token:TOKEN}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('늦음')),8000))]).then(sn=>{ONLINE=true;setTimeout(()=>window.aojHello&&aojHello(),0);setTimeout(loadFlags,0);drive({action:'ping'}).then(x=>{DRIVE=!!x.connected;if(view.name!='write')renderBoard()}).catch(()=>{});lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);$('#trialNote').parentNode.hidden=true;renderAll();if(S.me){if($('#gate').open)$('#gate').close()}
+  sigLoop();loadContests();setInterval(loadContests,10*60e3);loadNotices();setInterval(()=>{loadNotices();loadPending()},60e3);let tick=0;setInterval(()=>{tick++;if(!document.hidden||tick%4==0)refresh(true).catch(()=>{})},6000);addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true).catch(()=>{})})}).catch(()=>{renderAll()}).finally(()=>document.body.classList.remove('boot'));
 (()=>{let lastAct=Date.now(),hb=null;const IDLE=180000;
   const send=(st,keep)=>{if(!ONLINE||!TOKEN)return;if(keep){try{fetch(SB.url+'/rest/v1/rpc/aoj_ping',{method:'POST',keepalive:true,headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({p_token:TOKEN,p_state:st})})}catch(e){}}else rpc('aoj_ping',{p_token:TOKEN,p_state:st}).catch(()=>{})};
   const set=st=>{if(st==myState)return;myState=st;send(st);if(S.me){renderMembers();renderChats();if(roomOf==S.me)renderRoom()}};
