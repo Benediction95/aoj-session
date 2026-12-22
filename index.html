@@ -310,6 +310,7 @@ body[data-tab=board] #contests{display:block;margin-top:0;padding:16px}
 .files li{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:14px}
 .files li span{flex:1;min-width:0;overflow-wrap:anywhere}
 .fhead{margin:14px 0 4px;font-weight:700;font-size:14px}.fhead small{font-weight:400;margin-left:4px}
+.mixbox{margin-top:18px}.mixlist li{gap:10px}.mxl{display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer}.mxl span{overflow-wrap:anywhere}
 .files li select.fkind{font-size:12px;padding:4px 6px;width:auto;max-width:130px}
 .files li button{min-height:28px;padding:2px 8px}
 .note{font-size:12px;color:var(--sub)}
@@ -1269,6 +1270,7 @@ function renderBoard(){
     ${lock&&(own||(p.result||[]).length)?`<h3 class="sec">완성 영상</h3>${(p.result||[]).length?`<div class="pfgrid">${p.result.map((x,j)=>`<div class="pf">${vidBox(x.url,p.id+'|'+j,p.title)}${own?`<div class="pfh"><b>영상 ${j+1}</b><span class="pfb"><button data-act="rmResult" data-j="${j}">빼기</button></span></div>`:''}</div>`).join('')}</div>`:'<p class="note">완성된 영상의 유튜브나 인스타그램 릴스 주소를 넣으면 완료 게시판에 올라가요.</p>'}
       ${own&&(p.result||[]).length<5?`<form class="form" id="resForm"><div class="line" style="margin-top:8px"><input id="resUrl" inputmode="url" placeholder="유튜브 또는 릴스 주소 붙여넣기" aria-label="완성 영상 주소"><button class="main">완료 게시판에 올리기</button></div><p class="err" id="resErr" role="alert"></p></form>`:''}`:''}
     <h3 class="sec">모집 파트</h3><ul class="slots">${p.parts.map(slot).join('')}</ul>
+    ${own?mixBox(p):''}
     <div class="cm"><b class="px">댓글 ${p.comments.length}</b>${p.comments.map(c=>`<p><b>${esc(c.author)}</b>${esc(c.text)}</p>`).join('')}
     <form class="line" id="cForm"><input id="cText" maxlength="200" placeholder="궁금한 점을 남겨보세요" aria-label="댓글"><button class="main">남기기</button></form></div></div>`;
     return;
@@ -1283,6 +1285,21 @@ function drawParts(){const el=$('#wParts');if(!el)return;el.innerHTML=draftParts
   <select data-pp="${i}" aria-label="페이">${paysFor(s.role).map(k=>`<option ${k==s.pay?'selected':''}>${k}</option>`).join('')}</select>${draftParts.length>1?`<button type="button" data-act="rmPart" data-i="${i}">빼기</button>`:''}</div>`).join('')+`<button type="button" data-act="addPart">파트 더 추가</button>`}
 let keepOld=[];
 function drawOld(){const l=$('#wOld'),E=view.edit&&S.posts.find(x=>x.id==view.edit);if(!l||!E)return;const F=keepOld.map(i=>[E.files[i],i]).filter(x=>x[0]);l.innerHTML=F.length?F.map(([f,i])=>`<li>${ftag(f.name)}<span>${esc(f.name)}</span><small class="note">${size(f.size)}</small><button type="button" data-act="rmOld" data-i="${i}">빼기</button></li>`).join(''):'<li class="note">붙어 있는 파일이 없어요.</li>'}
+function mixBox(p){const L=[];p.parts.forEach(s=>(s.files||[]).forEach(f=>{if(f.fid)L.push({f,label:s.role,by:s.taker||'',on:true})}));
+  (p.files||[]).forEach(f=>{if(f.fid&&/\.(zip|wav|wave|aif|aiff|mp3|m4a|flac)$/i.test(f.name))L.push({f,label:'',by:'내 첨부'+(FKIND[f.kind]?' · '+FKIND[f.kind]:''),on:false})});
+  if(!L.length)return'';
+  return`<div class="mixbox"><h3 class="sec">제네시스로 믹스하기</h3><p class="note">연주자들이 올린 멀티(악기별 파일)를 골라 제네시스에서 바로 믹싱·마스터링해요. zip은 안의 소리 파일을 하나씩 트랙으로 풀어요. 컴퓨터용 크롬에서 열어 주세요.</p>
+  <ul class="files mixlist">${L.map(x=>`<li><label class="mxl"><input type="checkbox" data-mf="${esc(x.f.fid)}" data-mn="${esc(x.f.name)}" data-ms="${+x.f.size||0}" data-ml="${esc(x.label)}" ${x.on?'checked':''}>${ftag(x.f.name)}<span>${esc(x.f.name)}</span></label><small class="note">${esc(x.label?x.label+' · '+x.by:x.by)} · ${size(x.f.size||0)}</small></li>`).join('')}</ul>
+  <div class="bar"><button class="main" data-act="mixGo">고른 파일을 제네시스로 열기</button><span class="note" id="mixNote"></span></div></div>`}
+let gxWin=null,gxPending=null;
+function mixGo(){const pid=view.id,F=[...document.querySelectorAll('.mixlist input[data-mf]:checked')].map(c=>({fid:c.dataset.mf,name:c.dataset.mn,size:+c.dataset.ms||0,label:c.dataset.ml}));
+  const n=$('#mixNote');if(!F.length){if(n)n.textContent='파일을 하나 이상 골라 주세요.';return}
+  const mb=F.reduce((a,f)=>a+f.size,0)/1048576;gxPending={post_id:pid,files:F};
+  try{gxWin=window.open('genesis.html','aoj-genesis')}catch(e){gxWin=null}
+  if(!gxWin){if(n)n.textContent='새 창이 막혔어요. 이 사이트의 팝업을 허용해 주세요.';return}
+  try{gxWin.postMessage({type:'aoj-mix-remote',...gxPending},location.origin)}catch(e){}
+  if(n)n.textContent=`제네시스를 새 창에 열었어요. 파일 ${F.length}개(${mb.toFixed(0)}MB)를 받아서 트랙으로 올려요.`}
+addEventListener('message',e=>{if(!gxWin||e.source!==gxWin||e.origin!==location.origin)return;const d=e.data;if(d&&d.type==='aoj-mix-ready'&&gxPending){gxWin.postMessage({type:'aoj-mix-remote',...gxPending},location.origin);gxPending=null}});
 function drawDraft(){const l=$('#wList');if(l)l.innerHTML=draftFiles.map((f,i)=>`<li>${ftag(f.name)}<span>${esc(f.name)}</span><small class="note">${size(f.size)}</small><select class="fkind" data-fkind="${i}" aria-label="파일 종류"><option value="" ${!f.aojKind?'selected':''}>그 밖의 파일</option><option value="guide" ${f.aojKind=='guide'?'selected':''}>가이드 음원</option><option value="multi" ${f.aojKind=='multi'?'selected':''}>멀티·스템</option></select><button type="button" data-act="rmFile" data-i="${i}">빼기</button></li>`).join('')}
 const FKIND={guide:'가이드 음원',multi:'멀티·스템'};
 function filesHtml(F,li){const g=[['guide',F.filter(f=>f.kind=='guide')],['multi',F.filter(f=>f.kind=='multi')],['',F.filter(f=>!FKIND[f.kind])]].filter(x=>x[1].length);
@@ -1448,6 +1465,7 @@ document.addEventListener('click',e=>{
     case'rmOld':keepOld=keepOld.filter(i=>i!=+d.i);drawOld();break;
     case'editPost':{const p=post();if(!p||p.author!=S.me||p.done)break;draftFiles=[];keepOld=p.files.map((f,i)=>i);draftParts=p.parts.map((x,i)=>({role:x.role,pay:x.pay,keep:i,taker:x.taker||null}));view={name:'write',edit:p.id};renderBoard();window.scrollTo(0,0);break}
     case'rmFile':draftFiles.splice(+d.i,1);drawDraft();break;
+    case'mixGo':mixGo();break;
     case'visit':e.preventDefault();roomOf=d.nick;gbPage=0;playing=null;editing=false;sel=-1;if(!(document.body.dataset.tab=='board'&&innerWidth>=1100))showTab('room');renderRoom();break;
     case'edit':editing=true;sel=-1;renderRoom();break;
     case'editDone':r.hello=($('#hello')?.value||'').trim();editing=false;sel=-1;save();renderRoom();break;

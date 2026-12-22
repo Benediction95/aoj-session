@@ -113,6 +113,8 @@ body.recording .logo i{animation:rled 1s steps(1) infinite}
 .svItem .nm{flex:1;min-width:0}.svItem .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.svItem .nm small{color:var(--dim);font-size:12px}
 .svItem button{font-size:12px;padding:5px 10px}.svItem button.del{color:var(--red)}.svItem button.del.sure{background:var(--red);color:#fff;border-color:var(--red)}
 .svMsg{color:var(--dim);font-size:13px;margin:8px 0 0;min-height:1.4em}
+#gxFrame{display:block;width:100%;height:1900px;border:0;border-radius:14px;background:#04050a;margin:12px 0 18px}
+body.mixstep #main{grid-template-columns:minmax(0,1fr)}body.mixstep #pvCard{display:none}
 #secMenu{position:absolute;z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:min(340px,100%);padding:8px;border-radius:12px;background:rgba(22,23,38,.97);border:1px solid rgba(0,0,0,.7);box-shadow:0 0 0 1px rgba(226,230,255,.07),0 20px 40px -12px rgba(0,0,0,.95);backdrop-filter:blur(12px)}
 #secMenu[hidden]{display:none}
 #secMenu p{grid-column:1/-1;margin:0 0 4px;font-size:12px;color:var(--dim)}
@@ -233,7 +235,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
 <nav id="steps">
   <button data-step="1" class="on"><b>1</b>음원 불러오기</button>
   <button data-step="2"><b>2</b>녹음</button>
-  <button data-step="3"><b>3</b>보정·다듬기</button>
+  <button data-step="3"><b>3</b>Mixing &amp; Mastering</button>
   <button data-step="4"><b>4</b>자막</button>
   <button data-step="5"><b>5</b>영상 만들기</button>
 </nav>
@@ -312,8 +314,12 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
 
   <!-- 3 -->
   <div class="pane card" data-pane="3">
-    <h2>보정·다듬기</h2>
-    <p class="lead">녹음한 소리의 박자를 자동으로 맞추고, 음원과 크기를 맞춰 마무리해요.</p>
+    <h2>Mixing &amp; Mastering</h2>
+    <p class="lead">트랙에 올라간 소리를 제네시스(Genesis)로 보내 믹싱과 마스터링을 해요. 다 되면 제네시스 위쪽 <b>Apply to Studio</b>를 누르면 그 소리가 영상과 섞은 소리 파일에 쓰여요.</p>
+    <div class="row"><button class="pri" id="bMixSend">지금 트랙을 제네시스로 보내기</button><span class="k" id="mixInfo"></span></div>
+    <div class="row" id="mixMasterRow" hidden><span class="k" id="mixMaster" style="color:var(--green)"></span><button id="bMixClear">마스터 지우기 (원래 소리로)</button></div>
+    <iframe id="gxFrame" title="Genesis 믹싱과 마스터링" src="about:blank"></iframe>
+    <div id="legacyFix" hidden>
     <h3>박자 보정</h3>
     <div class="row"><label>박자 보정</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="qOn"> 켜기</label></div>
     <div class="row"><label>맞출 칸</label><select id="qGrid"><option value="1">4분음표</option><option value="0.5">8분음표</option><option value="0.25" selected>16분음표</option><option value="0.3333333">8분음표 셋잇단</option><option value="0.1666667">16분음표 셋잇단</option></select></div>
@@ -329,6 +335,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
     <h3>자동 다듬기</h3>
     <div class="row"><label>내 악기</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="fxMe" checked> 낮은 잡음 자르기 + 소리 고르게 누르기</label></div>
     <div class="row"><label>마무리</label><select id="fxMaster"><option value="0">하지 않기</option><option value="1" selected>보통 (자연스럽게)</option><option value="2">크게 (유튜브용으로 꽉 차게)</option></select></div>
+    </div>
     <h3>소리 파일 받기</h3>
     <div class="row"><button id="bWavMix">섞은 소리 받기 (wav)</button><button id="bWavMe">내 악기만 받기 (wav)</button></div>
     <div class="row"><button class="pri" id="bZip">트랙 전부 묶어서 받기 (zip)</button></div>
@@ -567,7 +574,7 @@ function peaksOf(arr,sr){const step=sr/PPS,n=Math.ceil(arr.length/step),mn=new F
 
 /* ---------- 음원 불러오기 ---------- */
 async function loadFile(f){
-  if(!f)return;S.bkFile=f;S.songDirty=true;ensureCtx();busy(true,'음원을 읽는 중…');await nextFrame();
+  if(!f)return;S.bkFile=f;S.songDirty=true;mixClear(true);ensureCtx();busy(true,'음원을 읽는 중…');await nextFrame();
   try{
     const ab=await f.arrayBuffer();const buf=await ctx.decodeAudioData(ab);
     S.backing=buf;S.original=buf;S.bkName=f.name;clipsReset();relayout();$('#bUnsep').hidden=true;$('#sepBox').hidden=false;$('#stemList').hidden=true;$('#sepProg').style.display='none';busy(true,'빠르기와 첫 박을 찾는 중…');await nextFrame();
@@ -1044,7 +1051,7 @@ $('#bClearReg').onclick=()=>{S.region=null;updReg()};
 addEventListener('resize',()=>{updScroll();draw()});
 
 /* ---------- 단계 ---------- */
-$$('#steps button').forEach(b=>b.onclick=()=>{S.step=+b.dataset.step;$$('#steps button').forEach(x=>x.classList.toggle('on',x===b));$$('.pane').forEach(p=>p.classList.toggle('on',p.dataset.pane==S.step))});
+$$('#steps button').forEach(b=>b.onclick=()=>{S.step=+b.dataset.step;$$('#steps button').forEach(x=>x.classList.toggle('on',x===b));$$('.pane').forEach(p=>p.classList.toggle('on',p.dataset.pane==S.step));document.body.classList.toggle('mixstep',S.step===3);if(S.step===3)mixOpen()});
 
 /* ---------- 소리 다듬기 ---------- */
 function setVol(){$('#vBkV').textContent=(S.vol.bk>0?'+':'')+S.vol.bk+' dB';$('#vMeV').textContent=(S.vol.me>0?'+':'')+S.vol.me+' dB';liveMutes();if(typeof renderHeads==='function'&&!document.activeElement?.dataset?.tvol)renderHeads()}
@@ -1054,6 +1061,7 @@ function rms(arr,step=4){let s=0,n=0;for(let i=0;i<arr.length;i+=step){const v=a
 $('#bAutoLevel').onclick=()=>{if(!compBuf){toast('먼저 녹음해 주세요.');return}const me=rms(compBuf.getChannelData(0));const bk=S.backing?rms(mixMono(S.backing)):.1;if(!me){toast('녹음 소리가 너무 작아요.');return}
   let d=20*Math.log10(bk*.85/me);d=Math.round(Math.max(-24,Math.min(18,d))*2)/2;S.vol.me=d;S.vol.bk=0;$('#vMe').value=d;$('#vBk').value=0;setVol();toast('내 악기 크기를 음원에 맞췄어요. 들어 보고 조금씩 고치세요.')};
 async function renderMix(t0,t1,meOnly){
+  if(!meOnly&&S.mastered){const sr=ctx.sampleRate,len=Math.max(1,Math.ceil((t1-t0)*sr)),oc=new OfflineAudioContext(2,len,sr),s0=oc.createBufferSource();s0.buffer=S.mastered;s0.connect(oc.destination);if(t0<S.mastered.duration)s0.start(0,t0);return oc.startRendering()}
   const sr=ctx.sampleRate,len=Math.ceil((t1-t0)*sr),oc=new OfflineAudioContext(2,len,sr);
   const ch=makeChain(oc,oc.destination);if(meOnly)ch.bk.gain.value=0;
   const st=(buf,node)=>{if(!buf||t0>=buf.duration)return;const s=oc.createBufferSource();s.buffer=buf;s.connect(node);s.start(0,t0)};
@@ -1182,6 +1190,25 @@ $('#saveWin').addEventListener('click',e=>{if(e.target===$('#saveWin')){$('#save
   if(a==='close')$('#saveWin').close();else if(a==='new')svSave(true);else if(a==='over')svSave(false);else if(a==='load')svLoad(b.dataset.id);
   else if(a==='del'){svDel=b.dataset.id;svRender()}else if(a==='delno'){svDel=null;svRender()}else if(a==='delok')svRemove(b.dataset.id)});
 $('#bZip2').onclick=()=>$('#bZip').click();
+/* ---------- Mixing & Mastering: Genesis ---------- */
+const GX={ready:false,sent:false,frame:null};
+function mixOpen(){const f=$('#gxFrame');if(f.getAttribute('src')==='about:blank'){f.src='genesis.html';$('#mixInfo').textContent='제네시스를 여는 중…'}else if(GX.ready&&!GX.sent)mixSend()}
+async function mixSend(){if(!GX.ready){toast('제네시스가 아직 열리는 중이에요. 잠시 뒤 다시 눌러 주세요.');return}
+  if(!ctx||(!S.backing&&!compBuf&&!S.stems)){$('#mixInfo').textContent='먼저 1단계에서 음원을 넣거나 2단계에서 녹음해 주세요.';return}
+  if(T.playing)stop();const end=bundleEnd(),SRm=44100,len=Math.ceil(end*SRm),L=trackList(end).filter(t=>t.label!=='메트로놈'&&t.label!=='가이드 보이스'),tracks=[],tr=[];
+  for(const t of L){busy(true,`제네시스로 보낼 트랙 만드는 중… ${t.label}`);await nextFrame();const oc=new OfflineAudioContext(2,len,SRm);await t.fill(oc);const b=await oc.startRendering();
+    const chs=[b.getChannelData(0).slice(),b.getChannelData(1).slice()];tracks.push({name:t.label,chs});tr.push(chs[0].buffer,chs[1].buffer)}
+  busy(false);if(!tracks.length){$('#mixInfo').textContent='보낼 트랙이 없어요.';return}
+  $('#gxFrame').contentWindow.postMessage({type:'aoj-mix-tracks',tracks,bpm:S.bpm,sr:SRm},location.origin,tr);GX.sent=true;
+  $('#mixInfo').textContent=`트랙 ${tracks.length}개를 보냈어요. 메트로놈과 가이드 보이스는 빼고 보내요.`}
+function mixClear(quiet){if(!S.mastered)return;S.mastered=null;$('#mixMasterRow').hidden=true;if(!quiet)toast('마스터를 지웠어요. 영상과 섞은 소리는 원래 소리로 만들어져요.')}
+function mixShow(m){const d=new Date();$('#mixMaster').textContent=`마스터 적용됨 (${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}, ${m.lufs.toFixed(1)} LUFS). 영상과 섞은 소리 파일에 이 소리가 쓰여요.`;$('#mixMasterRow').hidden=false}
+$('#bMixSend').onclick=()=>mixSend().catch(e=>{console.error(e);busy(false);toast('트랙을 보내지 못했어요.')});
+$('#bMixClear').onclick=()=>mixClear(false);
+addEventListener('message',e=>{const f=$('#gxFrame');if(!f||e.source!==f.contentWindow||e.origin!==location.origin)return;const d=e.data;if(!d)return;
+  if(d.type==='aoj-mix-ready'){GX.ready=true;$('#mixInfo').textContent='';if(S.step===3&&(S.backing||compBuf||S.stems))mixSend().catch(err=>{console.error(err);busy(false)})}
+  else if(d.type==='aoj-mix-height')f.style.height=Math.max(900,Math.min(6000,+d.h||0))+'px';
+  else if(d.type==='aoj-mix-master'&&d.L&&d.R){ensureCtx();const b=ctx.createBuffer(2,d.L.length,d.sr||48000);b.copyToChannel(d.L,0);b.copyToChannel(d.R,1);S.mastered=b;mixShow(d);toast('마스터를 스튜디오에 적용했어요.',3500)}});
 $('#bZip').onclick=()=>bundleTracks().catch(e=>{console.error(e);busy(false);toast('트랙 파일을 만들지 못했어요. 곡이 너무 길면 메모리가 모자랄 수 있어요.')});
 $('#bWavMix').onclick=async()=>{if(!ctx||(!S.backing&&!compBuf)){toast('먼저 음원을 넣거나 녹음해 주세요.');return}busy(true,'소리를 섞는 중…');await nextFrame();const b=await renderMix(0,contentEnd(),false);save(encodeWAV(b),baseName()+' 커버.wav');busy(false)};
 $('#bWavMe').onclick=async()=>{if(!compBuf){toast('먼저 녹음해 주세요.');return}busy(true,'내 악기 소리를 만드는 중…');await nextFrame();const b=await renderMix(0,contentEnd(),true);save(encodeWAV(b),baseName()+' 내 악기.wav');busy(false)};
