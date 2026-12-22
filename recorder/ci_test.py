@@ -85,4 +85,11 @@ send(t="set", cfg={"monitor": 0}); send(t="room_open", title="ci keys", tracks=[
 for tone in range(4):
     t0 = time.time(); send(t="set", cfg={"tone": tone}); time.sleep(0.2); got.pop("tick", None)
     wait(lambda: got.get("tick", {}).get("snd"), 60); print(f"::notice::tone {tone} ready in {time.time() - t0:.1f}s")
+
+# 멀티트랙: 두 트랙을 받고, 하나를 다시 보내지 않고도 그대로 쓰는지
+send(t="guide_begin", frames=sr, bpm=120, first=0, bpb=4, title="m1", stems=[{"id": 1, "ch": 1}, {"id": 2, "ch": 2}])
+ws.send_binary(b"\x08\0\0\0" + struct.pack("<h", 8000) * sr); ws.send_binary(b"\x08\1\0\0" + struct.pack("<h", 4000) * sr * 2)
+send(t="guide_end"); wait(lambda: got["state"]["guide"]["title"] == "m1")
+send(t="guide_begin", frames=sr, bpm=120, first=0, bpb=4, title="m2", stems=[{"id": 2}]); send(t="guide_end"); wait(lambda: got["state"]["guide"]["title"] == "m2")
+send(t="mix", g=[0.5]); print("::notice::multitrack ok")
 ws.close()

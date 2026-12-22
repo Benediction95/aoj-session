@@ -568,6 +568,7 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 <li>디렉터 1명, 연주자 1명, 관전 2명까지 정할 수 있어요. 관전하는 사람은 듣기와 채팅만 돼요. 휴대폰과 태블릿에서는 열리지 않아요. 모두 컴퓨터로 들어와 주세요.</li>
 <li>연주자는 윈도우 컴퓨터에서 AOJ Recorder를 켜고, 악기와 입력 번호를 맞춘 다음 들어가요.</li>
 <li>디렉터와 연주자 모두 재생, 녹음, 구간 고르기를 할 수 있어요. 디렉터의 커서는 초록색, 연주자의 커서는 빨간색이에요.</li>
+<li><b class="k">트랙 넣기</b>로 가이드나 멀티트랙을 넣어요. 여러 파일을 한꺼번에 고르거나 압축 파일을 넣어도 돼요. 트랙마다 크기를 바꾸고 음소거(M)와 솔로(S)를 할 수 있어요.</li>
 <li>다 끝나면 완성 트랙을 받아요. 트랙마다 파일이 따로 나오고, 건반은 미디 파일로 나와요.</li></ol>
 <p class="gtip">연주자는 꼭 헤드폰을 써 주세요. 디렉터의 목소리가 녹음에 들어가지 않게 하기 위해서예요.</p>
 </div></details>
@@ -1636,7 +1637,7 @@ addEventListener('message',e=>{const f=$('#guideFrame'),d=e.data;if((e.source!==
 function guestUI(){document.body.classList.toggle('guest',!S.me)}
 function renderAll(){guestUI();setTimeout(navBadge,0);drawContests();renderDone();renderWho();renderInfo();renderBoard();renderRoom()}
 document.body.classList.add('boot');
-Promise.race([rpc('aoj_snapshot',{p_token:TOKEN}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('늦음')),8000))]).then(sn=>{ONLINE=true;setTimeout(()=>window.aojHello&&aojHello(),0);setTimeout(loadFlags,0);drive({action:'ping'}).then(x=>{DRIVE=!!x.connected;if(view.name!='write')renderBoard()}).catch(()=>{});lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);$('#trialNote').parentNode.hidden=true;renderAll();if(S.me){if($('#gate').open)$('#gate').close()}
+Promise.race([rpc('aoj_snapshot',{p_token:TOKEN}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('늦음')),8000))]).then(sn=>{ONLINE=true;setTimeout(()=>window.aojHello&&aojHello(),0);setTimeout(loadFlags,0);drive({action:'ping'}).then(x=>{DRIVE=!!x.connected;if(view.name!='write')renderBoard()}).catch(()=>{});lastSnap=JSON.stringify(sn);roomOf=null;view={name:'list'};applySnap(sn);setTimeout(notifyApps,1200);$('#trialNote').parentNode.hidden=true;renderAll();if(S.me){if($('#gate').open)$('#gate').close()}
   sigLoop();loadContests();setInterval(loadContests,10*60e3);loadNotices();setInterval(()=>{loadNotices();loadPending()},60e3);let tick=0;setInterval(()=>{tick++;if(!document.hidden||tick%4==0)refresh(true).catch(()=>{})},6000);addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(true).catch(()=>{})})}).catch(()=>{renderAll()}).finally(()=>document.body.classList.remove('boot'));
 (()=>{let lastAct=Date.now(),hb=null;const IDLE=180000;
   const send=(st,keep)=>{if(!ONLINE||!TOKEN)return;if(keep){try{fetch(SB.url+'/rest/v1/rpc/aoj_ping',{method:'POST',keepalive:true,headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({p_token:TOKEN,p_state:st})})}catch(e){}}else rpc('aoj_ping',{p_token:TOKEN,p_state:st}).catch(()=>{})};
