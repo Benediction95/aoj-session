@@ -1093,12 +1093,12 @@ async function bundleTracks(toHost){
   if(compBuf)await add('내 악기',oc=>{const g=oc.createGain();g.gain.value=dbToG(S.vol.me);g.connect(oc.destination);const s=oc.createBufferSource();s.buffer=compBuf;s.connect(g);s.start(0)});
   if(!files.length){busy(false);toast('받을 트랙이 없어요.');return}
   const noGv=!S.sections.length;
-  if(toHost){busy(false);try{toHost.postMessage({type:'aoj-guide-files',files:files.map(f=>({name:base+' '+f.name,blob:new Blob([f.data],{type:'audio/wav'})}))},location.origin);toast(`의뢰 글에 트랙 ${files.length}개를 첨부했어요. AOJ Session 창으로 돌아가 확인하세요.`,6000)}catch(e){toast('AOJ Session 창을 찾지 못했어요. 그 창이 열려 있는지 확인해 주세요.',6000)}return}
+  if(toHost){busy(true,'zip 파일로 묶는 중…');await nextFrame();const zip=makeZip(files);busy(false);try{toHost.postMessage({type:'aoj-guide-files',files:[{name:base+' 트랙 24bit 48kHz.zip',blob:zip}]},location.origin);toast(`트랙 ${files.length}개를 zip 하나로 묶어 의뢰 글에 첨부했어요. AOJ Session 창으로 돌아가 확인하세요.`,6000)}catch(e){toast('AOJ Session 창을 찾지 못했어요. 그 창이 열려 있는지 확인해 주세요.',6000)}return}
   busy(true,'zip 파일로 묶는 중…');await nextFrame();save(makeZip(files),base+' 트랙 24bit 48kHz.zip');busy(false);toast(`트랙 ${files.length}개를 zip 하나로 받았어요.${noGv?' 파트를 만들지 않아서 가이드 보이스는 빠졌어요.':''}`,4500)}
 (()=>{const host=(window.opener&&!window.opener.closed)?window.opener:(window.parent!==window?window.parent:null);if(!host)return;
   const b=document.createElement('button');b.id='bAttach';b.className='pri';b.textContent='의뢰 글에 첨부하기';b.style.marginLeft='auto';const bk=document.querySelector('a.back');bk.before(b);
   b.onclick=()=>{if(host.closed){toast('AOJ Session 창이 닫혀 있어요.');return}bundleTracks(host).catch(e=>{console.error(e);busy(false);toast('트랙 파일을 만들지 못했어요.')})};
-  const n=document.createElement('p');n.className='note';n.textContent='의뢰하기에서 열었어요. 맨 위 "의뢰 글에 첨부하기"를 누르면 이 트랙 파일들이 쓰던 의뢰 글에 바로 붙어요.';$('#bZip').parentElement.after(n)})();
+  const n=document.createElement('p');n.className='note';n.textContent='의뢰하기에서 열었어요. 맨 위 "의뢰 글에 첨부하기"를 누르면 이 트랙들을 zip 하나로 묶어서 쓰던 의뢰 글에 바로 붙여요.';$('#bZip').parentElement.after(n)})();
 /* ---------- 세이브 (로그인한 회원, 2개까지) ---------- */
 const SB={url:'https://xjteuuudirzoweqchjwb.supabase.co',key:'sb_publishable_jdWYGxzr0wYhAh6rHbAXcg_EdU_EFrV'};
 const tok=()=>{try{return localStorage.getItem('aoj-token')}catch(e){return null}};
