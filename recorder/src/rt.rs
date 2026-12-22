@@ -7,6 +7,7 @@
 //! - 지연 측정(루프백)으로 드라이버가 알려 주는 시각의 오차를 따로 재서 더해요.
 
 use crate::reverb::Reverb;
+use crate::synth::Synth;
 use arc_swap::ArcSwap;
 use parking_lot::Mutex;
 use ringbuf::traits::{Consumer, Observer, Producer};
@@ -19,9 +20,10 @@ pub const LT_STEP: f64 = 0.4;
 
 pub struct Guide {
     /// 스테레오로 번갈아 놓인 표본 (L R L R ...), 가이드 0초 = 스튜디오 타임라인 0초
-    pub data: Vec<f32>,
-    /// 전에 녹음한 내 악기 (모노, 없으면 빈 칸). 다시 녹음하는 구간에서는 들리지 않아요
-    pub me: Vec<f32>,
+    pub data: Arc<Vec<f32>>,
+    /// 전에 녹음한 내 악기 (me_ch 채널이 번갈아 놓임, 없으면 빈 칸). 다시 녹음하는 구간에서는 들리지 않아요
+    pub me: Arc<Vec<f32>>,
+    pub me_ch: usize,
     pub frames: u64,
     pub bpm: f64,
     pub first: f64,
@@ -29,7 +31,37 @@ pub struct Guide {
 }
 impl Guide {
     pub fn empty() -> Self {
-        Guide { data: vec![], me: vec![], frames: 0, bpm: 120.0, first: 0.0, bpb: 4 }
+        Guide { data: Arc::default(), me: Arc::default(), me_ch: 1, frames: 0, bpm: 120.0, first: 0.0, bpb: 4 }
+    }
+    /// 가이드 위치 g 의 소리 (다시 녹음하는 구간이면 전에 녹음한 것은 뺌)
+    #[inline]
+    fn at(&self, g: i64, off: (i64, i64)) -> (f32, f32) {
+        if g < 0 || g as u64 >= self.frames {
+            return (0.0, 0.0);
+        }
+        let k = g as usize * 2;
+        let (mut l, mut r) = (self.data[k], self.data[k + 1]);
+        if !(g >= off.0 && g < off.1) {
+            let k = g as usize * self.me_ch;
+            if let (Some(a), Some(b)) = (self.me.get(k), self.me.get(k + self.me_ch - 1)) {
+                l += a;
+                r += b;
+            }
+        }
+        (l, r)
+    }
+    /// 시작 전 박자 딸깍 (가이드 위치 g)
+    #[inline]
+    fn click(&self, g: i64, sr: f64) -> f32 {
+        let beat = if self.bpm > 0.0 { sr * 60.0 / self.bpm } else { sr * 0.5 };
+        let rel = (g - (self.first * sr) as i64) as f64;
+        let ph = rel.rem_euclid(beat);
+        if ph >= sr * 0.03 {
+            return 0.0;
+        }
+        let acc = ((rel / beat).floor() as i64).rem_euclid(self.bpb.max(1) as i64) == 0;
+        let env = (1.0 - ph / (sr * 0.03)) as f32;
+        (2.0 * std::f64::consts::PI * if acc { 1500.0 } else { 1000.0 } * ph / sr).sin() as f32 * env * 0.45
     }
 }
 
@@ -79,6 +111,27 @@ pub struct Core {
     pub lt_start: AtomicI64,
     /// 녹음 첫 표본이 들어온 순간 들리던 출력 표본 번호
     pub rec_out0: AtomicI64,
+    /// 레코딩 룸: 따로 녹음할 입력 번호들. n_cap 이 0 이면 in_mask 를 모노로 녹음
+    pub n_cap: AtomicU32,
+    pub cap: [AtomicU8; 32],
+    /// 섞을 때 자리 (0 가운데, 1 왼쪽, 2 오른쪽)
+    pub cap_pan: [AtomicU8; 32],
+    pub cap_lv: [AtomicU32; 32],
+    /// 상대방에게 보낼 소리(가이드 + 연주)를 만들지
+    pub air_on: AtomicBool,
+    pub air_gain: AtomicU32,
+    pub talk_gain: AtomicU32,
+    /// 건반 소리 기록 (출력 표본 번호로 찾음). 보낼 소리를 만들 때 연주자가 들은 순간에 맞춰 꺼냄
+    pub syn_hist: Box<[AtomicU32]>,
+    pub syn_on: AtomicBool,
+    /// 시계 맞추기: 출력 표본 0 이 만들어진 시각(초, EPOCH 기준)의 추정값
+    pub clk: AtomicU64,
+}
+
+pub const HIST: usize = 1 << 16;
+fn epoch() -> std::time::Instant {
+    static E: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    *E.get_or_init(std::time::Instant::now)
 }
 
 #[inline]
@@ -122,6 +175,16 @@ impl Core {
             out_lat_us: AtomicU32::new(0),
             lt_start: AtomicI64::new(-1),
             rec_out0: AtomicI64::new(0),
+            n_cap: AtomicU32::new(0),
+            cap: Default::default(),
+            cap_pan: Default::default(),
+            cap_lv: Default::default(),
+            air_on: AtomicBool::new(false),
+            air_gain: AtomicU32::new(1.0f32.to_bits()),
+            talk_gain: AtomicU32::new(1.0f32.to_bits()),
+            syn_hist: (0..HIST).map(|_| AtomicU32::new(0)).collect(),
+            syn_on: AtomicBool::new(false),
+            clk: AtomicU64::new(f64::MAX.to_bits()),
         })
     }
 
@@ -140,6 +203,24 @@ impl Core {
         Some(r.frame as i64 + ((t - r.time) * sr).round() as i64)
     }
 
+    /// 이 순간 들리던 가이드 위치(초). 미디 건반을 누른 시각을 곡 위치로 바꿀 때 씀
+    pub fn heard_now(&self) -> Option<f64> {
+        let off = f64::from_bits(self.clk.load(Relaxed));
+        if off == f64::MAX || !self.playing.load(Acquire) {
+            return None;
+        }
+        let sr = self.sr.load(Relaxed) as f64;
+        let t = epoch().elapsed().as_secs_f64() - off - self.out_lat_us.load(Relaxed) as f64 / 1e6;
+        Some(self.guide_pos_of_out((t * sr) as i64) as f64 / sr)
+    }
+    /// 출력 콜백이 불린 시각으로 시계를 맞춤. 콜백은 늦을 수는 있어도 빠를 수는 없어서, 가장 빠른 것을 따라감
+    fn sync_clock(&self, base: u64, sr: f64) {
+        let new = epoch().elapsed().as_secs_f64() - base as f64 / sr;
+        let old = f64::from_bits(self.clk.load(Relaxed));
+        let v = if new < old || new - old > 0.2 { new } else { old + (new - old) * 0.002 };
+        self.clk.store(v.to_bits(), Relaxed);
+    }
+
     /// 지금 들리는 재생 위치(초). 엔진 쓰레드가 화면에 보낼 때 씀
     pub fn pos_secs(&self) -> f64 {
         let sr = self.sr.load(Relaxed) as f64;
@@ -155,6 +236,11 @@ pub struct OutState {
     pub mon: HeapCons<f32>,
     pub rv: Reverb,
     pub mon_buf: Vec<f32>,
+    /// 디렉터 목소리. 조금 모인 뒤부터 내보내서 끊기지 않게 함
+    pub talk: HeapCons<f32>,
+    pub talking: bool,
+    pub midi: HeapCons<[u8; 3]>,
+    pub syn: Synth,
 }
 
 /// 입력 콜백 쪽 상태
@@ -162,6 +248,10 @@ pub struct InState {
     pub mon: HeapProd<f32>,
     pub rec: HeapProd<f32>,
     pub mono: Vec<f32>,
+    pub air: HeapProd<f32>,
+    pub tmp: Vec<f32>,
+    /// 다음 버퍼 첫 표본이 들릴 출력 번호 (시각을 못 읽었을 때 이어서 씀)
+    pub next_out: i64,
 }
 
 /// interleaved 출력 버퍼를 채움. playback_time = 첫 표본이 스피커로 나가는 시각(초)
@@ -174,6 +264,11 @@ pub fn process_output(core: &Core, st: &mut OutState, out: &mut [f32], channels:
         r.valid = true;
     }
     let sr = core.sr.load(Relaxed) as f64;
+    core.sync_clock(base, sr);
+    while let Some(m) = st.midi.try_pop() {
+        st.syn.event(m);
+    }
+    let syn_on = core.syn_on.load(Relaxed);
     let guide = core.guide.load();
     let playing = core.playing.load(Acquire);
     let stop_at = core.stop_at.load(Acquire);
@@ -199,8 +294,14 @@ pub fn process_output(core: &Core, st: &mut OutState, out: &mut [f32], channels:
         *v = 0.0;
     }
 
-    let beat = if guide.bpm > 0.0 { sr * 60.0 / guide.bpm } else { sr * 0.5 };
-    let first = (guide.first * sr) as i64;
+    let tg = f32a(&core.talk_gain);
+    let have = st.talk.occupied_len();
+    if have > (sr * 0.2) as usize {
+        st.talk.skip(have - (sr * 0.06) as usize);
+    }
+    if !st.talking && have >= (sr * 0.045) as usize {
+        st.talking = true;
+    }
     let lt = core.lt_start.load(Acquire);
     let lt_step = (sr * LT_STEP) as i64;
     let me_off = (core.me_off_from.load(Acquire), core.me_off_to.load(Acquire));
@@ -210,15 +311,7 @@ pub fn process_output(core: &Core, st: &mut OutState, out: &mut [f32], channels:
         if playing {
             let g = core.guide_pos_of_out((base + i as u64) as i64);
             if g >= start_g && g >= 0 && (g as u64) < guide.frames {
-                let k = g as usize * 2;
-                l = guide.data[k];
-                r = guide.data[k + 1];
-                if !(g >= me_off.0 && g < me_off.1) {
-                    if let Some(m) = guide.me.get(g as usize) {
-                        l += m;
-                        r += m;
-                    }
-                }
+                (l, r) = guide.at(g, me_off);
             } else if g >= 0 && guide.frames > 0 && g as u64 >= guide.frames {
                 core.end_req.store(true, Release);
             }
@@ -227,17 +320,9 @@ pub fn process_output(core: &Core, st: &mut OutState, out: &mut [f32], channels:
             }
             // 시작 전 박자 딸깍
             if g >= ci_from && g < ci_to {
-                let rel = (g - first) as f64;
-                let ph = rel.rem_euclid(beat);
-                if ph < sr * 0.03 {
-                    let bi = (rel / beat).floor() as i64;
-                    let acc = bi.rem_euclid(guide.bpb.max(1) as i64) == 0;
-                    let f = if acc { 1500.0 } else { 1000.0 };
-                    let env = (1.0 - ph / (sr * 0.03)) as f32;
-                    let s = (2.0 * std::f64::consts::PI * f * ph / sr).sin() as f32 * env * 0.45;
-                    l += s;
-                    r += s;
-                }
+                let s = guide.click(g, sr);
+                l += s;
+                r += s;
             }
         }
         // 지연 측정 딸깍 (1ms 짜리 네모 소리). 이때는 내 소리 듣기를 꺼서 되먹임을 막음
@@ -257,6 +342,20 @@ pub fn process_output(core: &Core, st: &mut OutState, out: &mut [f32], channels:
             let (wl, wr) = st.rv.process(m);
             l += wl * amt * 3.0;
             r += wr * amt * 3.0;
+        }
+        let sy = if syn_on { st.syn.next() } else { 0.0 };
+        core.syn_hist[(base as usize + i) & (HIST - 1)].store(sy.to_bits(), Relaxed);
+        l += sy;
+        r += sy;
+        if st.talking {
+            match st.talk.try_pop() {
+                Some(v) if lt < 0 => {
+                    l += v * tg;
+                    r += v * tg;
+                }
+                Some(_) => {}
+                None => st.talking = false,
+            }
         }
         let o = i * channels;
         for c in 0..channels {
@@ -295,6 +394,68 @@ pub fn process_input(core: &Core, st: &mut InState, inp: &[f32], channels: usize
     set_f32(&core.level, peak.max(prev));
     let _ = st.mon.push_slice(&st.mono);
 
+    let n = (core.n_cap.load(Relaxed) as usize).min(32);
+    let heard = core.out_frame_at(capture_time).unwrap_or(st.next_out);
+    st.next_out = heard + frames as i64;
+    if n > 0 {
+        for k in 0..n {
+            let c = core.cap[k].load(Relaxed) as usize;
+            let p = if c < channels { (0..frames).fold(0.0f32, |m, f| m.max(inp[f * channels + c].abs())) } else { 0.0 };
+            set_f32(&core.cap_lv[k], p.max(f32a(&core.cap_lv[k])));
+        }
+    }
+    if core.air_on.load(Relaxed) {
+        // 연주자가 들은 대로: 이 소리가 들어온 순간 들리던 가이드 위치에 맞춰 섞음
+        let guide = core.guide.load();
+        let sr = core.sr.load(Relaxed) as f64;
+        let playing = core.playing.load(Acquire);
+        let g0 = core.guide_pos_of_out(heard - core.corr.load(Relaxed));
+        let start = core.play_start_guide.load(Acquire);
+        let (cf, ct) = (core.ci_from.load(Acquire), core.ci_to.load(Acquire));
+        let off = (core.me_off_from.load(Acquire), core.me_off_to.load(Acquire));
+        let ag = f32a(&core.air_gain);
+        st.tmp.clear();
+        for f in 0..frames {
+            let (mut l, mut r) = (0.0, 0.0);
+            if playing {
+                let g = g0 + f as i64;
+                if g >= start {
+                    (l, r) = guide.at(g, off);
+                    if g >= cf && g < ct {
+                        let s = guide.click(g, sr);
+                        l += s;
+                        r += s;
+                    }
+                }
+            }
+            let h = heard - core.corr.load(Relaxed) + f as i64;
+            let sy = if h >= 0 { f32a(&core.syn_hist[h as usize & (HIST - 1)]) } else { 0.0 };
+            l += sy;
+            r += sy;
+            if n == 0 {
+                l += st.mono[f] * ag;
+                r += st.mono[f] * ag;
+            }
+            for k in 0..n {
+                let c = core.cap[k].load(Relaxed) as usize;
+                if c < channels {
+                    let v = inp[f * channels + c] * ag;
+                    match core.cap_pan[k].load(Relaxed) {
+                        1 => l += v,
+                        2 => r += v,
+                        _ => {
+                            l += v;
+                            r += v;
+                        }
+                    }
+                }
+            }
+            st.tmp.push(l.clamp(-1.0, 1.0));
+            st.tmp.push(r.clamp(-1.0, 1.0));
+        }
+        let _ = st.air.push_slice(&st.tmp);
+    }
+
     if core.recording.load(Acquire) {
         if core.rec_first.load(Acquire) {
             if let Some(o) = core.out_frame_at(capture_time) {
@@ -305,7 +466,19 @@ pub fn process_input(core: &Core, st: &mut InState, inp: &[f32], channels: usize
                 return; // 아직 출력 시각을 모르면 다음 버퍼부터 녹음
             }
         }
-        let _ = st.rec.push_slice(&st.mono);
+        if n == 0 {
+            let _ = st.rec.push_slice(&st.mono);
+        } else if st.rec.vacant_len() >= frames * n {
+            // 채널이 어긋나지 않게 한 버퍼를 통째로만 넣음
+            st.tmp.clear();
+            for f in 0..frames {
+                for k in 0..n {
+                    let c = core.cap[k].load(Relaxed) as usize;
+                    st.tmp.push(if c < channels { inp[f * channels + c] } else { 0.0 });
+                }
+            }
+            let _ = st.rec.push_slice(&st.tmp);
+        }
     }
 }
 
@@ -357,8 +530,9 @@ mod tests {
         let sr = 48000.0;
         let (mp, mc) = HeapRb::<f32>::new(8192).split();
         let (rp, mut rc) = HeapRb::<f32>::new(count + 1024).split();
-        let mut os = OutState { mon: mc, rv: Reverb::new(48000), mon_buf: vec![] };
-        let mut is = InState { mon: mp, rec: rp, mono: vec![] };
+        let (ap, mut ac) = HeapRb::<f32>::new(count * 2 + 4096).split();
+        let mut os = OutState { mon: mc, rv: Reverb::new(48000), mon_buf: vec![], talk: HeapRb::new(16).split().1, talking: false, midi: HeapRb::new(16).split().1, syn: Synth::new(48000) };
+        let mut is = InState { mon: mp, rec: rp, mono: vec![], air: ap, tmp: vec![], next_out: 0 };
         let block = 64;
         let mut all_out: Vec<f32> = vec![0.0; hidden];
         let mut n = 0;
@@ -374,6 +548,9 @@ mod tests {
         let mut rec = vec![0.0; count + 1024];
         let k = rc.pop_slice(&mut rec);
         rec.truncate(k);
+        if core.air_on.load(Relaxed) {
+            all_out = ac.pop_iter().step_by(2).collect(); // 보낸 소리의 왼쪽
+        }
         (core, rec, all_out)
     }
 
@@ -411,7 +588,7 @@ mod tests {
                 let mut d = vec![0.0f32; 48000 * 4];
                 d[48000 * 2] = 1.0;
                 d[48000 * 2 + 1] = 1.0;
-                c.guide.store(Arc::new(Guide { data: d, me: vec![], frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
+                c.guide.store(Arc::new(Guide { data: Arc::new(d), me: Arc::default(), me_ch: 1, frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
                 c.monitor.store(0, Release);
                 c.play_start_guide.store(24000, Release);
                 c.playing.store(true, Release);
@@ -431,7 +608,7 @@ mod tests {
             0,
             72000,
             |c| {
-                c.guide.store(Arc::new(Guide { data: vec![0.0; 192000], me: vec![0.5; 96000], frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
+                c.guide.store(Arc::new(Guide { data: Arc::new(vec![0.0; 192000]), me: Arc::new(vec![0.5; 96000]), me_ch: 1, frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
                 c.monitor.store(0, Release);
                 c.me_off_from.store(24000, Release);
                 c.me_off_to.store(48000, Release);
@@ -442,5 +619,40 @@ mod tests {
             2,
         );
         assert!(rec[23999].abs() > 0.3 && rec[24000].abs() < 1e-6 && rec[47999].abs() < 1e-6 && rec[48000].abs() > 0.3);
+    }
+
+    #[test]
+    fn channels_are_recorded_apart_and_sent_sound_lines_up() {
+        // 두 채널을 따로 녹음하고, 보내는 소리에서는 가이드와 (늦게 들어온) 연주가 같은 자리에 있어야 함
+        let hidden = 300;
+        let mut d = vec![0.0f32; 96000 * 2];
+        d[30000 * 2] = 0.4;
+        d[30000 * 2 + 1] = 0.4;
+        let (_, rec, air) = run(
+            hidden,
+            96000,
+            |c| {
+                c.guide.store(Arc::new(Guide { data: Arc::new(d.clone()), me: Arc::default(), me_ch: 1, frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
+                c.monitor.store(0, Release);
+                c.corr.store(hidden as i64, Release);
+                c.n_cap.store(3, Release);
+                c.cap[1].store(1, Release);
+                c.cap[2].store(9, Release); // 없는 입력 번호는 조용해야 함
+                c.cap_pan[0].store(1, Release);
+                c.cap_pan[1].store(2, Release);
+                c.air_on.store(true, Release);
+                c.playing.store(true, Release);
+                c.rec_first.store(true, Release);
+                c.recording.store(true, Release);
+            },
+            2,
+        );
+        let f: Vec<&[f32]> = rec.chunks_exact(3).collect();
+        let j = f.iter().position(|v| v[0] > 0.3).unwrap();
+        assert_eq!(j, 30000 + hidden);
+        assert!(f[j][1] > 0.3 && f[j][2] == 0.0);
+        let hits: Vec<usize> = air.iter().enumerate().filter(|x| *x.1 > 0.3).map(|x| x.0).collect();
+        assert_eq!(hits.len(), 1, "{hits:?}");
+        assert!((air[hits[0]] - 0.8).abs() < 1e-3);
     }
 }

@@ -14,6 +14,8 @@ pub enum Cmd {
     Json(Value),
     Guide(crate::rt::Guide, String),
     Video { take: u64, mime: String, vt0: f64, data: Vec<u8> },
+    /// 디렉터 목소리 (모노)
+    Talk(Vec<f32>),
     StudioHello,
     StudioGone,
 }

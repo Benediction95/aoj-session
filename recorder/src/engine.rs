@@ -2,12 +2,15 @@
 use crate::hub::{Cmd, Hub, Out};
 use crate::reverb::Reverb;
 use crate::rt::{self, analyze_latency, process_input, process_output, Guide, InState, OutState};
-use crate::server::{TAG_AUDIO, TAG_VIDEO};
+use crate::room::{mix_gain, Room, Track, MAX_CH};
+use crate::server::{TAG_AIR, TAG_AUDIO, TAG_FILE, TAG_VIDEO};
+use crate::synth::{Ev, Synth};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{BufferSize, FromSample, Sample, SampleFormat, SizedSample, StreamConfig, SupportedBufferSize};
 use crossbeam_channel::{Receiver, RecvTimeoutError};
-use ringbuf::traits::{Consumer, Split};
-use ringbuf::{HeapCons, HeapRb};
+use parking_lot::Mutex;
+use ringbuf::traits::{Consumer, Producer, Split};
+use ringbuf::{HeapCons, HeapProd, HeapRb};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -32,6 +35,9 @@ struct Cfg {
     out_gain: f32,
     count_in: bool,
     cam: bool,
+    /// 미디 건반 이름 (비어 있으면 첫 번째)
+    midi: String,
+    talk_gain: f32,
     /// 장치마다 잰 지연 보정 (표본)
     corr: HashMap<String, i64>,
 }
@@ -51,6 +57,8 @@ impl Default for Cfg {
             out_gain: 1.0,
             count_in: true,
             cam: false,
+            midi: String::new(),
+            talk_gain: 1.0,
             corr: HashMap::new(),
         }
     }
@@ -110,8 +118,23 @@ impl Drop for Running {
     }
 }
 
+/// 미디 건반에서 온 것을 소리 내는 쪽과 녹음하는 쪽에 나눠 줌
+#[derive(Default)]
+struct MidiIn {
+    out: Option<HeapProd<[u8; 3]>>,
+    rec: Vec<Ev>,
+    count: u32,
+}
+
 struct Engine {
     hub: Arc<Hub>,
+    midi: Arc<Mutex<MidiIn>>,
+    midi_conn: Option<midir::MidiInputConnection<()>>,
+    midi_names: Vec<String>,
+    room: Option<Room>,
+    air: Option<HeapCons<f32>>,
+    talk: Option<HeapProd<f32>>,
+    exported: Vec<PathBuf>,
     core: Arc<rt::Core>,
     cfg: Cfg,
     hosts: Vec<HostInfo>,
@@ -137,6 +160,13 @@ struct Engine {
 pub fn run(hub: Arc<Hub>, rx: Receiver<Cmd>, fake: bool) {
     let mut e = Engine {
         hub,
+        midi: Arc::default(),
+        midi_conn: None,
+        midi_names: vec![],
+        room: None,
+        air: None,
+        talk: None,
+        exported: vec![],
         core: rt::Core::new(),
         cfg: load_cfg(),
         hosts: vec![],
@@ -159,6 +189,7 @@ pub fn run(hub: Arc<Hub>, rx: Receiver<Cmd>, fake: bool) {
         gone_since: None,
     };
     e.scan();
+    e.scan_midi();
     e.open();
     e.state();
     let mut last_tick = Instant::now();
@@ -184,8 +215,8 @@ impl Engine {
     fn scan(&mut self) {
         self.run = Running::None; // ASIO 는 한 번에 한 드라이버만 열 수 있음
         if self.fake {
-            let d = || vec![DevInfo { name: "시험 장치".into(), ch: 2 }];
-            self.hosts = vec![HostInfo { name: "시험".into(), inputs: d(), outputs: d() }];
+            let d = |ch| vec![DevInfo { name: "시험 장치".into(), ch }];
+            self.hosts = vec![HostInfo { name: "시험".into(), inputs: d(12), outputs: d(2) }];
             return;
         }
         self.hosts = cpal::available_hosts()
@@ -234,6 +265,7 @@ impl Engine {
         rt::set_f32(&c.out_gain, self.cfg.out_gain);
         c.in_mask.store(self.cfg.in_mask, Relaxed);
         c.out_pair.store(self.cfg.out_pair, Relaxed);
+        rt::set_f32(&c.talk_gain, self.cfg.talk_gain);
         c.corr.store(self.cfg.corr.get(&self.corr_key()).copied().unwrap_or(0), Relaxed);
     }
 
@@ -266,21 +298,32 @@ impl Engine {
             self.core.guide.store(Arc::new(Guide::empty()));
             self.title.clear();
         }
+        self.caps();
         self.apply();
     }
 
     fn states(&mut self, sr: u32) -> (InState, OutState) {
         let (mp, mc) = HeapRb::<f32>::new(sr as usize / 4).split();
-        let (rp, rc) = HeapRb::<f32>::new(sr as usize * 10).split();
+        let n = self.room.as_ref().map_or(1, |r| r.channels());
+        let (rp, rc) = HeapRb::<f32>::new(sr as usize * 6 * n).split();
         self.rec = Some(rc);
+        let (ap, ac) = HeapRb::<f32>::new(sr as usize).split();
+        let (tp, tc) = HeapRb::<f32>::new(sr as usize).split();
+        let (kp, kc) = HeapRb::<[u8; 3]>::new(512).split();
+        (self.air, self.talk) = (Some(ac), Some(tp));
+        self.midi.lock().out = Some(kp);
+        self.core.clk.store(f64::MAX.to_bits(), Release);
         self.core.sr.store(sr, Release);
         self.core.out_ref.lock().valid = false;
         self.sr = sr;
-        (InState { mon: mp, rec: rp, mono: Vec::with_capacity(8192) }, OutState { mon: mc, rv: Reverb::new(sr), mon_buf: Vec::with_capacity(8192) })
+        (
+            InState { mon: mp, rec: rp, mono: Vec::with_capacity(8192), air: ap, tmp: Vec::with_capacity(8192 * MAX_CH), next_out: 0 },
+            OutState { mon: mc, rv: Reverb::new(sr), mon_buf: Vec::with_capacity(8192), talk: tc, talking: false, midi: kc, syn: Synth::new(sr) },
+        )
     }
 
     fn open_fake(&mut self) -> Result<(), String> {
-        (self.in_ch, self.out_ch, self.buf) = (2, 2, (32, 2048));
+        (self.in_ch, self.out_ch, self.buf) = (12, 2, (32, 2048));
         let (mut is, mut os) = self.states(48000);
         let core = self.core.clone();
         let on = Arc::new(AtomicBool::new(true));
@@ -294,7 +337,9 @@ impl Engine {
                 let t = n as f64 / 48000.0;
                 let mut out = vec![0.0f32; block * 2];
                 process_output(&core, &mut os, &mut out, 2, t);
-                process_input(&core, &mut is, &prev, 2, t);
+                // 되돌아온 왼쪽 소리를 채널마다 조금씩 작게 (채널이 섞이지 않는지 보려고)
+                let inp: Vec<f32> = prev.chunks(2).flat_map(|f| (0..12).map(|c| f[0] * (1.0 - c as f32 * 0.05))).collect();
+                process_input(&core, &mut is, &inp, 12, t);
                 prev = out;
                 n += block;
                 let due = Duration::from_secs_f64(n as f64 / 48000.0);
@@ -486,8 +531,20 @@ impl Engine {
         // 시작까지 0.06초 여유가 있어서 첫 소리 전에 들어가요
         self.core.me_off_from.store((a * self.sr as f64).round() as i64, Release);
         self.core.me_off_to.store(b.map_or(i64::MAX, |b| (b * self.sr as f64).round() as i64), Release);
-        self.cur_take = self.next_take;
-        self.next_take += 1;
+        if let Some(r) = self.room.as_mut() {
+            self.midi.lock().rec.clear();
+            match r.begin(self.sr) {
+                Ok(id) => self.cur_take = id,
+                Err(e) => {
+                    self.halt();
+                    self.say(&format!("녹음 파일을 만들 수 없어요. 디스크 공간과 폴더를 확인해 주세요. ({e})"));
+                    return self.state();
+                }
+            }
+        } else {
+            self.cur_take = self.next_take;
+            self.next_take += 1;
+        }
         self.phase = Phase::Rec { a, b, punch };
         self.hub.all(&json!({"t":"rec","take":self.cur_take,"a":a,"b":b,"punch":punch,"from":from}));
         self.state();
@@ -513,6 +570,9 @@ impl Engine {
     }
 
     fn finish(&mut self, a: f64, b: f64, punch: bool) {
+        if self.room.is_some() {
+            return self.finish_room(a, b, punch);
+        }
         let sr = self.sr as f64;
         let id = self.cur_take;
         let t0 = (self.core.rec_t0.load(Acquire) - self.core.corr.load(Acquire)) as f64 / sr;
@@ -528,6 +588,185 @@ impl Engine {
         self.hub.all(&json!({"t":"rec_end","take":id}));
         self.state();
         self.send_takes();
+    }
+
+    // ---------- 레코딩 룸 ----------
+    /// 따로 녹음할 입력과 섞을 자리를 콜백에 알림
+    fn caps(&self) {
+        let c = &self.core;
+        let Some(r) = &self.room else {
+            c.n_cap.store(0, Release);
+            c.syn_on.store(false, Release);
+            return c.air_on.store(false, Release);
+        };
+        let mut k = 0;
+        for t in &r.tracks {
+            for (i, ch) in t.ch.iter().enumerate() {
+                c.cap[k].store(*ch, Relaxed);
+                c.cap_pan[k].store(if t.ch.len() == 2 { i as u8 + 1 } else { 0 }, Relaxed);
+                k += 1;
+            }
+        }
+        if k == 0 {
+            c.cap[0].store(255, Relaxed); // 미디만 녹음: 조용한 한 칸
+            k = 1;
+        }
+        rt::set_f32(&c.air_gain, mix_gain(r.tracks.iter().filter(|t| !t.ch.is_empty()).count()));
+        c.syn_on.store(r.tracks.iter().any(|t| t.midi) && !r.tracks.iter().any(|t| !t.ch.is_empty()), Release);
+        c.n_cap.store(k as u32, Release);
+    }
+
+    fn open_room(&mut self, title: &str, tracks: Vec<Track>) {
+        let base = dirs::document_dir().or_else(dirs::home_dir).unwrap_or_else(std::env::temp_dir).join("AOJ Recorder");
+        let used: usize = tracks.iter().map(|t| t.ch.len()).sum();
+        if tracks.is_empty() || used > MAX_CH || tracks.iter().any(|t| t.ch.len() > 2 || (t.ch.is_empty() && !t.midi)) {
+            return self.say("트랙 설정이 맞지 않아요. 입력 세팅을 다시 해 주세요.");
+        }
+        let n = self.room.as_ref().map(|r| r.channels());
+        let r = match Room::open(&base, title, tracks) {
+            Ok(r) => r,
+            Err(e) => return self.say(&format!("녹음 폴더를 만들 수 없어요. ({e})")),
+        };
+        let again = n != Some(r.channels()) || !self.ready();
+        self.room = Some(r);
+        if again {
+            self.open(); // 채널 수가 바뀌면 녹음 그릇 크기도 바뀜
+        } else {
+            self.halt();
+            self.caps();
+        }
+        self.open_midi();
+        self.remix();
+        self.room_state();
+        self.state();
+    }
+    fn close_room(&mut self) {
+        if self.room.take().is_some() {
+            self.halt();
+            self.midi_conn = None;
+            self.open();
+            self.state();
+        }
+    }
+    fn room_state(&self) {
+        if let Some(r) = &self.room {
+            self.hub.all(&json!({"t":"room","title":r.title,"dir":r.dir.to_string_lossy(),"tracks":r.tracks,"peak":crate::room::PEAK_SEC,
+                "takes":r.takes.iter().map(|t| json!({"id":t.id,"a":t.a,"b":t.b,"t0":t.t0,"on":t.on,"punch":t.punch,"names":t.names,"midi":t.midi_name,"sr":t.sr,"peaks":t.peaks})).collect::<Vec<_>>()}));
+        }
+    }
+    /// 켜 둔 테이크를 섞어 재생에 얹음
+    fn remix(&self) {
+        let Some(r) = &self.room else { return };
+        let me = r.comp_mix(self.sr);
+        let g = self.core.guide.load();
+        // 가이드가 없거나 짧아도 녹음한 데까지는 들려야 함
+        let frames = g.frames.max((me.len() / 2) as u64);
+        let data = if frames > g.data.len() as u64 / 2 {
+            let mut d = (*g.data).clone();
+            d.resize(frames as usize * 2, 0.0);
+            Arc::new(d)
+        } else {
+            g.data.clone()
+        };
+        self.core.guide.store(Arc::new(Guide { data, me: Arc::new(me), me_ch: 2, frames, bpm: g.bpm, first: g.first, bpb: g.bpb }));
+    }
+    fn finish_room(&mut self, a: f64, b: f64, punch: bool) {
+        self.drain();
+        let t0 = (self.core.rec_t0.load(Acquire) - self.core.corr.load(Acquire)) as f64 / self.sr as f64;
+        let none = self.core.rec_first.load(Acquire);
+        self.halt();
+        let ev = std::mem::take(&mut self.midi.lock().rec);
+        let (id, sr) = (self.cur_take, self.sr);
+        let Some(r) = self.room.as_mut() else { return };
+        let res = if none {
+            r.cancel();
+            Ok(None)
+        } else {
+            r.end(a, b, punch, t0, sr, ev)
+        };
+        match res {
+            Ok(Some(_)) => {
+                self.hub.all(&json!({"t":"rec_end","take":id}));
+                self.remix();
+                self.room_state();
+            }
+            Ok(None) => {
+                self.hub.all(&json!({"t":"rec_cancel","take":id}));
+                self.say(if none { "들어온 소리가 없어요. 입력 장치를 확인해 주세요." } else { "녹음이 너무 짧아요." });
+            }
+            Err(e) => self.say(&format!("녹음 파일을 저장하지 못했어요. 디스크 공간을 확인해 주세요. ({e})")),
+        }
+        self.state();
+    }
+    /// 녹음 그릇에 쌓인 것을 옮김
+    fn drain(&mut self) {
+        let Some(c) = self.rec.as_mut() else { return };
+        if self.room.is_none() {
+            return self.buffer.extend(c.pop_iter());
+        }
+        let n = self.core.n_cap.load(Relaxed).max(1) as usize;
+        self.buffer.extend(c.pop_iter());
+        let k = self.buffer.len() / n * n;
+        if let (Some(r), true) = (self.room.as_mut(), k > 0) {
+            let e = r.write(&self.buffer[..k], self.sr);
+            self.buffer.drain(..k);
+            if let Err(e) = e {
+                self.say(&format!("녹음을 디스크에 적지 못하고 있어요. 공간을 확인해 주세요. ({e})"));
+                self.stop();
+            }
+        }
+    }
+    fn scan_midi(&mut self) {
+        self.midi_names = match midir::MidiInput::new("AOJ Recorder") {
+            Ok(m) => m.ports().iter().filter_map(|p| m.port_name(p).ok()).collect(),
+            Err(_) => vec![],
+        };
+        if self.fake {
+            self.midi_names.insert(0, "시험 건반".into());
+        }
+    }
+    fn open_midi(&mut self) {
+        self.midi_conn = None;
+        self.scan_midi();
+        if self.room.as_ref().is_none_or(|r| r.midi_name().is_none()) {
+            return;
+        }
+        if !self.midi_names.contains(&self.cfg.midi) {
+            self.cfg.midi = self.midi_names.first().cloned().unwrap_or_default();
+        }
+        let Ok(m) = midir::MidiInput::new("AOJ Recorder") else { return };
+        let Some(p) = m.ports().into_iter().find(|p| m.port_name(p).is_ok_and(|n| n == self.cfg.midi)) else { return };
+        let (core, to) = (self.core.clone(), self.midi.clone());
+        self.midi_conn = m.connect(&p, "aoj", move |_, b, _| midi_in(&core, &to, b), ()).ok();
+        if self.midi_conn.is_none() {
+            self.say("미디 건반을 열 수 없어요. 다른 음악 프로그램이 쓰고 있으면 꺼 주세요.");
+        }
+    }
+    fn export(&mut self) {
+        let Some(r) = &self.room else { return };
+        let g = self.core.guide.load();
+        match r.export(self.sr, g.bpm, g.bpb) {
+            Ok(f) if !f.is_empty() => {
+                let list: Vec<Value> = f.iter().map(|p| json!({"name":p.file_name().unwrap_or_default().to_string_lossy(),"size":p.metadata().map_or(0, |m| m.len())})).collect();
+                self.exported = f;
+                self.hub.all(&json!({"t":"exported","files":list}));
+            }
+            Ok(_) => self.say("내보낼 녹음이 없어요. 먼저 녹음하거나 테이크를 켜 주세요."),
+            Err(e) => self.say(&format!("파일을 만들지 못했어요. ({e})")),
+        }
+    }
+    /// 내보낸 파일의 한 조각 (달라고 할 때마다 하나씩)
+    fn file_part(&self, i: usize, off: u64) {
+        use std::io::{Read, Seek, SeekFrom};
+        let mut m = vec![TAG_FILE, i as u8, 0, 0];
+        let ok = self.exported.get(i).is_some_and(|p| {
+            std::fs::File::open(p).and_then(|mut f| f.seek(SeekFrom::Start(off)).and_then(|_| f.take(1 << 21).read_to_end(&mut m))).is_ok()
+        });
+        if ok {
+            self.hub.to_studio(Out::Bin(m));
+        } else {
+            self.hub.all(&json!({"t":"file_err","i":i}));
+        }
     }
 
     /// 아직 못 보낸 녹음을 스튜디오로. 영상을 기다리는 것은 조금 뒤에
@@ -565,9 +804,14 @@ impl Engine {
 
     fn poll(&mut self) {
         // 녹음 소리 모으기
-        if let Some(r) = self.rec.as_mut() {
-            if self.core.recording.load(Acquire) {
-                self.buffer.extend(r.pop_iter());
+        if self.core.recording.load(Acquire) {
+            self.drain();
+        }
+        if let (true, Some(a)) = (self.core.air_on.load(Relaxed), self.air.as_mut()) {
+            let mut m = vec![TAG_AIR, 0, 0, 0];
+            m.extend(a.pop_iter().flat_map(|x| x.to_le_bytes()));
+            if m.len() > 4 {
+                self.hub.to_studio(Out::Bin(m));
             }
         }
         if self.failed.swap(false, AcqRel) {
@@ -651,7 +895,13 @@ impl Engine {
                 }
                 self.core.guide.store(Arc::new(g));
                 self.title = title;
+                self.remix();
                 self.state();
+            }
+            Cmd::Talk(x) => {
+                if let Some(t) = self.talk.as_mut() {
+                    t.push_slice(&x);
+                }
             }
             Cmd::Video { take, mime, vt0, data } => {
                 if let Some(t) = self.takes.iter_mut().find(|t| t.id == take && !t.sent) {
@@ -671,6 +921,7 @@ impl Engine {
             }
             Cmd::StudioGone => {
                 self.gone_since = Some(Instant::now());
+                self.core.air_on.store(false, Release);
                 self.state();
             }
         }
@@ -681,6 +932,12 @@ impl Engine {
         let num = |k: &str| v[k].as_f64().filter(|x| x.is_finite());
         match v["t"].as_str().unwrap_or("") {
             "state" => self.state(),
+            "midi_test" if self.fake && busy => {
+                let b: Vec<u8> = v["m"].as_array().map(|a| a.iter().filter_map(|x| x.as_u64().map(|x| x as u8)).collect()).unwrap_or_default();
+                midi_in(&self.core, &self.midi, &b);
+            }
+            "air" => self.core.air_on.store(v["on"] == true && self.room.is_some(), Release),
+            "file" => self.file_part(v["i"].as_u64().unwrap_or(99) as usize, v["off"].as_u64().unwrap_or(0)),
             "take_ok" => self.takes.retain(|t| Some(t.id) != v["id"].as_u64()),
             "stop" => self.stop(),
             _ if busy => {}
@@ -711,13 +968,63 @@ impl Engine {
                 self.record(a, num("b").filter(|b| *b > a), v["punch"] == true)
             }
             "latency" => self.latency_test(),
+            "room_open" => match serde_json::from_value::<Vec<Track>>(v["tracks"].clone()) {
+                Ok(t) => self.open_room(v["title"].as_str().unwrap_or(""), t),
+                Err(_) => self.say("트랙 설정을 읽지 못했어요."),
+            },
+            "room_close" => self.close_room(),
+            "take_on" => {
+                if let Some(r) = self.room.as_mut() {
+                    if let Some(t) = r.takes.iter_mut().find(|t| Some(t.id) == v["id"].as_u64()) {
+                        t.on = v["on"] == true;
+                        r.save();
+                    }
+                }
+                self.remix();
+                self.room_state();
+            }
+            "take_del" => {
+                if let (Some(r), Some(id)) = (self.room.as_mut(), v["id"].as_u64()) {
+                    r.delete(id);
+                }
+                self.remix();
+                self.room_state();
+            }
+            "tempo" => {
+                let g = self.core.guide.load();
+                self.core.guide.store(Arc::new(Guide {
+                    data: g.data.clone(),
+                    me: g.me.clone(),
+                    me_ch: g.me_ch,
+                    frames: g.frames,
+                    bpm: num("bpm").unwrap_or(g.bpm).clamp(20.0, 400.0),
+                    first: num("first").unwrap_or(g.first),
+                    bpb: v["bpb"].as_u64().map_or(g.bpb, |x| x.clamp(1, 12) as u32),
+                }));
+                self.state();
+            }
+            "export" => self.export(),
+            "folder" => {
+                if let Some(r) = &self.room {
+                    #[cfg(windows)]
+                    let _ = std::process::Command::new("explorer").arg(&r.dir).spawn();
+                    #[cfg(not(windows))]
+                    let _ = &r.dir;
+                }
+            }
+            "midi_test" if self.fake => {
+                let b: Vec<u8> = v["m"].as_array().map(|a| a.iter().filter_map(|x| x.as_u64().map(|x| x as u8)).collect()).unwrap_or_default();
+                midi_in(&self.core, &self.midi, &b);
+            }
             "scan" => {
                 self.halt();
                 self.scan();
                 self.open();
+                self.open_midi();
                 self.state();
             }
             "set" => {
+                let old_midi = self.cfg.midi.clone();
                 let old = (self.cfg.host.clone(), self.cfg.input.clone(), self.cfg.output.clone(), self.cfg.buffer);
                 let mut m = serde_json::to_value(&self.cfg).unwrap_or(json!({}));
                 if let (Some(m), Some(s)) = (m.as_object_mut(), v["cfg"].as_object()) {
@@ -744,6 +1051,9 @@ impl Engine {
                         self.apply();
                     }
                     self.save();
+                    if old_midi != self.cfg.midi {
+                        self.open_midi();
+                    }
                 }
                 self.state();
             }
@@ -773,7 +1083,7 @@ impl Engine {
             "in_ch":self.in_ch,"out_ch":self.out_ch,"buf_min":self.buf.0,"buf_max":self.buf.1,
             "corr":self.cfg.corr.get(&self.corr_key()).map(|c| *c as f64 / self.sr as f64 * 1000.0),
             "guide":{"title":self.title,"dur":g.frames as f64 / self.sr as f64,"bpm":g.bpm,"bpb":g.bpb,"first":g.first},
-            "phase":self.phase_name(),"cursor":self.cursor,"studio":self.hub.has_studio(),"unsent":self.takes.len()
+            "phase":self.phase_name(),"cursor":self.cursor,"midis":self.midi_names,"room":self.room.as_ref().map(|r| &r.title),"studio":self.hub.has_studio(),"unsent":self.takes.len()
         }));
     }
     fn tick(&self) {
@@ -781,7 +1091,28 @@ impl Engine {
         let lv = f32::from_bits(c.level.swap(0, Relaxed));
         self.hub.all(&json!({
             "t":"tick","pos":c.pos_secs() - if self.core.playing.load(Acquire) { c.out_lat_us.load(Relaxed) as f64 / 1e6 } else { 0.0 },
-            "phase":self.phase_name(),"lv":lv,"in_ms":c.in_lat_us.load(Relaxed) as f64 / 1000.0,"out_ms":c.out_lat_us.load(Relaxed) as f64 / 1000.0
+            "phase":self.phase_name(),"lv":lv,"in_ms":c.in_lat_us.load(Relaxed) as f64 / 1000.0,"out_ms":c.out_lat_us.load(Relaxed) as f64 / 1000.0,
+            "lvs":(0..c.n_cap.load(Relaxed) as usize).map(|k| (f32::from_bits(c.cap_lv[k].swap(0, Relaxed)) * 1000.0).round() / 1000.0).collect::<Vec<_>>(),
+            "midi":self.midi.lock().count
         }));
+    }
+}
+
+/// 미디 건반에서 온 메시지 하나
+fn midi_in(core: &rt::Core, to: &Mutex<MidiIn>, b: &[u8]) {
+    if b.is_empty() || !(0x80..0xf0).contains(&b[0]) {
+        return;
+    }
+    let m = [b[0], b.get(1).copied().unwrap_or(0), b.get(2).copied().unwrap_or(0)];
+    let at = core.heard_now();
+    let mut t = to.lock();
+    t.count = t.count.wrapping_add(1);
+    if let Some(o) = t.out.as_mut() {
+        let _ = o.try_push(m);
+    }
+    if core.recording.load(Acquire) {
+        if let Some(p) = at {
+            t.rec.push((p, m));
+        }
     }
 }

@@ -19,9 +19,12 @@ const MAX_FRAMES: u64 = 48000 * 60 * 30 * 2;
 
 /// 웹소켓으로 오는 덩어리의 첫 4바이트
 pub const TAG_GUIDE: u8 = 1;
+pub const TAG_TALK: u8 = 2;
 pub const TAG_AUDIO: u8 = 3;
 pub const TAG_VIDEO: u8 = 4;
 pub const TAG_UI_VIDEO: u8 = 5;
+pub const TAG_AIR: u8 = 6;
+pub const TAG_FILE: u8 = 7;
 
 pub fn origin_ok(origin: Option<&str>, dev: bool) -> bool {
     match origin {
@@ -82,6 +85,9 @@ fn client(s: TcpStream, id: u64, hub: &Arc<Hub>, tx: &Sender<Cmd>, dev: bool) ->
                             let _ = tx.send(Cmd::Json(json!({"t":"state"})));
                         } else {
                             hub.set_studio(id, otx.clone());
+                            if v["role"] != "room" {
+                                let _ = tx.send(Cmd::Json(json!({"t":"room_close"})));
+                            }
                             let _ = tx.send(Cmd::StudioHello);
                         }
                     }
@@ -93,8 +99,9 @@ fn client(s: TcpStream, id: u64, hub: &Arc<Hub>, tx: &Sender<Cmd>, dev: bool) ->
                         if let Some((mut d, me, n, m)) = guide.take() {
                             d.resize(n as usize * 2, 0.0);
                             let g = Guide {
-                                data: d,
-                                me,
+                                data: Arc::new(d),
+                                me: Arc::new(me),
+                                me_ch: 1,
                                 frames: n,
                                 bpm: m["bpm"].as_f64().unwrap_or(120.0).clamp(20.0, 400.0),
                                 first: m["first"].as_f64().unwrap_or(0.0),
@@ -116,6 +123,9 @@ fn client(s: TcpStream, id: u64, hub: &Arc<Hub>, tx: &Sender<Cmd>, dev: bool) ->
                         let room = (*n as usize * w).saturating_sub(d.len());
                         d.extend(b[4..].chunks_exact(4).take(room).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])));
                     }
+                }
+                TAG_TALK if b.len() < 1 << 18 => {
+                    let _ = tx.send(Cmd::Talk(b[4..].chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect()));
                 }
                 TAG_UI_VIDEO if dev => {
                     if let Some(c) = parse_video(&b[4..]) {

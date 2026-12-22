@@ -2,8 +2,11 @@
 mod engine;
 mod hub;
 mod reverb;
+mod room;
 mod rt;
 mod server;
+mod synth;
+mod wav;
 #[cfg(windows)]
 mod window;
 
