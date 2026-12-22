@@ -100,6 +100,19 @@ body.recording .logo i{animation:rled 1s steps(1) infinite}
 #tlGrid{display:grid;grid-template-columns:198px minmax(0,1fr)}
 #tlCv{position:relative;min-width:0}
 #clipBar1{position:absolute;z-index:5;font-size:12px;padding:5px 11px;border-radius:8px;white-space:nowrap;background:linear-gradient(180deg,#8fb0ff,#7c5cf0);color:#fff;font-weight:700;border:1px solid #4f5fd0;box-shadow:0 6px 16px -6px rgba(0,0,0,.9)}
+#bSaves{margin-left:auto}
+#saveWin{border:0;padding:0;background:transparent;color:var(--text);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 40px)}
+#saveWin::backdrop{background:rgba(5,6,14,.72);backdrop-filter:blur(3px)}
+.sv{background:var(--panel-solid);border:1px solid rgba(0,0,0,.6);border-radius:16px;padding:20px;box-shadow:0 0 0 1px rgba(226,230,255,.07),0 30px 60px -20px rgba(0,0,0,.95)}
+.svHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.svHead h3{margin:0;font-family:var(--display);font-size:18px}
+.svX{font-size:12px;padding:5px 10px}
+.svNew{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}.svNew input{flex:1;min-width:160px}
+.svList{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.svItem{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--well);border:1px solid rgba(255,255,255,.05)}
+.svItem.cur{border-color:rgba(122,162,255,.55);box-shadow:0 0 0 1px rgba(122,162,255,.2) inset}
+.svItem .nm{flex:1;min-width:0}.svItem .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.svItem .nm small{color:var(--dim);font-size:12px}
+.svItem button{font-size:12px;padding:5px 10px}.svItem button.del{color:var(--red)}.svItem button.del.sure{background:var(--red);color:#fff;border-color:var(--red)}
+.svMsg{color:var(--dim);font-size:13px;margin:8px 0 0;min-height:1.4em}
 #secMenu{position:absolute;z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:min(340px,100%);padding:8px;border-radius:12px;background:rgba(22,23,38,.97);border:1px solid rgba(0,0,0,.7);box-shadow:0 0 0 1px rgba(226,230,255,.07),0 20px 40px -12px rgba(0,0,0,.95);backdrop-filter:blur(12px)}
 #secMenu[hidden]{display:none}
 #secMenu p{grid-column:1/-1;margin:0 0 4px;font-size:12px;color:var(--dim)}
@@ -196,6 +209,12 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
 </style>
 </head>
 <body>
+<dialog id="saveWin" aria-labelledby="saveTtl">
+  <div class="sv">
+    <div class="svHead"><h3 id="saveTtl">내 세이브</h3><button type="button" class="svX" data-sv="close" aria-label="닫기">닫기</button></div>
+    <div id="svBody"></div>
+  </div>
+</dialog>
 <canvas id="fx" aria-hidden="true"></canvas>
 <header id="top">
   <div class="logo"><i></i><span>AOJ Studio<br><small>커버 영상 만들기</small></span></div>
@@ -207,6 +226,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
   <div id="lcd" aria-live="off"><b id="lcdBar">1마디 1박</b><small id="lcdTime">0:00.0</small></div>
   <div class="module tempo"><span class="k">빠르기</span><input type="number" id="bpm" min="30" max="300" step="0.01" value="120"></div>
   <span class="sp"></span>
+  <button type="button" id="bSaves" title="프로젝트 저장하고 불러오기">세이브</button>
   <a class="back" href="index.html">← AOJ Session으로</a>
 </header>
 
@@ -547,7 +567,7 @@ function peaksOf(arr,sr){const step=sr/PPS,n=Math.ceil(arr.length/step),mn=new F
 
 /* ---------- 음원 불러오기 ---------- */
 async function loadFile(f){
-  if(!f)return;ensureCtx();busy(true,'음원을 읽는 중…');await nextFrame();
+  if(!f)return;S.bkFile=f;S.songDirty=true;ensureCtx();busy(true,'음원을 읽는 중…');await nextFrame();
   try{
     const ab=await f.arrayBuffer();const buf=await ctx.decodeAudioData(ab);
     S.backing=buf;S.original=buf;S.bkName=f.name;clipsReset();relayout();$('#bUnsep').hidden=true;$('#sepBox').hidden=false;$('#stemList').hidden=true;$('#sepProg').style.display='none';busy(true,'빠르기와 첫 박을 찾는 중…');await nextFrame();
@@ -572,7 +592,7 @@ $('#file').onchange=e=>loadFile(e.target.files[0]);
 $('#drop').addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',e=>{if(!e.target.closest('#drop')){e.preventDefault();const f=e.dataTransfer.files[0];if(f&&/audio|video/.test(f.type))loadFile(f)}});
-$('#bNoBacking').onclick=()=>{ensureCtx();S.backing=null;S.original=null;clipsReset();relayout();$('#sepBox').hidden=true;pk.bk=null;S.first=0;$('#bkInfo').hidden=false;$('#bkName').textContent='음원 없음 (메트로놈만)';$('#bkBpm').textContent=S.bpm+' BPM';fitView();draw();toast('빠르기를 정하고 녹음 단계로 가세요.')};
+$('#bNoBacking').onclick=()=>{ensureCtx();S.bkFile=null;S.songDirty=true;S.backing=null;S.original=null;clipsReset();relayout();$('#sepBox').hidden=true;pk.bk=null;S.first=0;$('#bkInfo').hidden=false;$('#bkName').textContent='음원 없음 (메트로놈만)';$('#bkBpm').textContent=S.bpm+' BPM';fitView();draw();toast('빠르기를 정하고 녹음 단계로 가세요.')};
 $('#bRedetect').onclick=async()=>{busy(true,'다시 찾는 중…');await nextFrame();detect();busy(false);draw()};
 $('#bpb').onchange=e=>{S.bpb=+e.target.value;if(S.backing)detect();draw()};
 $('#bpm').onchange=e=>{const v=+e.target.value;if(v>=30&&v<=300){S.bpm=v;$('#bkBpm').textContent=v+' BPM';draw()}};
@@ -1078,6 +1098,81 @@ async function bundleTracks(toHost){
   const b=document.createElement('button');b.id='bAttach';b.className='pri';b.textContent='의뢰 글에 첨부하기';b.style.marginLeft='auto';const bk=document.querySelector('a.back');bk.before(b);
   b.onclick=()=>{if(host.closed){toast('AOJ Session 창이 닫혀 있어요.');return}bundleTracks(host).catch(e=>{console.error(e);busy(false);toast('트랙 파일을 만들지 못했어요.')})};
   const n=document.createElement('p');n.className='note';n.textContent='의뢰하기에서 열었어요. 맨 위 "의뢰 글에 첨부하기"를 누르면 이 트랙 파일들이 쓰던 의뢰 글에 바로 붙어요.';$('#bZip').parentElement.after(n)})();
+/* ---------- 세이브 (로그인한 회원, 5개까지) ---------- */
+const SB={url:'https://xjteuuudirzoweqchjwb.supabase.co',key:'sb_publishable_jdWYGxzr0wYhAh6rHbAXcg_EdU_EFrV'};
+const tok=()=>{try{return localStorage.getItem('aoj-token')}catch(e){return null}};
+async function rpc(fn,args){let r;try{r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(args||{})})}catch(e){throw new Error('저장 창고와 연결이 잘 안 돼요. 잠시 뒤 다시 해 주세요.')}
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error(j&&j.message||'저장 창고와 연결이 잘 안 돼요.');return j}
+async function svFn(body){let r;try{r=await fetch(SB.url+'/functions/v1/aoj-studio',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB.key},body:JSON.stringify(Object.assign({token:tok()},body))})}catch(e){throw new Error('저장 공간과 연결이 잘 안 돼요.')}
+  const j=await r.json().catch(()=>null);if(!r.ok||!j||j.error)throw new Error(j&&j.error||'저장 공간과 연결이 잘 안 돼요.');return j}
+function putFile(url,blob,on){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('PUT',url);x.setRequestHeader('Content-Type',blob.type||'application/octet-stream');x.setRequestHeader('x-upsert','true');
+  x.upload.onprogress=e=>{if(e.lengthComputable)on(e.loaded/e.total)};x.onload=()=>x.status>=200&&x.status<300?res():rej(new Error('파일을 올리지 못했어요 ('+x.status+')'));x.onerror=()=>rej(new Error('파일을 올리지 못했어요.'));x.send(blob)})}
+function monoWav(arr,sr,bits){const B=bits/8,n=arr.length,ab=new ArrayBuffer(44+n*B),v=new DataView(ab),u=new Uint8Array(ab),ws=(o,t)=>{for(let i=0;i<t.length;i++)u[o+i]=t.charCodeAt(i)};
+  ws(0,'RIFF');v.setUint32(4,36+n*B,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*B,true);v.setUint16(32,B,true);v.setUint16(34,bits,true);ws(36,'data');v.setUint32(40,n*B,true);
+  let o=44;for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,arr[i]));if(bits===24){let q=Math.round(x*8388607);if(q<0)q+=16777216;u[o]=q&255;u[o+1]=(q>>8)&255;u[o+2]=(q>>16)&255;o+=3}else{v.setInt16(o,x<0?x*32768:x*32767,true);o+=2}}return new Blob([ab],{type:'audio/wav'})}
+const MAXF=49*1024*1024;
+const PJ={id:null,name:'',files:new Set()};let SVL=[],svDel=null,svBusy=false;
+function svState(song){return{v:1,bpm:S.bpm,bpb:S.bpb,first:S.first,bkName:S.bkName,blankDur:S.blankDur,vol:S.vol,snap:S.snap,stemTr:S.stemTr,clips:S.clips,tr:S.tr,sections:S.sections,fxMe:S.fxMe,fxMaster:S.fxMaster,subs:S.subs,aspect:S.aspect,lat:S.lat,countIn:S.countIn,bgTitle:S.bgTitle,sep:!!S.stems,song,
+  takes:S.takes.map(t=>({id:t.id,a:t.a,b:t.b,rawT0:t.rawT0,punch:t.punch,vT0:t.vT0,color:t.color,f:'take-'+t.id+'.wav'}))}}
+function svMsg(t){const m=$('#svMsg');if(m)m.textContent=t||''}
+const fmtDate=d=>{const x=new Date(d);return`${x.getMonth()+1}월 ${x.getDate()}일 ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`},fmtMB=n=>n>0?(n/1048576).toFixed(1)+'MB':'';
+function svRender(){const b=$('#svBody');if(!tok()){b.innerHTML=`<p>세이브는 AOJ Session 회원만 쓸 수 있어요. 로그인하면 다른 기기에서도 같은 세이브를 열 수 있어요.</p><p><a href="index.html" target="_blank" rel="noopener">AOJ Session에서 로그인하기</a></p><p class="svMsg">로그인한 뒤 이 창을 다시 열어 주세요.</p>`;return}
+  const full=SVL.length>=5,cur=PJ.id&&SVL.find(x=>x.id===PJ.id);
+  b.innerHTML=`<div class="svNew"><input type="text" id="svName" maxlength="40" placeholder="세이브 이름" value="${esc(cur?cur.name:(S.bkName||'').replace(/\.[^.]+$/,''))}"><button type="button" class="pri" data-sv="new" ${full?'disabled':''}>새로 저장</button>${cur?`<button type="button" data-sv="over">지금 세이브에 덮어쓰기</button>`:''}</div>
+  <p class="svMsg" id="svMsg">${full?'세이브는 5개까지예요. 새로 저장하려면 하나를 지워 주세요.':`${SVL.length}/5 사용 중. 원곡, 녹음한 소리, 파트·자르기·자막 같은 설정이 저장돼요. 카메라 영상과 악기별로 나눈 소리는 저장되지 않아요.`}</p>
+  <div class="svList">${SVL.length?SVL.map(x=>`<div class="svItem ${x.id===PJ.id?'cur':''}"><div class="nm"><b>${esc(x.name)}</b><small>${fmtDate(x.updated_at)}${x.size?' · '+fmtMB(x.size):''}${x.id===PJ.id?' · 지금 열려 있음':''}</small></div>
+    <button type="button" data-sv="load" data-id="${x.id}">불러오기</button>${svDel===x.id?`<button type="button" class="del sure" data-sv="delok" data-id="${x.id}">정말 지우기</button><button type="button" data-sv="delno">취소</button>`:`<button type="button" class="del" data-sv="del" data-id="${x.id}">지우기</button>`}</div>`).join(''):'<p class="k">아직 세이브가 없어요.</p>'}</div>`}
+async function svOpen(){svDel=null;$('#saveWin').showModal();if(!tok()){svRender();return}$('#svBody').innerHTML='<p class="k">세이브 목록을 불러오는 중…</p>';
+  try{SVL=await rpc('aoj_studio_list',{p_token:tok()})||[];svRender()}catch(e){$('#svBody').innerHTML=`<p>${esc(e.message)}</p><p><a href="index.html" target="_blank" rel="noopener">AOJ Session에서 다시 로그인하기</a></p>`}}
+async function svSave(asNew){if(svBusy)return;const name=($('#svName').value||'').trim();if(!name){svMsg('세이브 이름을 적어 주세요.');$('#svName').focus();return}
+  if(!S.backing&&!S.takes.length&&!S.sections.length){svMsg('저장할 내용이 없어요. 먼저 음원을 넣거나 녹음해 주세요.');return}
+  if(T.playing)stop();if(R.on){svMsg('녹음을 멈춘 뒤 저장해 주세요.');return}
+  svBusy=true;$$('#svBody button').forEach(b=>b.disabled=true);
+  try{let id=asNew?null:PJ.id,files=asNew||id!==PJ.id?new Set():new Set(PJ.files);
+    const up=[];let song=null;
+    if(S.original){let blob=S.bkFile,ext=((S.bkName||'').match(/\.([a-z0-9]{1,5})$/i)||[])[1];ext=ext?ext.toLowerCase():'wav';
+      if(!blob||blob.size>MAXF){blob=encodeWAV(S.original);ext='wav'}
+      if(blob.size>MAXF)throw new Error('원곡이 너무 길어서 저장할 수 없어요 (49MB까지).');
+      song='song.'+ext;if(S.songDirty||!files.has(song))up.push({name:song,blob})}
+    for(const t of S.takes){const f='take-'+t.id+'.wav';if(files.has(f))continue;const sr=ctx.sampleRate;let blob=monoWav(t.raw,sr,24);if(blob.size>MAXF)blob=monoWav(t.raw,sr,16);if(blob.size>MAXF)throw new Error('녹음 하나가 너무 길어서 저장할 수 없어요.');up.push({name:f,blob})}
+    const st=svState(song);busy(true,'세이브 만드는 중…');
+    id=await rpc('aoj_studio_save',{p_token:tok(),p_id:id,p_name:name,p_state:st,p_files:null,p_size:null});
+    if(up.length){const {urls}=await svFn({action:'up',id,names:up.map(u=>u.name)});const total=up.reduce((a,u)=>a+u.blob.size,0);let done=0;
+      for(const u of up){const url=urls.find(x=>x.name===u.name).url;await putFile(url,u.blob,p=>busy(true,`파일 올리는 중… ${Math.round((done+u.blob.size*p)/total*100)}%`));done+=u.blob.size;files.add(u.name)}}
+    const keep=[...(song?[song]:[]),...st.takes.map(t=>t.f)];await svFn({action:'prune',id,keep});
+    const size=up.reduce((a,u)=>a+u.blob.size,0)+(asNew||id!==PJ.id?0:(SVL.find(x=>x.id===id)||{}).size||0);
+    await rpc('aoj_studio_save',{p_token:tok(),p_id:id,p_name:name,p_state:st,p_files:keep,p_size:Math.max(size,0)});
+    PJ.id=id;PJ.name=name;PJ.files=new Set(keep);S.songDirty=false;busy(false);
+    SVL=await rpc('aoj_studio_list',{p_token:tok()})||[];svRender();svMsg('저장했어요. 다른 기기에서 로그인해도 열 수 있어요.');toast(`"${name}"에 저장했어요.`)}
+  catch(e){console.error(e);busy(false);svRender();svMsg(e.message||'저장하지 못했어요.')}
+  svBusy=false}
+async function svLoad(id){if(svBusy)return;if(T.playing)stop();if(R.on)return;svBusy=true;ensureCtx();busy(true,'세이브 불러오는 중…');
+  try{const p=await rpc('aoj_studio_get',{p_token:tok(),p_id:id}),st=p.state||{},{urls}=await svFn({action:'down',id});
+    const get=async n=>{const u=urls.find(x=>x.name===n);if(!u)throw new Error('저장된 파일이 빠져 있어요: '+n);const r=await fetch(u.url);if(!r.ok)throw new Error('파일을 받지 못했어요.');return r.blob()};
+    let buf=null,songBlob=null;if(st.song){busy(true,'원곡 받는 중…');songBlob=await get(st.song);buf=await ctx.decodeAudioData(await songBlob.arrayBuffer())}
+    const takes=[];let i=0;for(const t of st.takes||[]){busy(true,`녹음 받는 중… ${++i}/${st.takes.length}`);const b=await ctx.decodeAudioData(await (await get(t.f)).arrayBuffer());takes.push({id:t.id,a:t.a,b:t.b,rawT0:t.rawT0,punch:t.punch,vT0:t.vT0,color:t.color,raw:b.getChannelData(0).slice(),video:null,vurl:null})}
+    for(const t of S.takes)if(t.vurl)try{URL.revokeObjectURL(t.vurl)}catch(e){}
+    S.backing=buf;S.original=buf;S.bkName=st.bkName||'';S.bkFile=songBlob?new File([songBlob],S.bkName||st.song,{type:songBlob.type}):null;clipsReset();
+    Object.assign(S,{bpm:st.bpm||120,bpb:st.bpb||4,first:st.first||0,blankDur:st.blankDur||240,fxMe:st.fxMe!==false,fxMaster:st.fxMaster??1,subs:st.subs||[],lat:st.lat||0,countIn:st.countIn!==false,bgTitle:st.bgTitle||'',sections:st.sections||[],selSec:-1,stemTr:st.stemTr||{}});
+    if(st.vol)S.vol=Object.assign({bk:0,me:0},st.vol);if(st.tr)for(const k in S.tr)Object.assign(S.tr[k],st.tr[k]||{});if(st.snap)S.snap=Object.assign({on:true,g:'beat'},st.snap);
+    if(buf&&Array.isArray(st.clips)&&st.clips.length)S.clips=st.clips.map(c=>({off:+c.off,len:+c.len,at:+c.at}));
+    S.takes=takes;takeSeq=takes.reduce((m,t)=>Math.max(m,t.id),0);
+    pk.bk=buf?peaksOf(mixMono(buf),buf.sampleRate):null;relayout();renderBacking(true);
+    $('#bpm').value=S.bpm;$('#bpb').value=S.bpb;if($('#bkBpm'))$('#bkBpm').textContent=S.bpm+' BPM';$('#vBk').value=S.vol.bk;$('#vMe').value=S.vol.me;setVol();$('#fxMe').checked=S.fxMe;$('#fxMaster').value=S.fxMaster;$('#lat').value=S.lat;try{showLat()}catch(e){}
+    $('#bgTitle').value=S.bgTitle;setSnap(S.snap.on);$('#snapG').value=S.snap.g;if(st.aspect)setAspect(st.aspect);
+    $('#sepBox').hidden=!buf;$('#stemList').hidden=true;$('#bUnsep').hidden=true;$('#sepProg').style.display='none';
+    $('#bkInfo').hidden=!buf;if(buf)$('#bkName').textContent=S.bkName+' ('+fmtT(buf.duration)+')';
+    buildComp();renderTakes();renderSubs();renderHeads();fitView();S.ph=0;draw();
+    if(st.sep)$('#sepInfo').textContent='저장할 때 악기별로 나눠 있었어요. "6가지로 나누기"를 다시 누르면 끄고 켠 상태 그대로 돌아와요.';
+    PJ.id=id;PJ.name=p.name;PJ.files=new Set(p.files||[]);S.songDirty=false;busy(false);$('#saveWin').close();
+    toast(`"${p.name}"을 불러왔어요.${takes.length?' 카메라 영상은 저장되지 않아서 다시 찍어야 해요.':''}`,4500)}
+  catch(e){console.error(e);busy(false);svMsg(e.message||'불러오지 못했어요.')}
+  svBusy=false}
+async function svRemove(id){if(svBusy)return;svBusy=true;try{await svFn({action:'del',id});if(PJ.id===id){PJ.id=null;PJ.files=new Set()}svDel=null;SVL=await rpc('aoj_studio_list',{p_token:tok()})||[];svRender();svMsg('세이브를 지웠어요.')}catch(e){svMsg(e.message)}svBusy=false}
+$('#bSaves').onclick=svOpen;
+$('#saveWin').addEventListener('click',e=>{if(e.target===$('#saveWin')){$('#saveWin').close();return}const b=e.target.closest('[data-sv]');if(!b||b.disabled)return;const a=b.dataset.sv;
+  if(a==='close')$('#saveWin').close();else if(a==='new')svSave(true);else if(a==='over')svSave(false);else if(a==='load')svLoad(b.dataset.id);
+  else if(a==='del'){svDel=b.dataset.id;svRender()}else if(a==='delno'){svDel=null;svRender()}else if(a==='delok')svRemove(b.dataset.id)});
 $('#bZip').onclick=()=>bundleTracks().catch(e=>{console.error(e);busy(false);toast('트랙 파일을 만들지 못했어요. 곡이 너무 길면 메모리가 모자랄 수 있어요.')});
 $('#bWavMix').onclick=async()=>{if(!ctx||(!S.backing&&!compBuf)){toast('먼저 음원을 넣거나 녹음해 주세요.');return}busy(true,'소리를 섞는 중…');await nextFrame();const b=await renderMix(0,contentEnd(),false);save(encodeWAV(b),baseName()+' 커버.wav');busy(false)};
 $('#bWavMe').onclick=async()=>{if(!compBuf){toast('먼저 녹음해 주세요.');return}busy(true,'내 악기 소리를 만드는 중…');await nextFrame();const b=await renderMix(0,contentEnd(),true);save(encodeWAV(b),baseName()+' 내 악기.wav');busy(false)};
