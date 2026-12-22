@@ -100,7 +100,8 @@ body.recording .logo i{animation:rled 1s steps(1) infinite}
 #tlGrid{display:grid;grid-template-columns:198px minmax(0,1fr)}
 #tlCv{position:relative;min-width:0}
 #clipBar1{position:absolute;z-index:5;font-size:12px;padding:5px 11px;border-radius:8px;white-space:nowrap;background:linear-gradient(180deg,#8fb0ff,#7c5cf0);color:#fff;font-weight:700;border:1px solid #4f5fd0;box-shadow:0 6px 16px -6px rgba(0,0,0,.9)}
-#bSaves{margin-left:auto}
+#bSheet{margin-left:auto}
+#sheetWrap{position:fixed;inset:0;z-index:200}#sheetWrap[hidden]{display:none}#sheetFrame{width:100%;height:100%;border:0;background:transparent;color-scheme:dark}
 #saveWin{border:0;padding:0;background:transparent;color:var(--text);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 40px)}
 #saveWin::backdrop{background:rgba(5,6,14,.72);backdrop-filter:blur(3px)}
 .sv{background:var(--panel-solid);border:1px solid rgba(0,0,0,.6);border-radius:16px;padding:20px;box-shadow:0 0 0 1px rgba(226,230,255,.07),0 30px 60px -20px rgba(0,0,0,.95)}
@@ -237,6 +238,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
   <div id="lcd" aria-live="off"><b id="lcdBar">1마디 1박</b><small id="lcdTime">0:00.0</small></div>
   <div class="module tempo"><span class="k">빠르기</span><input type="number" id="bpm" min="30" max="300" step="0.01" value="120"></div>
   <span class="sp"></span>
+  <button type="button" id="bSheet" title="코드 · 멜로디 · 가사 악보를 만들고 PDF로 받기">악보</button>
   <button type="button" id="bSaves" title="프로젝트 저장하고 불러오기">세이브</button>
   <a class="back" href="index.html">← AOJ Session으로</a>
 </header>
@@ -1139,7 +1141,7 @@ function monoWav(arr,sr,bits){const B=bits/8,n=arr.length,ab=new ArrayBuffer(44+
   let o=44;for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,arr[i]));if(bits===24){let q=Math.round(x*8388607);if(q<0)q+=16777216;u[o]=q&255;u[o+1]=(q>>8)&255;u[o+2]=(q>>16)&255;o+=3}else{v.setInt16(o,x<0?x*32768:x*32767,true);o+=2}}return new Blob([ab],{type:'audio/wav'})}
 const MAXF=49*1024*1024;
 const PJ={id:null,name:'',files:new Set()};let SVL=[],svDel=null,svBusy=false;
-function svState(song){return{v:1,bpm:S.bpm,bpb:S.bpb,first:S.first,bkName:S.bkName,blankDur:S.blankDur,vol:S.vol,snap:S.snap,stemTr:S.stemTr,clips:S.clips,tr:S.tr,sections:S.sections,fxMe:S.fxMe,fxMaster:S.fxMaster,subs:S.subs,aspect:S.aspect,lat:S.lat,countIn:S.countIn,bgTitle:S.bgTitle,sep:!!S.stems,song,
+function svState(song){return{v:1,bpm:S.bpm,bpb:S.bpb,first:S.first,bkName:S.bkName,blankDur:S.blankDur,vol:S.vol,snap:S.snap,stemTr:S.stemTr,clips:S.clips,tr:S.tr,sections:S.sections,fxMe:S.fxMe,fxMaster:S.fxMaster,subs:S.subs,aspect:S.aspect,lat:S.lat,countIn:S.countIn,bgTitle:S.bgTitle,sep:!!S.stems,song,sheet:S.sheet||null,
   takes:S.takes.map(t=>({id:t.id,a:t.a,b:t.b,rawT0:t.rawT0,punch:t.punch,vT0:t.vT0,color:t.color,f:'take-'+t.id+'.wav'}))}}
 function svMsg(t){const m=$('#svMsg');if(m)m.textContent=t||''}
 const fmtDate=d=>{const x=new Date(d);return`${x.getMonth()+1}월 ${x.getDate()}일 ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`},fmtMB=n=>n>0?(n/1048576).toFixed(1)+'MB':'';
@@ -1180,7 +1182,7 @@ async function svLoad(id){if(svBusy)return;if(T.playing)stop();if(R.on)return;sv
     const takes=[];let i=0;for(const t of st.takes||[]){busy(true,`녹음 받는 중… ${++i}/${st.takes.length}`);const b=await ctx.decodeAudioData(await (await get(t.f)).arrayBuffer());takes.push({id:t.id,a:t.a,b:t.b,rawT0:t.rawT0,punch:t.punch,vT0:t.vT0,color:t.color,raw:b.getChannelData(0).slice(),video:null,vurl:null})}
     for(const t of S.takes)if(t.vurl)try{URL.revokeObjectURL(t.vurl)}catch(e){}
     S.backing=buf;S.original=buf;S.bkName=st.bkName||'';S.bkFile=songBlob?new File([songBlob],S.bkName||st.song,{type:songBlob.type}):null;clipsReset();
-    Object.assign(S,{bpm:st.bpm||120,bpb:st.bpb||4,first:st.first||0,blankDur:st.blankDur||240,fxMe:st.fxMe!==false,fxMaster:st.fxMaster??1,subs:st.subs||[],lat:st.lat||0,countIn:st.countIn!==false,bgTitle:st.bgTitle||'',sections:st.sections||[],selSec:-1,stemTr:st.stemTr||{}});
+    S.sheet=st.sheet||null;Object.assign(S,{bpm:st.bpm||120,bpb:st.bpb||4,first:st.first||0,blankDur:st.blankDur||240,fxMe:st.fxMe!==false,fxMaster:st.fxMaster??1,subs:st.subs||[],lat:st.lat||0,countIn:st.countIn!==false,bgTitle:st.bgTitle||'',sections:st.sections||[],selSec:-1,stemTr:st.stemTr||{}});
     if(st.vol)S.vol=Object.assign({bk:0,me:0},st.vol);if(st.tr)for(const k in S.tr)Object.assign(S.tr[k],st.tr[k]||{});if(st.snap)S.snap=Object.assign({on:true,g:'beat'},st.snap);
     if(buf&&Array.isArray(st.clips)&&st.clips.length)S.clips=st.clips.map(c=>({off:+c.off,len:+c.len,at:+c.at}));
     S.takes=takes;takeSeq=takes.reduce((m,t)=>Math.max(m,t.id),0);
@@ -1220,6 +1222,31 @@ addEventListener('message',e=>{const f=$('#gxFrame');if(!f||e.source!==f.content
   if(d.type==='aoj-mix-ready'){GX.ready=true;$('#mixInfo').textContent='';if(S.step===3&&(S.backing||compBuf||S.stems))mixSend().catch(err=>{console.error(err);busy(false)})}
   else if(d.type==='aoj-mix-height')f.style.height=Math.max(900,Math.min(6000,+d.h||0))+'px';
   else if(d.type==='aoj-mix-master'&&d.L&&d.R){ensureCtx();const b=ctx.createBuffer(2,d.L.length,d.sr||48000);b.copyToChannel(d.L,0);b.copyToChannel(d.R,1);S.mastered=b;mixShow(d);toast('마스터를 스튜디오에 적용했어요.',3500)}});
+/* ---------- 악보 (가이드 아멘 리드시트) ---------- */
+const SHT={ready:false,open:false,last:null,timer:null};
+const SHT_ID={'bk':'음원','me':'내 악기'};
+function sheetTracks(){const L=[];if(S.stems)STEMS6.forEach(k=>{if(S.stems[k])L.push({id:'st:'+k,name:STEM6_NAME[k],type:'audio'})});else if(S.bkSrc)L.push({id:'bk',name:'음원',type:'backing'});if(compBuf)L.push({id:'me',name:'내 악기',type:'audio'});return L}
+function keyFifthsOf(k){if(!k)return 0;const t=k.m==='M'?k.t:(k.t+3)%12;return({0:0,7:1,2:2,9:3,4:4,11:5,6:6,5:-1,10:-2,3:-3,8:-4,1:-5})[t]??0}
+function sheetPayload(){const bs=barSec(),end=contentEnd();
+  return{type:'aoj-sheet-open',bpm:S.bpm,bpb:S.bpb,title:S.bkName?baseName():'',keyFifths:keyFifthsOf(S.key),sheet:S.sheet||null,
+    sections:S.sections.map(x=>({name:x.name,a:x.a-1,b:x.b-1})),secCol:Object.fromEntries(S.sections.map(x=>[x.name,SEC_COL[x.name]||'#8c7cf0'])),
+    cues:S.sections.length?guidePlan().map(e=>({bar:Math.floor((e.t-S.first)/bs+1e-6),txt:e.v?(e.label||e.v):String(e.n+1)})).filter(c=>c.bar>=0):[],
+    songBars:S.backing||compBuf?Math.max(1,Math.ceil((end-S.first)/bs-.25)):0,tracks:sheetTracks()}}
+function openSheet(){if(R.on)return;$('#sheetWrap').hidden=false;SHT.open=true;const f=$('#sheetFrame');
+  if(f.getAttribute('src')==='about:blank')f.src='sheet.html';else if(SHT.ready)f.contentWindow.postMessage(sheetPayload(),location.origin);
+  clearInterval(SHT.timer);SHT.timer=setInterval(()=>{if(!SHT.open||!SHT.ready)return;const bar=Math.floor((pos()-S.first)/barSec()+1e-9),k=bar+':'+T.playing;if(k===SHT.last)return;SHT.last=k;f.contentWindow.postMessage({type:'aoj-sheet-pos',bar,playing:T.playing},location.origin)},120)}
+function closeSheetWin(){$('#sheetWrap').hidden=true;SHT.open=false;clearInterval(SHT.timer);SHT.last=null;try{$('#bSheet').focus()}catch(e){}}
+$('#bSheet').onclick=openSheet;
+addEventListener('message',async e=>{const f=$('#sheetFrame');if(!f||e.source!==f.contentWindow||e.origin!==location.origin)return;const d=e.data;if(!d)return;
+  if(d.type==='aoj-sheet-ready'){SHT.ready=true;if(SHT.open)f.contentWindow.postMessage(sheetPayload(),location.origin)}
+  else if(d.type==='aoj-sheet-close')closeSheetWin();
+  else if(d.type==='aoj-sheet-state')S.sheet=d.sheet;
+  else if(d.type==='aoj-sheet-seek'){S.ph=Math.max(0,S.first+d.bar*barSec());if(T.playing){stop(true);play(S.ph)}else draw()}
+  else if(d.type==='aoj-sheet-play')togglePlay();
+  else if(d.type==='aoj-sheet-audio'){try{ensureCtx();const end=bundleEnd(),sr=22050,label=d.id.startsWith('st:')?STEM6_NAME[d.id.slice(3)]:SHT_ID[d.id],t=trackList(end).find(x=>x.label===label);
+      if(!t)throw new Error('no track');const oc=new OfflineAudioContext(2,Math.ceil(end*sr),sr);await t.fill(oc);const b=await oc.startRendering(),L=b.getChannelData(0),Rr=b.getChannelData(1),s0=Math.max(0,Math.floor(S.first*sr)),out=new Float32Array(L.length-s0);
+      for(let i=0;i<out.length;i++)out[i]=(L[s0+i]+Rr[s0+i])*.5;f.contentWindow.postMessage({type:'aoj-sheet-audio-data',id:d.id,sr,data:out},location.origin,[out.buffer])}
+    catch(err){console.error(err);f.contentWindow.postMessage({type:'aoj-sheet-audio-data',id:d.id,data:null},location.origin)}}});
 $('#bZip').onclick=()=>bundleTracks().catch(e=>{console.error(e);busy(false);toast('트랙 파일을 만들지 못했어요. 곡이 너무 길면 메모리가 모자랄 수 있어요.')});
 $('#bWavMix').onclick=async()=>{if(!ctx||(!S.backing&&!compBuf)){toast('먼저 음원을 넣거나 녹음해 주세요.');return}busy(true,'소리를 섞는 중…');await nextFrame();const b=await renderMix(0,contentEnd(),false);save(encodeWAV(b),baseName()+' 커버.wav');busy(false)};
 $('#bWavMe').onclick=async()=>{if(!compBuf){toast('먼저 녹음해 주세요.');return}busy(true,'내 악기 소리를 만드는 중…');await nextFrame();const b=await renderMix(0,contentEnd(),true);save(encodeWAV(b),baseName()+' 내 악기.wav');busy(false)};
@@ -1482,5 +1509,6 @@ void main(){
 })();
 </script>
 <script>(function(){function f(el){const mn=+el.min||0,mx=+el.max||100,v=(+el.value-mn)/(mx-mn)*100;el.style.setProperty('--v',Math.max(0,Math.min(100,v))+'%')}function all(){document.querySelectorAll('input[type=range]').forEach(f)}document.addEventListener('input',e=>{if(e.target.type==='range')f(e.target)});all();setInterval(all,500)})();</script>
+<div id="sheetWrap" hidden><iframe id="sheetFrame" title="악보 만들기" src="about:blank"></iframe></div>
 </body>
 </html>
