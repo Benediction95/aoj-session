@@ -125,6 +125,11 @@ body.mixstep #main{grid-template-columns:minmax(0,1fr)}body.mixstep #pvCard,body
 .mixchip i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
 .mixchip button{font-size:12px;padding:3px 10px;min-height:0;border-radius:999px}
 .mixfiles h3{margin-top:0}
+.loadGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px;align-items:start;margin-top:4px}
+.loadGrid .sub{padding:14px 16px;border-radius:var(--r);background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06)}
+.loadGrid .sub[hidden]{display:none}
+.loadGrid .sub h3{margin-top:0}
+body.loaded #loadFresh{display:none}
 #secMenu{position:absolute;z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:min(340px,100%);padding:8px;border-radius:12px;background:rgba(22,23,38,.97);border:1px solid rgba(0,0,0,.7);box-shadow:0 0 0 1px rgba(226,230,255,.07),0 20px 40px -12px rgba(0,0,0,.95);backdrop-filter:blur(12px)}
 #secMenu[hidden]{display:none}
 #secMenu p{grid-column:1/-1;margin:0 0 4px;font-size:12px;color:var(--dim)}
@@ -268,19 +273,22 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
   <div class="pane card on" data-pane="1">
     <h2>음원 불러오기</h2>
     <p class="lead">내 악기 소리가 빠진 음원 파일을 넣으면 빠르기와 첫 박을 자동으로 찾아 박자 칸을 맞춰요.</p>
+    <div id="loadFresh">
     <div class="drop" id="drop"><b>여기에 음원 파일을 끌어다 놓으세요</b>또는 눌러서 고르기 (mp3, wav, m4a 등)</div>
     <input type="file" id="file" accept="audio/*,video/*" hidden>
     <div class="row"><button id="bNoBacking">음원 없이 메트로놈만으로 시작</button></div>
-    <div id="bkInfo" hidden>
-      <h3>찾은 결과</h3>
-      <div class="row"><label>파일</label><span id="bkName"></span></div>
+    </div>
+    <div class="loadGrid">
+    <div id="bkInfo" class="sub" hidden>
+      <h3>음원</h3>
+      <div class="row"><label>파일</label><span id="bkName"></span><button id="bOtherFile">다른 음원 넣기</button></div>
       <div class="row"><label>빠르기</label><span id="bkBpm" style="font-family:var(--mono);color:var(--yellow)"></span><button id="bRedetect">다시 찾기</button><button id="bTap">손으로 박자 치기</button></div>
       <div class="row"><label>곡의 키</label><span id="bkKey" style="color:var(--yellow);font-weight:700"></span><span class="k" id="bkKey2"></span></div>
       <div class="row"><label>박자</label><select id="bpb"><option value="4">4/4 (한 마디 4박)</option><option value="3">3/4 (한 마디 3박)</option><option value="2">2/4 (한 마디 2박)</option></select></div>
       <div class="row"><label>첫 박 위치</label><button data-nudge="-10">◀ 0.01초</button><button data-nudge="10">0.01초 ▶</button><button id="bHereFirst">지금 위치를 1박으로</button></div>
       <p class="note">재생해서 메트로놈이 음원과 맞는지 들어 보세요. 어긋나면 빠르기 숫자를 고치거나 첫 박 위치를 조금씩 옮기면 돼요.</p>
     </div>
-    <div id="sepBox" hidden>
+    <div id="sepBox" class="sub" hidden>
       <h3>악기별로 나누기</h3>
       <p class="k" style="margin:0 0 8px">인공지능이 원곡을 보컬, 드럼, 베이스, 기타, 건반, 그 밖의 소리 6가지로 나눠서 위 트랙에 따로 띄워요. 내 악기 트랙의 M을 눌러 빼고 녹음하면 돼요.</p>
       <div class="row"><button class="pri" id="bSep">6가지로 나누기</button><button id="bUnsep" hidden>나누기 전 음원으로 되돌리기</button></div>
@@ -291,6 +299,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
         <div class="row"><label>파일 받기</label><button type="button" class="pri" id="bZip2">메트로놈 + 가이드 보이스 + 6개 트랙 zip 하나로 받기</button></div>
       </div>
       <p class="note">컴퓨터용 크롬에서 쓰세요. 그래픽 카드를 쓸 수 있으면 곡 길이보다 빨리 끝나고, 아니면 곡 길이의 몇 배가 걸릴 수 있어요. 건반은 다른 악기보다 덜 깔끔하게 나뉠 수 있어요. 긴 곡은 컴퓨터 메모리를 많이 써요.</p>
+    </div>
     </div>
     <p class="note">원곡을 쓸 때는 저작권을 꼭 확인하세요.</p>
   </div>
@@ -593,7 +602,7 @@ async function loadFile(f){
     S.backing=buf;S.original=buf;S.bkName=f.name;clipsReset();relayout();$('#bUnsep').hidden=true;$('#sepBox').hidden=false;$('#stemList').hidden=true;$('#sepProg').style.display='none';busy(true,'빠르기와 첫 박을 찾는 중…');await nextFrame();
     const m=mixMono(buf);pk.bk=peaksOf(m,buf.sampleRate);
     detect();fitView();buildComp();
-    $('#bkInfo').hidden=false;$('#bkName').textContent=f.name+' ('+fmtT(buf.duration)+')';
+    $('#bkInfo').hidden=false;$('#bkName').textContent=f.name+' ('+fmtT(buf.duration)+')';document.body.classList.add('loaded');
     toast('음원을 불러왔어요. 재생해서 메트로놈과 맞는지 들어 보세요.');
   }catch(e){console.error(e);toast('이 파일은 읽을 수 없어요. 다른 형식(mp3, wav)으로 해 보세요.')}
   busy(false);draw();
@@ -605,7 +614,7 @@ function detect(){
   try{showKey(detectKey(S.original||S.backing))}catch(e){console.error(e)}
   $('#bpm').value=S.bpm;$('#bkBpm').textContent=S.bpm+' BPM';
 }
-$('#drop').onclick=()=>$('#file').click();
+$('#drop').onclick=()=>$('#file').click();$('#bOtherFile').onclick=()=>$('#file').click();
 $('#file').onchange=e=>loadFile(e.target.files[0]);
 ['dragover','dragenter'].forEach(ev=>$('#drop').addEventListener(ev,e=>{e.preventDefault();$('#drop').classList.add('over')}));
 ['dragleave','drop'].forEach(ev=>$('#drop').addEventListener(ev,e=>{e.preventDefault();$('#drop').classList.remove('over')}));
@@ -1190,7 +1199,7 @@ async function svLoad(id){if(svBusy)return;if(T.playing)stop();if(R.on)return;sv
     $('#bpm').value=S.bpm;$('#bpb').value=S.bpb;if($('#bkBpm'))$('#bkBpm').textContent=S.bpm+' BPM';$('#vBk').value=S.vol.bk;$('#vMe').value=S.vol.me;setVol();$('#fxMe').checked=S.fxMe;$('#fxMaster').value=S.fxMaster;$('#lat').value=S.lat;try{showLat()}catch(e){}
     $('#bgTitle').value=S.bgTitle;setSnap(S.snap.on);$('#snapG').value=S.snap.g;if(st.aspect)setAspect(st.aspect);
     $('#sepBox').hidden=!buf;$('#stemList').hidden=true;$('#bUnsep').hidden=true;$('#sepProg').style.display='none';
-    $('#bkInfo').hidden=!buf;if(buf)$('#bkName').textContent=S.bkName+' ('+fmtT(buf.duration)+')';
+    $('#bkInfo').hidden=!buf;if(buf)$('#bkName').textContent=S.bkName+' ('+fmtT(buf.duration)+')';document.body.classList.toggle('loaded',!!buf);
     buildComp();renderTakes();renderSubs();renderHeads();fitView();S.ph=0;draw();
     if(st.sep)$('#sepInfo').textContent='저장할 때 악기별로 나눠 있었어요. "6가지로 나누기"를 다시 누르면 끄고 켠 상태 그대로 돌아와요.';
     PJ.id=id;PJ.name=p.name;PJ.files=new Set(p.files||[]);S.songDirty=false;busy(false);$('#saveWin').close();
