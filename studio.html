@@ -275,7 +275,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
       <p class="k" id="sepInfo">처음 한 번은 인공지능 모델을 받아요. 그래픽 카드를 쓸 수 있으면 약 285MB, 아니면 약 136MB예요. 다음부터는 바로 시작돼요.</p>
       <div id="stemList" hidden>
         <div class="row"><label>뺀 악기</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="guideOn"> M으로 뺀 악기를 녹음할 때 작게 같이 듣기 (영상에는 안 들어가요)</label></div>
-        <div class="row"><label>악기별 파일</label><span class="dlrow" id="stems"></span></div>
+        <div class="row"><label>파일 받기</label><button type="button" class="pri" id="bZip2">메트로놈 + 가이드 보이스 + 6개 트랙 zip 하나로 받기</button></div>
       </div>
       <p class="note">컴퓨터용 크롬에서 쓰세요. 그래픽 카드를 쓸 수 있으면 곡 길이보다 빨리 끝나고, 아니면 곡 길이의 몇 배가 걸릴 수 있어요. 건반은 다른 악기보다 덜 깔끔하게 나뉠 수 있어요. 긴 곡은 컴퓨터 메모리를 많이 써요.</p>
     </div>
@@ -332,7 +332,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
     <h3>소리 파일 받기</h3>
     <div class="row"><button id="bWavMix">섞은 소리 받기 (wav)</button><button id="bWavMe">내 악기만 받기 (wav)</button></div>
     <div class="row"><button class="pri" id="bZip">트랙 전부 묶어서 받기 (zip)</button></div>
-    <p class="note">위 트랙에 올라간 소리를 자르고 옮긴 그대로, 트랙마다 파일 하나씩 묶어서 받아요. 모두 24비트, 48000Hz wav이고 0초부터 같은 길이라서 다른 프로그램에 그대로 올리면 위치가 딱 맞아요. M으로 꺼 둔 트랙은 빠지고, 트랙 크기는 그대로 들어가요.</p>
+    <p class="note">위 트랙에 올라간 소리를 자르고 옮긴 그대로, 트랙마다 파일 하나씩 묶어서 받아요. 모두 24비트, 48000Hz wav이고 0초부터 같은 길이라서 다른 프로그램에 그대로 올리면 위치가 딱 맞아요. M으로 꺼 둔 트랙도 빠짐없이 들어가고, 트랙 크기는 그대로 들어가요. 가이드 보이스는 파트를 만들었을 때만 들어가요.</p>
       </div>
 
   <!-- 4 -->
@@ -650,7 +650,7 @@ function pos(){return T.playing?T.from+(ctx.currentTime-T.start):S.ph}
 function click(time,accent,out,lv=1){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=accent?1760:lv<1?900:1100;g.gain.setValueAtTime(0,time);g.gain.linearRampToValueAtTime((accent?.5:.3)*lv,time+.001);g.gain.exponentialRampToValueAtTime(.0001,time+.05);o.connect(g);g.connect(out||master);o.start(time);o.stop(time+.06)}
 
 /* ---------- 가이드 보이스 (AOJ 가이드 아멘 음성) ---------- */
-const GVK={'Intro':'Intro','Verse':'Verse','Pre Chorus':'Pre_Chorus','Chorus':'Chorus','Bridge':'Bridge','Interlude':'Interlude','Instrumental':'Instrumental','Solo':'Solo','Tag':'Tag','Ending':'Ending','Outro':'Outro'};
+const GVK={'Intro':'Intro','Verse':'Verse','Pre Chorus':'Pre_Chorus','Chorus':'Chorus','Bridge':'Bridge','Interlude':'Interlude','Instrumental':'Instrumental','Solo':'Solo','Tag':'Tag','Ending':'Ending','Outro':'Outro','Hits':'Hits','Build':'Build','Break':'Break','Drums In':'Drums_In','All In':'All_In'};
 const gvCache={};
 function gvDecode(o){const bin=atob(o.d),n=bin.length>>1,d=new Float32Array(n);for(let k=0;k<n;k++){let v=bin.charCodeAt(2*k)|(bin.charCodeAt(2*k+1)<<8);if(v>=32768)v-=65536;d[k]=v/32768}
   const b=new AudioBuffer({length:n,sampleRate:o.sr,numberOfChannels:1});b.copyToChannel(d,0);return{buf:b,pre:o.pre||0}}
@@ -948,8 +948,8 @@ const STEMS6=['vocals','drums','bass','guitar','piano','other'];
 const STEM6_NAME={vocals:'보컬',drums:'드럼',bass:'베이스',guitar:'기타',piano:'건반',other:'그 밖의 소리'};
 const STEM6_COL={vocals:'#ff9ab1',drums:'#ff9a6b',bass:'#c9a7ff',guitar:'#7fd8a6',piano:'#93b3ff',other:'#8f92ad'};
 const MODEL_ORDER=['drums','bass','other','vocals','guitar','piano'];
-const SEC_NAMES=['Intro','Verse','Pre Chorus','Chorus','Bridge','Interlude','Instrumental','Solo','Tag','Ending','Outro'];
-const SEC_COL={'Intro':'#8fa3b8','Verse':'#7fd8a6','Pre Chorus':'#d9c26a','Chorus':'#ff9a6b','Bridge':'#c9a7ff','Interlude':'#b48cff','Instrumental':'#b48cff','Solo':'#7aa2ff','Tag':'#ff8fb3','Ending':'#9a9cb8','Outro':'#9a9cb8'};
+const SEC_NAMES=['Intro','Verse','Pre Chorus','Chorus','Bridge','Interlude','Instrumental','Solo','Tag','Ending','Outro','Hits','Build','Break','Drums In','All In'];
+const SEC_COL={'Intro':'#8fa3b8','Verse':'#7fd8a6','Pre Chorus':'#d9c26a','Chorus':'#ff9a6b','Bridge':'#c9a7ff','Interlude':'#b48cff','Instrumental':'#b48cff','Solo':'#7aa2ff','Tag':'#ff8fb3','Ending':'#9a9cb8','Outro':'#9a9cb8','Hits':'#ff6f91','Build':'#f2b46b','Break':'#6fd6e0','Drums In':'#ff9a6b','All In':'#a3e37a'};
 const secCol=n=>SEC_COL[n]||'#8f92ad';
 const barT=n=>S.first+(n-1)*barSec();
 function secLabel(i){const s=S.sections[i];const same=S.sections.filter(x=>x.name===s.name);return same.length>1?s.name+' '+(same.indexOf(s)+1):s.name}
@@ -1084,16 +1084,17 @@ async function bundleTracks(toHost){
   if(!ctx||(!S.backing&&!compBuf&&!S.stems)){toast('먼저 음원을 넣거나 녹음해 주세요.');return}
   if(T.playing)stop();const end=bundleEnd(),len=Math.ceil(end*48000),files=[],base=baseName();let no=1;
   const add=async(label,fill)=>{busy(true,`트랙 파일 만드는 중… ${label}`);await nextFrame();const b=await renderTrack(len,fill);files.push({name:`${String(no++).padStart(2,'0')} ${label}.wav`,data:encodeWAV24(b)})};
-  if(!S.tr.metro.mute&&S.bpm){const sub=S.tr.metro.sub||1,st=beatSec()/sub;await add('메트로놈',oc=>{const g=oc.createGain();g.gain.value=S.tr.metro.vol;g.connect(oc.destination);
+  if(S.bpm){const sub=S.tr.metro.sub||1,st=beatSec()/sub;await add('메트로놈',oc=>{const g=oc.createGain();g.gain.value=S.tr.metro.vol;g.connect(oc.destination);
     for(let k=0;;k++){const t=S.first+k*st;if(t>=end)break;const onB=k%sub===0,acc=onB&&Math.floor(k/sub)%S.bpb===0,lv=onB?1:.45,o=oc.createOscillator(),e=oc.createGain();o.frequency.value=acc?1760:lv<1?900:1100;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime((acc?.5:.3)*lv,t+.001);e.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(e);e.connect(g);o.start(t);o.stop(t+.06)}})}
-  if(!S.tr.gv.mute&&S.sections.length){await add('가이드 보이스',oc=>{const g=oc.createGain();g.gain.value=S.tr.gv.vol;g.connect(oc.destination);
+  if(S.sections.length){await add('가이드 보이스',oc=>{const g=oc.createGain();g.gain.value=S.tr.gv.vol;g.connect(oc.destination);
     for(const e of guidePlan()){const v=e.v?gvVoice('n',e.v):gvVoice('c',e.n);if(!v)continue;const s=oc.createBufferSource();s.buffer=v.buf;let rate=1;if(e.fit){rate=Math.max(1,Math.min(1.15,v.buf.duration/(beatSec()*.92)))}s.playbackRate.value=rate;s.connect(g);s.start(Math.max(0,e.t-v.pre/rate))}})}
-  if(S.stems){for(const k of STEMS6){const t=trOf('st:'+k);if(t.mute||!S.stems[k])continue;await add(STEM6_NAME[k],oc=>clipsInto(oc,S.stems[k],t.vol))}}
-  else if(S.bkSrc&&!S.tr.bk.mute)await add('음원',oc=>clipsInto(oc,S.bkSrc,dbToG(S.vol.bk)));
-  if(compBuf&&!S.tr.me.mute)await add('내 악기',oc=>{const g=oc.createGain();g.gain.value=dbToG(S.vol.me);g.connect(oc.destination);const s=oc.createBufferSource();s.buffer=compBuf;s.connect(g);s.start(0)});
-  if(!files.length){busy(false);toast('받을 트랙이 없어요. M으로 전부 꺼져 있는지 확인해 주세요.');return}
+  if(S.stems){for(const k of STEMS6){const t=trOf('st:'+k);if(!S.stems[k])continue;await add(STEM6_NAME[k],oc=>clipsInto(oc,S.stems[k],t.vol||1))}}
+  else if(S.bkSrc)await add('음원',oc=>clipsInto(oc,S.bkSrc,dbToG(S.vol.bk)));
+  if(compBuf)await add('내 악기',oc=>{const g=oc.createGain();g.gain.value=dbToG(S.vol.me);g.connect(oc.destination);const s=oc.createBufferSource();s.buffer=compBuf;s.connect(g);s.start(0)});
+  if(!files.length){busy(false);toast('받을 트랙이 없어요.');return}
+  const noGv=!S.sections.length;
   if(toHost){busy(false);try{toHost.postMessage({type:'aoj-guide-files',files:files.map(f=>({name:base+' '+f.name,blob:new Blob([f.data],{type:'audio/wav'})}))},location.origin);toast(`의뢰 글에 트랙 ${files.length}개를 첨부했어요. AOJ Session 창으로 돌아가 확인하세요.`,6000)}catch(e){toast('AOJ Session 창을 찾지 못했어요. 그 창이 열려 있는지 확인해 주세요.',6000)}return}
-  busy(true,'zip 파일로 묶는 중…');await nextFrame();save(makeZip(files),base+' 트랙 24bit 48kHz.zip');busy(false);toast(`트랙 ${files.length}개를 묶어서 받았어요.`,3000)}
+  busy(true,'zip 파일로 묶는 중…');await nextFrame();save(makeZip(files),base+' 트랙 24bit 48kHz.zip');busy(false);toast(`트랙 ${files.length}개를 zip 하나로 받았어요.${noGv?' 파트를 만들지 않아서 가이드 보이스는 빠졌어요.':''}`,4500)}
 (()=>{const host=(window.opener&&!window.opener.closed)?window.opener:(window.parent!==window?window.parent:null);if(!host)return;
   const b=document.createElement('button');b.id='bAttach';b.className='pri';b.textContent='의뢰 글에 첨부하기';b.style.marginLeft='auto';const bk=document.querySelector('a.back');bk.before(b);
   b.onclick=()=>{if(host.closed){toast('AOJ Session 창이 닫혀 있어요.');return}bundleTracks(host).catch(e=>{console.error(e);busy(false);toast('트랙 파일을 만들지 못했어요.')})};
@@ -1173,6 +1174,7 @@ $('#bSaves').onclick=svOpen;
 $('#saveWin').addEventListener('click',e=>{if(e.target===$('#saveWin')){$('#saveWin').close();return}const b=e.target.closest('[data-sv]');if(!b||b.disabled)return;const a=b.dataset.sv;
   if(a==='close')$('#saveWin').close();else if(a==='new')svSave(true);else if(a==='over')svSave(false);else if(a==='load')svLoad(b.dataset.id);
   else if(a==='del'){svDel=b.dataset.id;svRender()}else if(a==='delno'){svDel=null;svRender()}else if(a==='delok')svRemove(b.dataset.id)});
+$('#bZip2').onclick=()=>$('#bZip').click();
 $('#bZip').onclick=()=>bundleTracks().catch(e=>{console.error(e);busy(false);toast('트랙 파일을 만들지 못했어요. 곡이 너무 길면 메모리가 모자랄 수 있어요.')});
 $('#bWavMix').onclick=async()=>{if(!ctx||(!S.backing&&!compBuf)){toast('먼저 음원을 넣거나 녹음해 주세요.');return}busy(true,'소리를 섞는 중…');await nextFrame();const b=await renderMix(0,contentEnd(),false);save(encodeWAV(b),baseName()+' 커버.wav');busy(false)};
 $('#bWavMe').onclick=async()=>{if(!compBuf){toast('먼저 녹음해 주세요.');return}busy(true,'내 악기 소리를 만드는 중…');await nextFrame();const b=await renderMix(0,contentEnd(),true);save(encodeWAV(b),baseName()+' 내 악기.wav');busy(false)};
@@ -1352,9 +1354,8 @@ async function separate(){
   $('#bSep').disabled=false;
 }
 $('#bUnsep').onclick=()=>{if(!S.stems)return;const keep=S.clips;S.backing=S.original;clipsReset();S.clips=keep;relayout();renderBacking();$('#stemList').hidden=true;$('#bUnsep').hidden=true;$('#sepProg').style.display='none';toast('나누기 전 음원으로 되돌렸어요.')};
-function renderStems(){$('#stems').innerHTML=STEMS6.map(k=>`<button type="button" data-stemdl="${k}">${STEM6_NAME[k]} 받기</button>`).join('')}
+function renderStems(){}
 $('#bSep').onclick=separate;
-$('#stems').onclick=e=>{const b=e.target.closest('[data-stemdl]');if(!b)return;const k=b.dataset.stemdl;save(encodeWAV(S.stems[k]),baseName()+' '+STEM6_NAME[k]+'.wav')};
 $('#guideOn').onchange=e=>{S.guideOn=e.target.checked;liveMutes()};
 
 /* ---------- 보정 화면 ---------- */
