@@ -1571,5 +1571,26 @@ Promise.race([rpc('aoj_snapshot',{p_token:TOKEN}),new Promise((_,rej)=>setTimeou
   window.aojHello=()=>send(myState)})();
 showTab(location.hash.slice(1)||'board',true);
 </script>
+<style>
+/* 스크롤바 숨기기: 스크롤할 때만 투명한 막대가 잠깐 보여요 */
+html,body,*{scrollbar-width:none}
+*::-webkit-scrollbar{width:0;height:0;display:none}
+.oscb{position:fixed;z-index:9999;width:5px;border-radius:3px;background:rgba(127,127,140,.45);pointer-events:none;opacity:0;transition:opacity .35s ease;will-change:transform,opacity}
+.oscb.on{opacity:1;transition:opacity .08s ease}
+@media (prefers-reduced-motion:reduce){.oscb,.oscb.on{transition:none}}
+</style>
+<script>
+(()=>{const bars=new Map();
+  const barOf=el=>{let b=bars.get(el);if(!b){b=document.createElement('div');b.className='oscb';document.body.appendChild(b);bars.set(el,b)}return b};
+  function show(el){const doc=el===document||el===document.documentElement||el===document.body,sc=doc?document.scrollingElement:el;
+    const sh=sc.scrollHeight,ch=doc?innerHeight:sc.clientHeight;if(sh<=ch+1)return;
+    const r=doc?{top:0,right:innerWidth,height:innerHeight}:sc.getBoundingClientRect(),top=Math.max(0,r.top),bot=Math.min(innerHeight,r.top+r.height),vis=bot-top;if(vis<30)return;
+    const h=Math.max(24,vis*ch/sh),y=top+(vis-h)*(sc.scrollTop/(sh-ch)),b=barOf(doc?document:el);
+    b.style.height=h+'px';b.style.left=(r.right-7)+'px';b.style.top='0px';b.style.transform=`translateY(${y}px)`;b.classList.add('on');
+    clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('on'),700)}
+  addEventListener('scroll',e=>show(e.target),{capture:true,passive:true});
+  setInterval(()=>{for(const[el,b]of bars)if(el!==document&&!el.isConnected){b.remove();bars.delete(el)}},5000);
+})();
+</script>
 </body>
 </html>
