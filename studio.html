@@ -113,8 +113,17 @@ body.recording .logo i{animation:rled 1s steps(1) infinite}
 .svItem .nm{flex:1;min-width:0}.svItem .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.svItem .nm small{color:var(--dim);font-size:12px}
 .svItem button{font-size:12px;padding:5px 10px}.svItem button.del{color:var(--red)}.svItem button.del.sure{background:var(--red);color:#fff;border-color:var(--red)}
 .svMsg{color:var(--dim);font-size:13px;margin:8px 0 0;min-height:1.4em}
-#gxFrame{display:block;width:100%;height:1900px;border:0;border-radius:14px;background:#04050a;margin:12px 0 18px}
-body.mixstep #main{grid-template-columns:minmax(0,1fr)}body.mixstep #pvCard{display:none}
+#gxFrame{display:block;width:100%;height:1900px;border:0;background:transparent;margin:0 0 12px;color-scheme:dark}
+body.mixstep #main{grid-template-columns:minmax(0,1fr)}body.mixstep #pvCard,body.mixstep #tlWrap{display:none}
+.pane[data-pane="3"].on{background:none;border:0;box-shadow:none;padding:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+.mixhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 10px;padding:12px 16px;border-radius:var(--r);background:var(--panel);border:1px solid rgba(0,0,0,.55);box-shadow:var(--shadow);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.mixt h2{margin:0;font-size:18px}.mixt p{margin:2px 0 0;font-size:12.5px}
+.mixact{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mixchip{display:inline-flex;align-items:center;gap:8px;padding:4px 4px 4px 10px;border-radius:999px;background:rgba(127,216,166,.1);border:1px solid rgba(127,216,166,.35);font-size:12.5px;color:var(--green)}
+.mixchip[hidden]{display:none}
+.mixchip i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+.mixchip button{font-size:12px;padding:3px 10px;min-height:0;border-radius:999px}
+.mixfiles h3{margin-top:0}
 #secMenu{position:absolute;z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:min(340px,100%);padding:8px;border-radius:12px;background:rgba(22,23,38,.97);border:1px solid rgba(0,0,0,.7);box-shadow:0 0 0 1px rgba(226,230,255,.07),0 20px 40px -12px rgba(0,0,0,.95);backdrop-filter:blur(12px)}
 #secMenu[hidden]{display:none}
 #secMenu p{grid-column:1/-1;margin:0 0 4px;font-size:12px;color:var(--dim)}
@@ -314,10 +323,10 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
 
   <!-- 3 -->
   <div class="pane card" data-pane="3">
-    <h2>Mixing &amp; Mastering</h2>
-    <p class="lead">트랙에 올라간 소리를 제네시스(Genesis)로 보내 믹싱과 마스터링을 해요. 다 되면 제네시스 위쪽 <b>Apply to Studio</b>를 누르면 그 소리가 영상과 섞은 소리 파일에 쓰여요.</p>
-    <div class="row"><button class="pri" id="bMixSend">지금 트랙을 제네시스로 보내기</button><span class="k" id="mixInfo"></span></div>
-    <div class="row" id="mixMasterRow" hidden><span class="k" id="mixMaster" style="color:var(--green)"></span><button id="bMixClear">마스터 지우기 (원래 소리로)</button></div>
+    <div class="mixhead">
+      <div class="mixt"><h2>Mixing &amp; Mastering</h2><p class="k">트랙을 제네시스로 보내 믹스하고, 끝나면 <b>Apply to Studio</b>로 영상에 쓸 소리를 정해요.</p></div>
+      <div class="mixact"><span class="k" id="mixInfo"></span><span class="mixchip" id="mixMasterRow" hidden><i></i><span id="mixMaster"></span><button id="bMixClear">지우기</button></span><button id="bMixSend">트랙 다시 보내기</button></div>
+    </div>
     <iframe id="gxFrame" title="Genesis 믹싱과 마스터링" src="about:blank"></iframe>
     <div id="legacyFix" hidden>
     <h3>박자 보정</h3>
@@ -336,10 +345,12 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
     <div class="row"><label>내 악기</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="fxMe" checked> 낮은 잡음 자르기 + 소리 고르게 누르기</label></div>
     <div class="row"><label>마무리</label><select id="fxMaster"><option value="0">하지 않기</option><option value="1" selected>보통 (자연스럽게)</option><option value="2">크게 (유튜브용으로 꽉 차게)</option></select></div>
     </div>
+    <div class="card mixfiles">
     <h3>소리 파일 받기</h3>
     <div class="row"><button id="bWavMix">섞은 소리 받기 (wav)</button><button id="bWavMe">내 악기만 받기 (wav)</button></div>
     <div class="row"><button class="pri" id="bZip">트랙 전부 묶어서 받기 (zip)</button></div>
-    <p class="note">위 트랙에 올라간 소리를 자르고 옮긴 그대로, 트랙마다 파일 하나씩 묶어서 받아요. 모두 24비트, 48000Hz wav이고 0초부터 같은 길이라서 다른 프로그램에 그대로 올리면 위치가 딱 맞아요. M으로 꺼 둔 트랙도 빠짐없이 들어가고, 트랙 크기는 그대로 들어가요. 가이드 보이스는 파트를 만들었을 때만 들어가요.</p>
+    <p class="note mixnote">위 트랙에 올라간 소리를 자르고 옮긴 그대로, 트랙마다 파일 하나씩 묶어서 받아요. 모두 24비트, 48000Hz wav이고 0초부터 같은 길이라서 다른 프로그램에 그대로 올리면 위치가 딱 맞아요. M으로 꺼 둔 트랙도 빠짐없이 들어가고, 트랙 크기는 그대로 들어가요. 가이드 보이스는 파트를 만들었을 때만 들어가요.</p>
+    </div>
       </div>
 
   <!-- 4 -->
@@ -1200,9 +1211,9 @@ async function mixSend(){if(!GX.ready){toast('제네시스가 아직 열리는 �
     const chs=[b.getChannelData(0).slice(),b.getChannelData(1).slice()];tracks.push({name:t.label,chs});tr.push(chs[0].buffer,chs[1].buffer)}
   busy(false);if(!tracks.length){$('#mixInfo').textContent='보낼 트랙이 없어요.';return}
   $('#gxFrame').contentWindow.postMessage({type:'aoj-mix-tracks',tracks,bpm:S.bpm,sr:SRm},location.origin,tr);GX.sent=true;
-  $('#mixInfo').textContent=`트랙 ${tracks.length}개를 보냈어요. 메트로놈과 가이드 보이스는 빼고 보내요.`}
+  $('#mixInfo').textContent=`트랙 ${tracks.length}개 보냄 (메트로놈·가이드 보이스 제외)`}
 function mixClear(quiet){if(!S.mastered)return;S.mastered=null;$('#mixMasterRow').hidden=true;if(!quiet)toast('마스터를 지웠어요. 영상과 섞은 소리는 원래 소리로 만들어져요.')}
-function mixShow(m){const d=new Date();$('#mixMaster').textContent=`마스터 적용됨 (${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}, ${m.lufs.toFixed(1)} LUFS). 영상과 섞은 소리 파일에 이 소리가 쓰여요.`;$('#mixMasterRow').hidden=false}
+function mixShow(m){const d=new Date();$('#mixMaster').textContent=`마스터 적용됨 · ${m.lufs.toFixed(1)} LUFS · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;$('#mixMaster').title='영상과 섞은 소리 파일에 이 마스터가 쓰여요';$('#mixMasterRow').hidden=false}
 $('#bMixSend').onclick=()=>mixSend().catch(e=>{console.error(e);busy(false);toast('트랙을 보내지 못했어요.')});
 $('#bMixClear').onclick=()=>mixClear(false);
 addEventListener('message',e=>{const f=$('#gxFrame');if(!f||e.source!==f.contentWindow||e.origin!==location.origin)return;const d=e.data;if(!d)return;
