@@ -18,12 +18,22 @@ use std::sync::Arc;
 pub const LT_N: i64 = 5;
 pub const LT_STEP: f64 = 0.4;
 
+/// 멀티트랙 하나. 크기와 음소거는 Core.stem_g 로 바로 바뀜
+pub struct Stem {
+    pub id: u32,
+    /// 1 모노, 2 스테레오 (0 = 전에 받은 것을 그대로 씀)
+    pub ch: usize,
+    pub d: Vec<i16>,
+}
+pub const STEMS: usize = 24;
+
 pub struct Guide {
     /// 스테레오로 번갈아 놓인 표본 (L R L R ...), 가이드 0초 = 스튜디오 타임라인 0초
     pub data: Arc<Vec<f32>>,
     /// 전에 녹음한 내 악기 (me_ch 채널이 번갈아 놓임, 없으면 빈 칸). 다시 녹음하는 구간에서는 들리지 않아요
     pub me: Arc<Vec<f32>>,
     pub me_ch: usize,
+    pub stems: Arc<Vec<Arc<Stem>>>,
     /// 녹음한 미디 (가이드 위치 표본, 메시지). 시간 순서
     pub midi: Arc<Vec<(i64, [u8; 3])>>,
     pub frames: u64,
@@ -33,7 +43,7 @@ pub struct Guide {
 }
 impl Guide {
     pub fn empty() -> Self {
-        Guide { data: Arc::default(), me: Arc::default(), me_ch: 1, midi: Arc::default(), frames: 0, bpm: 120.0, first: 0.0, bpb: 4 }
+        Guide { data: Arc::default(), me: Arc::default(), me_ch: 1, midi: Arc::default(), stems: Arc::default(), frames: 0, bpm: 120.0, first: 0.0, bpb: 4 }
     }
     /// 가이드 위치 g 의 소리 (다시 녹음하는 구간이면 전에 녹음한 것은 뺌)
     #[inline]
@@ -42,12 +52,33 @@ impl Guide {
             return (0.0, 0.0);
         }
         let k = g as usize * 2;
-        let (mut l, mut r) = (self.data[k], self.data[k + 1]);
+        let (mut l, mut r) = self.data.get(k..k + 2).map_or((0.0, 0.0), |v| (v[0], v[1]));
         if !(g >= off.0 && g < off.1) {
             let k = g as usize * self.me_ch;
             if let (Some(a), Some(b)) = (self.me.get(k), self.me.get(k + self.me_ch - 1)) {
                 l += a;
                 r += b;
+            }
+        }
+        (l, r)
+    }
+    /// 멀티트랙을 섞음. now 는 뚝 소리가 안 나게 to 로 천천히 따라감
+    #[inline]
+    fn mix(&self, g: i64, now: &mut [f32; STEMS], to: &[f32; STEMS]) -> (f32, f32) {
+        let (mut l, mut r) = (0.0, 0.0);
+        if g < 0 {
+            return (l, r);
+        }
+        for (i, s) in self.stems.iter().enumerate().take(STEMS) {
+            now[i] += (to[i] - now[i]) * 0.004;
+            if now[i] < 1e-4 {
+                continue;
+            }
+            let k = g as usize * s.ch;
+            if let (Some(a), Some(b)) = (s.d.get(k), s.d.get(k + s.ch - 1)) {
+                let v = now[i] / 32768.0;
+                l += *a as f32 * v;
+                r += *b as f32 * v;
             }
         }
         (l, r)
@@ -122,6 +153,7 @@ pub struct Core {
     /// 말하기용 입력 번호 (녹음에는 안 들어가고 상대에게만 들림). 255 = 없음
     pub talk_in: AtomicU8,
     pub talk_lv: AtomicU32,
+    pub stem_g: [AtomicU32; STEMS],
     /// 상대방에게 보낼 소리(가이드 + 연주)를 만들지
     pub air_on: AtomicBool,
     pub air_gain: AtomicU32,
@@ -187,6 +219,7 @@ impl Core {
             cap_lv: Default::default(),
             talk_in: AtomicU8::new(255),
             talk_lv: AtomicU32::new(0),
+            stem_g: Default::default(),
             air_on: AtomicBool::new(false),
             air_gain: AtomicU32::new(1.0f32.to_bits()),
             talk_gain: AtomicU32::new(1.0f32.to_bits()),
@@ -212,6 +245,9 @@ impl Core {
         Some(r.frame as i64 + ((t - r.time) * sr).round() as i64)
     }
 
+    fn stem_gains(&self) -> [f32; STEMS] {
+        std::array::from_fn(|i| f32a(&self.stem_g[i]))
+    }
     /// 이 순간 들리던 가이드 위치(초). 미디 건반을 누른 시각을 곡 위치로 바꿀 때 씀
     pub fn heard_now(&self) -> Option<f64> {
         let off = f64::from_bits(self.clk.load(Relaxed));
@@ -252,6 +288,7 @@ pub struct OutState {
     pub syn: Synth,
     /// 녹음한 미디를 다시 들려주는 소리
     pub pb: Player,
+    pub sg: [f32; STEMS],
 }
 
 /// 입력 콜백 쪽 상태
@@ -263,6 +300,7 @@ pub struct InState {
     pub tmp: Vec<f32>,
     /// 다음 버퍼 첫 표본이 들릴 출력 번호 (시각을 못 읽었을 때 이어서 씀)
     pub next_out: i64,
+    pub sg: [f32; STEMS],
 }
 
 /// interleaved 출력 버퍼를 채움. playback_time = 첫 표본이 스피커로 나가는 시각(초)
@@ -339,6 +377,7 @@ pub fn process_output(core: &Core, st: &mut OutState, out: &mut [f32], channels:
     st.syn.set_tone(tone);
     st.pb.syn.set_tone(tone);
     let guide = core.guide.load();
+    let sg = core.stem_gains();
     let playing = core.playing.load(Acquire);
     let stop_at = core.stop_at.load(Acquire);
     let start_g = core.play_start_guide.load(Acquire);
@@ -385,6 +424,9 @@ pub fn process_output(core: &Core, st: &mut OutState, out: &mut [f32], channels:
             }
             if g >= start_g && g >= 0 && (g as u64) < guide.frames {
                 (l, r) = guide.at(g, me_off);
+                let s = guide.mix(g, &mut st.sg, &sg);
+                l += s.0;
+                r += s.1;
             } else if g >= 0 && guide.frames > 0 && g as u64 >= guide.frames {
                 core.end_req.store(true, Release);
             }
@@ -494,6 +536,7 @@ pub fn process_input(core: &Core, st: &mut InState, inp: &[f32], channels: usize
     if core.air_on.load(Relaxed) {
         // 연주자가 들은 대로: 이 소리가 들어온 순간 들리던 가이드 위치에 맞춰 섞음
         let guide = core.guide.load();
+        let sg = core.stem_gains();
         let sr = core.sr.load(Relaxed) as f64;
         let playing = core.playing.load(Acquire);
         let g0 = core.guide_pos_of_out(heard - core.corr.load(Relaxed));
@@ -508,6 +551,9 @@ pub fn process_input(core: &Core, st: &mut InState, inp: &[f32], channels: usize
                 let g = g0 + f as i64;
                 if g >= start {
                     (l, r) = guide.at(g, off);
+                    let s = guide.mix(g, &mut st.sg, &sg);
+                    l += s.0;
+                    r += s.1;
                     if g >= cf && g < ct {
                         let s = guide.click(g, sr);
                         l += s;
@@ -624,8 +670,8 @@ mod tests {
         let (mp, mc) = HeapRb::<f32>::new(8192).split();
         let (rp, mut rc) = HeapRb::<f32>::new(count + 1024).split();
         let (ap, mut ac) = HeapRb::<f32>::new(count * 2 + 4096).split();
-        let mut os = OutState { mon: mc, rv: Reverb::new(48000), mon_buf: vec![], talk: HeapRb::new(16).split().1, talking: false, midi: HeapRb::new(16).split().1, syn: Synth::new(48000), pb: Player::new(48000) };
-        let mut is = InState { mon: mp, rec: rp, mono: vec![], air: ap, tmp: vec![], next_out: 0 };
+        let mut os = OutState { mon: mc, rv: Reverb::new(48000), mon_buf: vec![], talk: HeapRb::new(16).split().1, talking: false, midi: HeapRb::new(16).split().1, syn: Synth::new(48000), pb: Player::new(48000), sg: [0.0; STEMS] };
+        let mut is = InState { mon: mp, rec: rp, mono: vec![], air: ap, tmp: vec![], next_out: 0, sg: [0.0; STEMS] };
         let block = 64;
         let mut all_out: Vec<f32> = vec![0.0; hidden];
         let mut n = 0;
@@ -681,7 +727,7 @@ mod tests {
                 let mut d = vec![0.0f32; 48000 * 4];
                 d[48000 * 2] = 1.0;
                 d[48000 * 2 + 1] = 1.0;
-                c.guide.store(Arc::new(Guide { data: Arc::new(d), me: Arc::default(), me_ch: 1, midi: Arc::default(), frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
+                c.guide.store(Arc::new(Guide { data: Arc::new(d), me: Arc::default(), me_ch: 1, midi: Arc::default(), stems: Arc::default(), frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
                 c.monitor.store(0, Release);
                 c.play_start_guide.store(24000, Release);
                 c.playing.store(true, Release);
@@ -701,7 +747,7 @@ mod tests {
             0,
             72000,
             |c| {
-                c.guide.store(Arc::new(Guide { data: Arc::new(vec![0.0; 192000]), me: Arc::new(vec![0.5; 96000]), me_ch: 1, midi: Arc::default(), frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
+                c.guide.store(Arc::new(Guide { data: Arc::new(vec![0.0; 192000]), me: Arc::new(vec![0.5; 96000]), me_ch: 1, midi: Arc::default(), stems: Arc::default(), frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
                 c.monitor.store(0, Release);
                 c.me_off_from.store(24000, Release);
                 c.me_off_to.store(48000, Release);
@@ -725,7 +771,7 @@ mod tests {
             hidden,
             96000,
             |c| {
-                c.guide.store(Arc::new(Guide { data: Arc::new(d.clone()), me: Arc::default(), me_ch: 1, midi: Arc::default(), frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
+                c.guide.store(Arc::new(Guide { data: Arc::new(d.clone()), me: Arc::default(), me_ch: 1, midi: Arc::default(), stems: Arc::default(), frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
                 c.monitor.store(0, Release);
                 c.corr.store(hidden as i64, Release);
                 c.n_cap.store(3, Release);
@@ -760,9 +806,9 @@ mod tests {
             core.play_start_guide.store(from, Release);
             core.me_off_from.store(off.0, Release);
             core.me_off_to.store(off.1, Release);
-            core.guide.store(Arc::new(Guide { data: Arc::new(vec![0.0; 192000]), me: Arc::default(), me_ch: 1, midi: Arc::new(ev.clone()), frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
+            core.guide.store(Arc::new(Guide { data: Arc::new(vec![0.0; 192000]), me: Arc::default(), me_ch: 1, midi: Arc::new(ev.clone()), stems: Arc::default(), frames: 96000, bpm: 0.0, first: 0.0, bpb: 4 }));
             core.playing.store(true, Release);
-            let mut os = OutState { mon: HeapRb::new(16).split().1, rv: Reverb::new(48000), mon_buf: vec![], talk: HeapRb::new(16).split().1, talking: false, midi: HeapRb::new(16).split().1, syn: Synth::new(48000), pb: Player::new(48000) };
+            let mut os = OutState { mon: HeapRb::new(16).split().1, rv: Reverb::new(48000), mon_buf: vec![], talk: HeapRb::new(16).split().1, talking: false, midi: HeapRb::new(16).split().1, syn: Synth::new(48000), pb: Player::new(48000), sg: [0.0; STEMS] };
             let mut all = vec![];
             for k in 0..300 {
                 let mut o = vec![0.0; 512];
@@ -785,7 +831,7 @@ mod tests {
                 48000,
                 |c| {
                     // 되돌아온 소리(0.4)가 두 입력에 똑같이 들어감. 3번은 없는 입력이라 녹음은 조용함
-                    c.guide.store(Arc::new(Guide { data: Arc::new(vec![0.0; 96000]), me: Arc::default(), me_ch: 1, midi: Arc::default(), frames: 48000, bpm: 0.0, first: 0.0, bpb: 4 }));
+                    c.guide.store(Arc::new(Guide { data: Arc::new(vec![0.0; 96000]), me: Arc::default(), me_ch: 1, midi: Arc::default(), stems: Arc::default(), frames: 48000, bpm: 0.0, first: 0.0, bpb: 4 }));
                     c.monitor.store(0, Release);
                     c.lt_start.store(1000, Release);
                     c.n_cap.store(1, Release);
@@ -802,5 +848,31 @@ mod tests {
             assert_eq!(pk(&air) > 0.0, want > 0.0, "{cap} {tk}");
             assert_eq!(pk(&rec) > 0.0, cap == 0);
         }
+    }
+
+    #[test]
+    fn stems_mix_with_their_own_volume() {
+        // 모노(0.5)와 스테레오(왼 0.25, 오른 -0.25) 트랙. 크기를 바꾸면 그대로 반영되고, 짧은 트랙 뒤는 조용함
+        let q = |v: f32| (v * 32768.0) as i16;
+        let g = Guide { data: Arc::default(), me: Arc::default(), me_ch: 1, midi: Arc::default(), frames: 96000, bpm: 0.0, first: 0.0, bpb: 4, stems: Arc::new(vec![Arc::new(Stem { id: 1, ch: 1, d: vec![q(0.5); 40000] }), Arc::new(Stem { id: 2, ch: 2, d: [q(0.25), q(-0.25)].repeat(96000) })]) };
+        let mut now = [0.0; STEMS];
+        let mut to = [0.0; STEMS];
+        (to[0], to[1]) = (1.0, 2.0);
+        let mut at = (0.0, 0.0);
+        for k in 0..20000 {
+            at = g.mix(k, &mut now, &to);
+        }
+        assert!((at.0 - 1.0).abs() < 1e-3 && at.1.abs() < 1e-3, "{at:?}");
+        to[0] = 0.0;
+        for k in 20000..40000 {
+            at = g.mix(k, &mut now, &to);
+        }
+        assert!((at.0 - 0.5).abs() < 1e-3 && (at.1 + 0.5).abs() < 1e-3);
+        to = [1.0; STEMS];
+        for k in 60000..90000 {
+            at = g.mix(k, &mut now, &to);
+        }
+        assert!((at.0 - 0.25).abs() < 1e-3);
+        assert_eq!(g.at(5, (0, 0)), (0.0, 0.0));
     }
 }

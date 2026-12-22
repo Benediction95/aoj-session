@@ -1,6 +1,7 @@
 //! 장치를 열고, 가이드 재생·녹음·지연 측정을 이끄는 쓰레드.
 use crate::hub::{Cmd, Hub, Out};
 use crate::reverb::Reverb;
+use crate::rt::STEMS;
 use crate::rt::{self, analyze_latency, process_input, process_output, Guide, InState, OutState};
 use crate::room::{mix_gain, Room, Track, MAX_CH};
 use crate::server::{TAG_AIR, TAG_AUDIO, TAG_FILE, TAG_VIDEO};
@@ -329,8 +330,8 @@ impl Engine {
         self.core.out_ref.lock().valid = false;
         self.sr = sr;
         (
-            InState { mon: mp, rec: rp, mono: Vec::with_capacity(8192), air: ap, tmp: Vec::with_capacity(8192 * MAX_CH), next_out: 0 },
-            OutState { mon: mc, rv: Reverb::new(sr), mon_buf: Vec::with_capacity(8192), talk: tc, talking: false, midi: kc, syn: Synth::new(sr), pb: rt::Player::new(sr) },
+            InState { mon: mp, rec: rp, mono: Vec::with_capacity(8192), air: ap, tmp: Vec::with_capacity(8192 * MAX_CH), next_out: 0, sg: [0.0; STEMS] },
+            OutState { mon: mc, rv: Reverb::new(sr), mon_buf: Vec::with_capacity(8192), talk: tc, talking: false, midi: kc, syn: Synth::new(sr), pb: rt::Player::new(sr), sg: [0.0; STEMS] },
         )
     }
 
@@ -680,14 +681,7 @@ impl Engine {
         let sr = self.sr as f64;
         let midi: Vec<(i64, [u8; 3])> = r.comp_midi().into_iter().map(|(t, m)| ((t * sr).round() as i64, m)).collect();
         let frames = g.frames.max((me.len() / 2) as u64).max(midi.last().map_or(0, |e| e.0.max(0) as u64 + self.sr as u64));
-        let data = if frames > g.data.len() as u64 / 2 {
-            let mut d = (*g.data).clone();
-            d.resize(frames as usize * 2, 0.0);
-            Arc::new(d)
-        } else {
-            g.data.clone()
-        };
-        self.core.guide.store(Arc::new(Guide { data, me: Arc::new(me), me_ch: 2, midi: Arc::new(midi), frames, bpm: g.bpm, first: g.first, bpb: g.bpb }));
+        self.core.guide.store(Arc::new(Guide { data: g.data.clone(), stems: g.stems.clone(), me: Arc::new(me), me_ch: 2, midi: Arc::new(midi), frames, bpm: g.bpm, first: g.first, bpb: g.bpb }));
     }
     fn finish_room(&mut self, a: f64, b: f64, punch: bool) {
         self.drain();
@@ -908,7 +902,12 @@ impl Engine {
     fn cmd(&mut self, c: Cmd) {
         match c {
             Cmd::Json(v) => self.json(&v),
-            Cmd::Guide(g, title) => {
+            Cmd::Guide(mut g, title) => {
+                // 다시 보내지 않은 트랙은 지금 가진 것에서 찾아 씀
+                if g.stems.iter().any(|s| s.ch == 0) {
+                    let old = self.core.guide.load();
+                    g.stems = Arc::new(g.stems.iter().filter_map(|s| if s.ch > 0 { Some(s.clone()) } else { old.stems.iter().find(|o| o.id == s.id).cloned() }).collect());
+                }
                 if !matches!(self.phase, Phase::Idle) {
                     self.halt();
                 }
@@ -954,6 +953,13 @@ impl Engine {
             "midi_test" if self.fake && busy => {
                 let b: Vec<u8> = v["m"].as_array().map(|a| a.iter().filter_map(|x| x.as_u64().map(|x| x as u8)).collect()).unwrap_or_default();
                 midi_in(&self.core, &self.midi, &b);
+            }
+            // 트랙마다의 크기 (재생하거나 녹음하는 중에도 바로 바뀜)
+            "mix" => {
+                for i in 0..STEMS {
+                    let v = v["g"][i].as_f64().unwrap_or(0.0).clamp(0.0, 4.0);
+                    rt::set_f32(&self.core.stem_g[i], v as f32);
+                }
             }
             "air" => self.core.air_on.store(v["on"] == true && self.room.is_some(), Release),
             "file" => self.file_part(v["i"].as_u64().unwrap_or(99) as usize, v["off"].as_u64().unwrap_or(0)),
@@ -1016,6 +1022,7 @@ impl Engine {
                     me: g.me.clone(),
                     me_ch: g.me_ch,
                     midi: g.midi.clone(),
+                    stems: g.stems.clone(),
                     frames: g.frames,
                     bpm: num("bpm").unwrap_or(g.bpm).clamp(20.0, 400.0),
                     first: num("first").unwrap_or(g.first),

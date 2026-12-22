@@ -102,7 +102,12 @@ label.f>*{color:var(--text);width:100%;min-width:0}
 #time{font:600 25px/1 var(--display);font-variant-numeric:tabular-nums;min-width:118px}
 #time small{display:block;font-size:12px;font-weight:500;color:var(--dim);margin-top:4px}
 #phase{font-size:13px;color:var(--dim)}body.rec #phase{color:var(--ply);font-weight:700}
-#tl{position:relative;flex:1 0 220px;min-height:220px;overflow:auto;border-radius:var(--r);background:var(--well);box-shadow:0 1px 4px rgba(0,0,0,.8) inset,0 0 0 1px var(--line);outline-offset:-2px}
+#tw{flex:1 0 260px;min-height:260px;display:flex;border-radius:var(--r);overflow:hidden;background:var(--well);box-shadow:0 1px 4px rgba(0,0,0,.8) inset,0 0 0 1px var(--line)}
+#hd{flex:none;width:232px;overflow:hidden;border-right:1px solid var(--line2);background:rgba(28,29,48,.72)}
+.hr{height:54px;padding:5px 10px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:1px}.hr.off{opacity:.62}.tkr{box-shadow:inset 3px 0 #b48cff}
+.hn{display:flex;gap:4px;align-items:center}.hn b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.hn button{padding:1px 7px;font-size:12px;border-radius:6px}
+.hn [data-k=m].on{background:#7a3430;color:#ffd9d5;box-shadow:none}.hn [data-k=s].on{background:#6d5a1c;color:#ffeaa8;box-shadow:none}.hr input[type=range]{height:20px}
+#tl{position:relative;flex:1;min-width:0;overflow:auto;outline-offset:-2px}
 #tl.director{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='24'%3E%3Cpath d='M2 1l16 13-8 .8L6 22z' fill='%2335d07f' stroke='%23000'/%3E%3C/svg%3E") 2 1,default}
 #tl.player{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='24'%3E%3Cpath d='M2 1l16 13-8 .8L6 22z' fill='%23ff4f45' stroke='%23000'/%3E%3C/svg%3E") 2 1,default}
 #inner{position:relative;min-height:100%}
@@ -110,9 +115,6 @@ label.f>*{color:var(--text);width:100%;min-width:0}
 .cur{position:absolute;left:0;top:0;z-index:3;pointer-events:none;color:var(--c);transition:transform .06s linear;will-change:transform}
 .cur svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
 .cur span{position:absolute;left:16px;top:17px;background:var(--c);color:#0b0c14;font-size:12px;font-weight:700;padding:1px 7px;border-radius:3px 9px 9px 9px;white-space:nowrap}
-#takes{display:grid;gap:6px}
-.tk{display:flex;gap:10px;align-items:center;padding:7px 12px;background:var(--panel);border-radius:9px;flex-wrap:wrap}
-.tk.off{opacity:.55}.tk button{padding:4px 10px;font-size:13px}
 .lv{display:flex;gap:10px;flex-wrap:wrap}.lv div{width:92px;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pane{padding:14px 16px;border-bottom:1px solid var(--line);display:grid;gap:10px}
 .vol{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;font-size:13px;color:var(--dim)}
@@ -123,7 +125,7 @@ label.f>*{color:var(--text);width:100%;min-width:0}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:20;background:#23253c;border-radius:10px;padding:11px 18px;box-shadow:0 12px 30px rgba(0,0,0,.6);max-width:min(92vw,560px)}
 .files{display:grid;gap:6px;font-size:13px}.files a{overflow-wrap:anywhere}
 progress{width:100%;height:6px;accent-color:var(--amber)}
-@media(max-width:900px){#room{grid-template-columns:1fr;height:auto}#main{overflow:visible}#side{border-left:0;border-top:1px solid var(--line)}#msgs{max-height:300px}#tl{min-height:300px;touch-action:pan-x pan-y}
+@media(max-width:900px){#room{grid-template-columns:1fr;height:auto}#main{overflow:visible}#side{border-left:0;border-top:1px solid var(--line)}#msgs{max-height:300px}#tl{touch-action:pan-x pan-y}
  .form{grid-template-columns:1fr}.inst{grid-template-columns:repeat(3,1fr)}.trk{grid-template-columns:20px 1fr auto}.trk .chs{grid-column:2/4}.trk .mts{grid-column:2/4}.trk .x{grid-row:1;grid-column:3}}
 @media(prefers-reduced-motion:reduce){.cur{transition:none}}
 </style>
@@ -250,6 +252,6 @@ function detectTempo(buf, bpb, compound){
 
 
 </script>
-<script src="room.js?v=5"></script>
+<script src="room.js?v=6"></script>
 </body>
 </html>

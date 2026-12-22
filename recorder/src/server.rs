@@ -1,6 +1,6 @@
 //! 내 컴퓨터 안(127.0.0.1)에서만 열리는 웹소켓. 허락된 주소의 페이지만 연결할 수 있어요.
 use crate::hub::{Cmd, Hub, Out};
-use crate::rt::Guide;
+use crate::rt::{Guide, Stem, STEMS};
 use crossbeam_channel::{unbounded, Sender};
 use serde_json::{json, Value};
 use std::io::ErrorKind;
@@ -25,6 +25,9 @@ pub const TAG_VIDEO: u8 = 4;
 pub const TAG_UI_VIDEO: u8 = 5;
 pub const TAG_AIR: u8 = 6;
 pub const TAG_FILE: u8 = 7;
+pub const TAG_STEM: u8 = 8;
+/// 멀티트랙을 모두 합친 최대 표본 수 (16비트라서 약 1.2GB)
+const MAX_STEM: usize = 600_000_000;
 
 pub fn origin_ok(origin: Option<&str>, dev: bool) -> bool {
     match origin {
@@ -71,6 +74,7 @@ fn client(s: TcpStream, id: u64, hub: &Arc<Hub>, tx: &Sender<Cmd>, dev: bool) ->
     ws.get_mut().set_write_timeout(Some(Duration::from_secs(20))).ok()?;
     let (otx, orx) = unbounded::<Out>();
     let mut guide: Option<(Vec<f32>, Vec<f32>, u64, Value)> = None;
+    let mut stems: Vec<Stem> = vec![];
     loop {
         match ws.read() {
             Ok(Message::Text(t)) => {
@@ -94,14 +98,19 @@ fn client(s: TcpStream, id: u64, hub: &Arc<Hub>, tx: &Sender<Cmd>, dev: bool) ->
                     "guide_begin" => {
                         let n = v["frames"].as_u64().unwrap_or(0);
                         guide = (n > 0 && n <= MAX_FRAMES).then(|| (Vec::with_capacity(n as usize * 2), vec![], n, v));
+                        // 멀티트랙: ch 가 없으면 프로그램이 이미 가진 것(id)을 그대로 씀
+                        stems = guide.iter().flat_map(|g| g.3["stems"].as_array().into_iter().flatten()).take(STEMS).map(|s| Stem { id: s["id"].as_u64().unwrap_or(0) as u32, ch: s["ch"].as_u64().unwrap_or(0).min(2) as usize, d: vec![] }).collect();
                     }
                     "guide_end" => {
                         if let Some((mut d, me, n, m)) = guide.take() {
-                            d.resize(n as usize * 2, 0.0);
+                            if stems.is_empty() {
+                                d.resize(n as usize * 2, 0.0);
+                            }
                             let g = Guide {
                                 data: Arc::new(d),
                                 me: Arc::new(me),
                                 me_ch: 1,
+                                stems: Arc::new(std::mem::take(&mut stems).into_iter().map(Arc::new).collect()),
                                 midi: Arc::default(),
                                 frames: n,
                                 bpm: m["bpm"].as_f64().unwrap_or(120.0).clamp(20.0, 400.0),
@@ -123,6 +132,13 @@ fn client(s: TcpStream, id: u64, hub: &Arc<Hub>, tx: &Sender<Cmd>, dev: bool) ->
                         let (d, w) = if b[1] == 1 { (me, 1) } else { (d, 2) };
                         let room = (*n as usize * w).saturating_sub(d.len());
                         d.extend(b[4..].chunks_exact(4).take(room).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])));
+                    }
+                }
+                TAG_STEM => {
+                    let used: usize = stems.iter().map(|s| s.d.len()).sum();
+                    if let (Some((_, _, n, _)), Some(s)) = (guide.as_ref(), stems.get_mut(b[1] as usize)) {
+                        let room = (*n as usize * s.ch).saturating_sub(s.d.len()).min(MAX_STEM.saturating_sub(used));
+                        s.d.extend(b[4..].chunks_exact(2).take(room).map(|c| i16::from_le_bytes([c[0], c[1]])));
                     }
                 }
                 TAG_TALK if b.len() < 1 << 18 => {
