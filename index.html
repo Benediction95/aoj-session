@@ -261,10 +261,13 @@ body[data-tab=room] .wrap{max-width:1180px}
 #contests{display:none}
 body[data-tab=board] #contests{display:block;margin-top:0;padding:16px}
 @media (max-width:1099px){body[data-tab=board] #contests{order:-1;margin-bottom:12px}}
-@media (min-width:1100px){body[data-tab=board] .wrap{grid-template-columns:270px minmax(0,1fr) 360px!important;max-width:1840px;grid-template-areas:"ct bd sd" "mm bd sd";grid-template-rows:auto 1fr}
+@media (min-width:1100px){body[data-tab=board] .wrap{grid-template-columns:270px minmax(0,1fr) 360px!important;max-width:1840px;grid-template-areas:"mm bd sd" "ct bd sd";grid-template-rows:auto 1fr}
   body[data-tab=board] #contests{grid-area:ct}body[data-tab=board] #members{grid-area:mm;align-self:start}body[data-tab=board] #boardBox{grid-area:bd}body[data-tab=board] #side{grid-area:sd}
   body[data-tab=board] #members,body[data-tab=board] #side{display:block}body[data-tab=board] #members{padding:14px}
+  body[data-tab=board] #contests{margin-top:0}
   body[data-tab=board] #info,body[data-tab=board] #folio{display:none!important}}
+@media (min-width:1500px){body[data-tab=board] .wrap{grid-template-columns:240px 260px minmax(0,1fr) 340px!important;grid-template-areas:"mm ct bd sd";grid-template-rows:auto}
+  body[data-tab=board] #members,body[data-tab=board] #contests{align-self:start;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:none;background:var(--paper);border-top:1px solid var(--line);padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));gap:8px;z-index:5}
 .tabs button{flex:1;min-height:46px;font-weight:600}
 .tabs button[aria-pressed=true]{background:var(--pt);color:var(--onpt);border-color:var(--pt)}
@@ -1060,7 +1063,7 @@ function renderInfo(){const el=$('#info');if(!S.me){el.innerHTML='<p class="note
   <h3 class="sec">내가 올린 의뢰 ${mine.length}</h3>${mine.length?`<ul class="mini">${mine.map(p=>`<li><button data-act="open" data-id="${p.id}"><b>${esc(p.title)}</b><span>${p.parts.map(s=>esc(s.role)+' '+(s.taker?esc(s.taker):'모집 중')).join(', ')}</span></button>${teamBtn(p)}</li>`).join('')}</ul>`:'<p class="note">아직 올린 의뢰가 없어요.</p>'}`}
 
 const favs=()=>S.me?(S.users[S.me].favs=S.users[S.me].favs||[]):[];
-function renderMembers(){const F=favs(),rank=n=>n==S.me?-1:F.includes(n)?F.indexOf(n):1e6,all=Object.keys(S.users).sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b,'ko')),cnt=k=>k=='전체'?all.length:all.filter(n=>(S.users[n].roles||[]).includes(k)).length,names=memPart=='전체'?all:all.filter(n=>(S.users[n].roles||[]).includes(memPart));
+function renderMembers(){const F=favs(),SR={on:0,away:1,off:2},sr=n=>n==S.me?-1:SR[stOf(n)]??2,rank=n=>F.includes(n)?F.indexOf(n):1e6,all=Object.keys(S.users).sort((a,b)=>sr(a)-sr(b)||rank(a)-rank(b)||a.localeCompare(b,'ko')),cnt=k=>k=='전체'?all.length:all.filter(n=>(S.users[n].roles||[]).includes(k)).length,names=memPart=='전체'?all:all.filter(n=>(S.users[n].roles||[]).includes(memPart));
   $('#members').innerHTML=`<h2>회원 ${all.length}</h2>${pendHtml()}<div class="bar mbar">${['전체',...PARTS].map(k=>`<button class="chip" data-mpart="${k}" aria-pressed="${memPart==k}">${k} <small>${cnt(k)}</small></button>`).join('')}</div>${names.length?'':`<p class="note">${esc(memPart)} 파트 회원이 아직 없어요.</p>`}<ul class="mem">${names.map(n=>{const u=S.users[n],me=n==S.me,f=F.includes(n);return`<li aria-current="${n==roomOf}"><button class="mwho" data-act="visit" data-nick="${esc(n)}"><b>${dot(n)}${f?'<i class="star">★</i>':''}${esc(n)}${me?' (나)':''}</b><span>${esc((u.roles||[]).join(', ')||'파트 없음')} · ${esc(u.sex||'-')} · ${STN[stOf(n)]}${u.video?' · <em class="vid">영상 촬영 가능</em>':''}</span></button>
     ${me||!S.me?'':`<button class="ib ${f?'on':''}" data-act="fav" data-nick="${esc(n)}" aria-pressed="${f}" aria-label="${esc(n)} 즐겨찾기">${f?'★':'☆'}</button>${FLAGS.admin&&ONLINE?`<button class="ib pwr" data-act="pwReset" data-nick="${esc(n)}">비밀번호 초기화</button>`:''}<button class="ib chatbtn" data-act="chat" data-nick="${esc(n)}">채팅하기${chatUnread(n)?` <i class="badge" aria-label="안 읽은 메시지 ${chatUnread(n)}개">${chatUnread(n)}</i>`:''}</button>`}</li>`}).join('')}</ul>`}
 const chatKey=n=>[S.me,n].sort().join('|');
