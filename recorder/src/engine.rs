@@ -690,8 +690,15 @@ impl Engine {
                 self.state();
             }
             "seek" => {
-                self.cursor = num("to").unwrap_or(0.0).max(0.0);
-                self.halt();
+                let to = num("to").unwrap_or(0.0).max(0.0);
+                self.cursor = to;
+                if matches!(self.phase, Phase::Play) {
+                    // 재생 중이면 그 자리에서 이어서 재생
+                    self.roll(to, to, None, false);
+                    self.phase = Phase::Play;
+                } else {
+                    self.halt();
+                }
                 self.state();
             }
             "record" => {

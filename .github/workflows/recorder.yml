@@ -19,6 +19,16 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: recorder
+      # 스타인버그의 ASIO 개발 도구: 새 판은 헤더끼리 "host/pc/..."로 불러서 최상위 폴더도 찾는 길에 넣어야 해요
+      - name: ASIO SDK
+        run: |
+          curl -L --fail --retry 3 -o "$RUNNER_TEMP/asio.zip" https://www.steinberg.net/asiosdk
+          mkdir -p "$RUNNER_TEMP/asio" && unzip -q "$RUNNER_TEMP/asio.zip" -d "$RUNNER_TEMP/asio"
+          f=$(find "$RUNNER_TEMP/asio" -name asiodrivers.h | head -1); d=$(cygpath -m "$(dirname "$(dirname "$f")")")
+          echo "::notice::ASIO SDK at $d"
+          echo "CPAL_ASIO_DIR=$d" >> "$GITHUB_ENV"
+          echo "CL=/I\"$d\"" >> "$GITHUB_ENV"
+          echo "BINDGEN_EXTRA_CLANG_ARGS=-I\"$d\"" >> "$GITHUB_ENV"
       - name: Build
         run: |
           set -o pipefail
