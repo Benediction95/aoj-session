@@ -50,8 +50,8 @@ select,input[type=text]{background:#0e0f1a;border:1px solid rgba(255,255,255,.1)
 #chordPick .cpg.q{grid-template-columns:repeat(4,1fr)}
 #chordPick .cpg button{padding:5px 0;font-weight:700;font-size:13px}
 #chordPick .cpr{display:flex;gap:6px;align-items:center}
-#chordPick .cpr span{font-size:12px;color:var(--dim)}
-#chordPick #cpTxt{flex:1;font-weight:700}
+#chordPick .cpr span{white-space:nowrap;font-size:12px;color:var(--dim)}
+#chordPick #cpTxt{flex:1;min-width:0;font-weight:700}
 #melDlg{position:fixed;z-index:62;left:50%;top:50%;transform:translate(-50%,-50%);display:none;flex-direction:column;gap:10px;width:460px;max-width:calc(100vw - 24px);background:linear-gradient(180deg,#1c1d30,#151626);border:1px solid #33364f;border-radius:14px;padding:16px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 #melDlg .mdh{display:flex;align-items:center} #melDlg .mdh b{font-size:16px} #melDlg .mdh button{margin-left:auto;padding:2px 10px;font-size:12px}
 #melDlg .mdr{display:flex;align-items:center;gap:10px} #melDlg .mdr span{width:84px;color:var(--dim);font-size:12.5px} #melDlg .mdr select{flex:1}
@@ -66,7 +66,7 @@ select,input[type=text]{background:#0e0f1a;border:1px solid rgba(255,255,255,.1)
 </head>
 <body>
 <div id="sheetOv"><div class="shWrap">
-  <div class="shBar"><b>악보</b><input id="shTitle" type="text" placeholder="곡 제목"><span class="note">오선 위 빈칸 클릭: 코드 · 멜로디 입력(N)을 켜면 오선 클릭: 음표 · 마디 클릭: 그 위치로 이동</span>
+  <div class="shBar"><b>악보</b><input id="shTitle" type="text" placeholder="곡 제목"><span class="note">코드 입력 버튼이나 오선 위 점선 칸 클릭: 코드 · 멜로디 입력(N)을 켜면 오선 클릭: 음표 · 마디 클릭: 그 위치로 이동</span>
     <span class="shTools"><span id="shPages" class="note"></span><button id="shPDF">PDF 받기 (A4)</button><button id="shPNG">PNG</button><button id="shSVG">SVG</button><button id="shPrint">인쇄</button><button id="shClose">닫기</button></span></div>
   <div id="melBar"></div>
   <div class="melHelp">클릭: 그 높이 · 그 자리에 음표 · <kbd>A</kbd>–<kbd>G</kbd> 음 이름으로 이어서 입력 · <kbd>1</kbd>–<kbd>5</kbd> 온 · 2분 · 4분 · 8분 · 16분 · <kbd>.</kbd> 점 · <kbd>0</kbd> 쉼표 · <kbd>↑</kbd><kbd>↓</kbd> 반음 (<kbd>Shift</kbd> 옥타브) · 음표 위아래로 끌기 · <kbd>←</kbd><kbd>→</kbd> 고르기 · <kbd>T</kbd> 붙임줄 · <kbd>Enter</kbd> 가사(<kbd>Space</kbd> 다음 · <kbd>-</kbd> 음절 잇기) · <kbd>Delete</kbd> 지우기 · <kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기</div>
@@ -337,7 +337,7 @@ function buildSheetPages(forExport){
         out.push(`</g>`);
         for(let j=0;j<slots;j++){ const bb=idx*S.bpb+j*u, chd=S.chords[bb], sx=x+pad+j*sw;
           if(chd) out.push(chordSVG(chd, sx, chY));
-          if(!forExport) out.push(`<rect class="chz${chd?' has':''}" data-b="${bb}" x="${sx-2}" y="${chY-19}" width="${Math.max(8,sw-2)}" height="24" rx="4"/>`); }
+          if(!forExport) out.push(`<rect class="chz${chd?' has':j?'':' em'}" data-b="${bb}" x="${sx-2}" y="${chY-19}" width="${Math.max(8,sw-2)}" height="24" rx="4"/>`); }
         if(inter) out.push(`<rect class="mz" data-bar="${idx}" data-x="${x+pad+6}" data-w="${bw-pad*2-14}" data-bot="${bot}" x="${x}" y="${top-row.up-12}" width="${bw}" height="${36+row.up+row.dn+24}"/>`);
         const res=melodyBarSVG(idx, x, bw, pad, top, f, lyrY, inter); out.push(res.svg); rowPos.push(...res.pos);
         if(inter && ME.cur && ME.cur.bar===idx && ME.sel==null){ const cxp=x+pad+6+(ME.cur.q/barQ())*(bw-pad*2-14)+5; out.push(`<line x1="${cxp}" y1="${top-8}" x2="${cxp}" y2="${bot+8}" class="mcur"/>`); }
@@ -368,7 +368,7 @@ function buildSheetPages(forExport){
   .sl{stroke:#111;stroke-width:4.2;stroke-linecap:butt}.cue{font:700 10.5px 'IBM Plex Sans KR',sans-serif;fill:#7b3fe4}
   .bl{stroke:#111;stroke-width:1.2}.blf{stroke:#111;stroke-width:4}
   .ch{font:800 19px 'IBM Plex Sans KR','Helvetica Neue',Arial,sans-serif;fill:#111}.chq{font-size:13px;font-weight:700;baseline-shift:1px}.chb{font-size:15px;font-weight:700}
-  .chz{fill:transparent;cursor:pointer}.chz:hover{fill:#4fd1c522;stroke:#4fd1c5;stroke-dasharray:3 2}`;
+  .chz{fill:transparent;cursor:pointer}.chz.em{stroke:#b9c0ea;stroke-dasharray:3 3}.chz:hover{fill:#4fd1c522;stroke:#4fd1c5;stroke-dasharray:3 2}`;
   const N=pages.length;
   return pages.map((o,p)=>{
     const foot=`<text x="${W/2}" y="${H-M}" class="t3" text-anchor="middle">${esc(title)} · ${S.bpm} BPM · ${sigLabel()} · AOJ STUDIO${N>1?`   ·   ${p+1} / ${N}`:''}</text>`;
@@ -479,13 +479,14 @@ function melStatus(){
 const durName=d=>({4:'온음표',3:'점2분',2:'2분',1.5:'점4분',1:'4분',.75:'점8분',.5:'8분',.25:'16분'})[d]||d+'박';
 function buildMelBar(){
   const el=$('#melBar');
-  el.innerHTML=`<button id="melToggle" title="멜로디 입력 켜기/끄기 (N)">멜로디 입력</button>
+  el.innerHTML=`<button id="chAdd" title="코드가 없는 첫 마디부터 코드 넣기">코드 입력</button><button id="melToggle" title="멜로디 입력 켜기/끄기 (N)">멜로디 입력</button>
    <span class="mgrp" id="melTools">${DURS.map(([d,l,g],k)=>`<button data-dur="${d}" title="${l}음표 (${k+1})"><i>${g}</i>${l}</button>`).join('')}
     <button id="melDot" title="점음표 (.)">점</button><button id="melRest" title="쉼표로 입력 (0)">𝄽 쉼표</button><button id="melTie" title="다음 음과 붙임줄 (T)">붙임줄</button><button id="melLyr" title="가사 입력 (Enter)">가사</button><button id="melDel" title="지우기 (Delete)">지우기</button>
     <span id="melStat" class="note"></span></span>
    <span class="mgrp" style="margin-left:auto"><label class="note">조 <select id="melKey">${KEYS_LIST.map(([f,n])=>`<option value="${f}">${n} major</option>`).join('')}</select></label>
     <label class="note">한 줄 <select id="melPer"><option value="2">2마디</option><option value="3">3마디</option><option value="4">4마디</option></select></label>
     <button id="melListen" title="음표를 넣을 때 소리로 들려주기">소리</button><button id="melAuto" title="보컬 트랙에서 멜로디 자동으로 뽑기">자동 추출</button><button id="melClear" title="멜로디 모두 지우기 (두 번 누르기)">멜로디 지우기</button></span>`;
+  $('#chAdd').onclick=()=>{ const zs=[...document.querySelectorAll('#sheetPage rect.chz')]; const z=zs.find(z=>+z.dataset.b%S.bpb===0&&!S.chords[z.dataset.b])||zs[0]; if(!z){ toast('먼저 스튜디오에서 음원을 불러와 주세요'); return; } z.scrollIntoView({block:'center'}); openChordPicker(+z.dataset.b, z.getBoundingClientRect()); };
   $('#melToggle').onclick=()=>setMelOn(!ME.on);
   el.querySelectorAll('[data-dur]').forEach(b=>b.onclick=()=>{ ME.dur=+b.dataset.dur; ME.dot=false; saveMelUI(); applyToSel(); });
   $('#melDot').onclick=()=>{ ME.dot=!ME.dot; applyToSel(); };
