@@ -364,6 +364,7 @@ body[data-tab=board] #contests{display:block;margin-top:0;padding:16px}
 .slot{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;padding:12px 4px;border-bottom:1px solid var(--line)}
 .slot>b{min-width:6.5em}.slot .st{flex:1;min-width:8em;text-align:right}
 .slot .up{flex-basis:100%;background:var(--soft);border-radius:10px;padding:12px}
+.app{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px}.apph{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.slot .app .st{flex:none;min-width:0;width:10px}.app .appm{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}.app .me{margin:8px 0 10px}
 .slot .up .files li{background:var(--paper)}
 .upbtn{display:inline-block;background:var(--pt);color:#fff;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:600;position:relative}
 .upbtn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
@@ -506,6 +507,10 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 <li><b>마감기한</b>을 정해요.</li>
 <li><b>참고 링크</b>에 원곡이나 레퍼런스 주소를 넣어요. 유튜브 주소면 글 안에서 바로 재생되고, 공모전 같은 다른 주소면 그 페이지로 이동해요.</li>
 <li>멀티·음원·영상 파일을 첨부하고 <b class="k">의뢰 올리기</b>를 눌러요.</li></ol>
+<h3>신청한 사람 확인하기</h3>
+<ol><li>누가 신청하면 알림이 와요. 내 글의 <b>모집 파트</b> 아래에 신청한 사람의 정보가 나와요.</li>
+<li><b class="k">프로필 보기</b>로 마이룸과 포트폴리오를 보고, <b class="k">채팅하기</b>로 먼저 물어볼 수도 있어요.</li>
+<li><b class="k">승인</b>을 누르면 그 사람이 파트를 맡아요. <b class="k">거절</b>한 사람은 그 파트에 다시 신청할 수 없어요.</li></ol>
 <h3>올린 글 고치기</h3>
 <p>내 글에서 <b class="k">글 고치기</b>를 누르면 내용·파트·파일을 바꿀 수 있어요. 이미 누가 참여한 파트는 그대로 지켜져요.</p>
 <h3>의뢰 마무리하기</h3>
@@ -513,12 +518,13 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 <li>완성 영상의 유튜브나 인스타그램 릴스 주소를 넣고 <b class="k">완료 게시판에 올리기</b>를 누르면, 완료 게시판에 썸네일로 올라가요.</li></ol>
 </div></details>
 
-<details><summary><span class="gi">3</span>의뢰에 참여하기 (수락)</summary><div class="gb">
+<details><summary><span class="gi">3</span>의뢰에 참여 신청하기</summary><div class="gb">
 <ol><li>의뢰 게시판에서 마음에 드는 글을 눌러요. 위쪽 파트 버튼으로 내 파트만 골라 볼 수도 있어요.</li>
-<li>구하는 파트 목록에서 내 파트 옆 <b class="k">참여하기</b>를 눌러요. 먼저 누른 사람이 그 파트를 맡게 돼요.</li>
-<li>참여하면 그 의뢰의 <b>팀 채팅방</b>에 들어가요. 작성자와 다른 참여자와 바로 이야기할 수 있어요.</li>
+<li>구하는 파트 목록에서 내 파트 옆 <b class="k">신청하기</b>를 눌러요. 작성자에게 한마디를 남길 수도 있어요.</li>
+<li>작성자가 내 프로필을 보고 승인하거나 거절해요. 결과는 알림으로 알려드려요. 기다리는 동안 <b class="k">신청 취소</b>도 할 수 있어요.</li>
+<li>승인되면 그 의뢰의 <b>팀 채팅방</b>에 들어가요. 작성자와 다른 참여자와 바로 이야기할 수 있어요.</li>
 <li>첨부된 멀티 파일을 받아 작업하고, <b class="k">음원·영상 파일 올리기</b>로 결과물을 올려요.</li></ol>
-<p class="gtip">참여하기를 누르면 "이 파트에 참여할까요?" 확인 창이 한 번 더 떠요. 사정이 생기면 완료 전까지 <b class="k">참여 취소</b>를 누를 수 있지만, 취소한 의뢰에는 <b>12시간 동안 다시 참여할 수 없어요.</b> 마감기한은 꼭 지켜주세요. 약속을 어기면 블랙리스트에 오를 수 있어요.</p>
+<p class="gtip">승인된 뒤에 사정이 생기면 완료 전까지 <b class="k">참여 취소</b>를 누를 수 있지만, 취소한 의뢰에는 <b>12시간 동안 다시 신청할 수 없어요.</b> 마감기한은 꼭 지켜주세요. 약속을 어기면 블랙리스트에 오를 수 있어요.</p>
 </div></details>
 
 <details><summary><span class="gi">4</span>1:1 채팅</summary><div class="gb">
@@ -1026,7 +1032,7 @@ function applySnap(sn){setTimeout(guestUI,0);const keep=S.me&&S.me==sn.me&&(edit
   if(S.me)for(const[o,m]of Object.entries(sn.chats||{}))S.chats[chatKey(o)]=m;
   if(!S.me&&TOKEN)setToken(null);
   if(S.me&&!roomSent)roomSent=roomJson()}
-async function refresh(soft){const sn=await rpc('aoj_snapshot',{p_token:TOKEN}),j=JSON.stringify(sn);if(soft&&j==lastSnap)return;lastSnap=j;applySnap(sn);notifyNew();soft?softRender():renderAll()}
+async function refresh(soft){const sn=await rpc('aoj_snapshot',{p_token:TOKEN}),j=JSON.stringify(sn);if(soft&&j==lastSnap)return;lastSnap=j;applySnap(sn);notifyNew();notifyApps();soft?softRender():renderAll()}
 function softRender(){const busy=el=>{const a=document.activeElement;return a&&el.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)};
   renderWho();if(!busy($('#info')))renderInfo();if(view.name!='write'&&!busy($('#board')))renderBoard();if(!donePlay)renderDone();
   if(!editing&&!busy($('#roomBox'))&&!busy($('#folio')))renderRoom();else renderMembers();renderChats()}
@@ -1096,14 +1102,30 @@ function openPw(force){const d=$('#pwWin');$('#pwForm').reset();$('#pwErr').text
 function drawReset(){const b=$('#rsBox');if(!RS)return;
   b.innerHTML=RS.done?`<h2 id="rsTitle" style="margin:0 0 6px">초기화했어요</h2><p class="note" style="margin:0">아래 아이디와 임시 비밀번호를 <b>${esc(RS.nick)}</b> 님에게 전해주세요. 로그인하면 바로 새 비밀번호를 정하게 돼요.</p><dl class="rsbox"><dt>아이디</dt><dd>${esc(RS.id)}</dd><dt>임시 비밀번호</dt><dd>${esc(RS.pw)}</dd></dl><p class="note" style="margin:0 0 12px">이 창을 닫으면 임시 비밀번호는 다시 볼 수 없어요. 잊어버리면 한 번 더 초기화하면 돼요.</p><div class="bar"><span class="sp"></span><button type="button" data-act="rsCopy">복사하기</button><button class="main" type="button" data-act="rsClose">닫기</button></div>`
   :`<h2 id="rsTitle" style="margin:0 0 6px">${esc(RS.nick)} 님 비밀번호를 초기화할까요?</h2><p class="note" style="margin:0 0 12px">지금 쓰던 비밀번호로는 더 이상 로그인할 수 없고, 접속 중이면 로그아웃돼요. 먼저 본인이 맞는지 꼭 확인해주세요. (평소 연락하던 카톡 등)</p><p class="err" role="alert">${esc(RS.err||'')}</p><div class="bar"><span class="sp"></span><button type="button" data-act="rsClose">취소</button><button class="main" type="button" data-act="rsGo" ${RS.busy?'disabled':''}>${RS.busy?'초기화하는 중…':'초기화하기'}</button></div>`}
+/* 신청한 사람 카드: 의뢰를 올린 사람에게만 보임 */
+function appCard(a,i){const u=S.users[a.nick]||{},done=S.posts.filter(p=>p.done&&p.parts.some(x=>x.taker==a.nick)),now=S.posts.filter(p=>!p.done&&p.parts.some(x=>x.taker==a.nick)).length,F=(u.folio||[]).filter(f=>f&&f.url).slice(0,3),K=(u.links||[]).filter(f=>f&&/^https?:/i.test(f.url)).slice(0,4),n=esc(a.nick);
+  return`<article class="app"><div class="apph"><b>${dot(a.nick)}${n}</b><small class="note">${STN[stOf(a.nick)]} · ${day(a.t)} 신청</small></div>
+   ${a.msg?`<p class="appm">${esc(a.msg)}</p>`:''}
+   <dl class="me"><dt>파트</dt><dd>${esc((u.roles||[]).join(', ')||'-')}</dd><dt>희망 페이</dt><dd>${esc(u.pay||'협의')}</dd><dt>성별</dt><dd>${esc(u.sex||'-')}</dd><dt>영상 촬영</dt><dd>${u.video?'장비 있음':'장비 없음'}</dd><dt>완료한 의뢰</dt><dd>${done.length}개${now?` · 지금 맡은 의뢰 ${now}개`:''}</dd>${u.bio?`<dt>소개</dt><dd>${esc(u.bio)}</dd>`:''}${F.length?`<dt>포트폴리오</dt><dd>${F.map((f,j)=>`<a href="${esc(/^https?:/i.test(f.url)?f.url:'#')}" target="_blank" rel="noopener noreferrer">${esc(f.title||'작업물 '+(j+1))}</a>`).join('<br>')}</dd>`:''}${K.length?`<dt>링크</dt><dd>${K.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.label||'링크')}</a>`).join(' · ')}</dd>`:''}</dl>
+   <div class="bar"><button data-act="visit" data-nick="${n}">프로필 보기</button><button data-act="chat" data-nick="${n}">채팅하기</button><span class="sp"></span><button data-act="appNo" data-i="${i}" data-nick="${n}">거절</button><button class="main" data-act="appOk" data-i="${i}" data-nick="${n}">승인</button></div></article>`}
+/* 새 신청, 승인, 거절 알림. 접속하지 않은 동안 바뀐 것도 다음에 들어오면 알려줌 */
+function notifyApps(){if(!S.me||!ONLINE)return;const K='aoj-apps-'+S.me,cur={};let old=null;try{old=JSON.parse(localStorage.getItem(K))}catch(e){}
+  const tellIt=(p,t,b)=>{ding();const c={open:p.id};ping(c,t,b);if(document.hidden&&'Notification'in window&&Notification.permission=='granted'){try{const n=new Notification(t,{body:b,tag:'app'+p.id,icon:'assets/icon-192.png'});n.onclick=()=>{window.focus();openPost(p.id);n.close()}}catch(e){}}};
+  S.posts.forEach(p=>{if(p.done)return;p.parts.forEach((s,i)=>{const k=p.id+'|'+i+'|'+s.role;
+    if(p.author==S.me)(s.apps||[]).forEach(a=>{const q=k+'|'+a.nick+'|'+a.t;cur[q]=1;if(!old?.[q])tellIt(p,'새 참여 신청',`${a.nick}님이 ${s.role} 파트에 신청했어요. 눌러서 확인하세요.`)});
+    else if(s.my=='wait')cur[k]='wait';
+    else if(old?.[k]=='wait'){if(s.taker==S.me)tellIt(p,'신청이 승인됐어요',`"${p.title}" ${s.role} 파트를 맡게 됐어요.`);else if(s.my=='no')tellIt(p,'신청 결과',`"${p.title}" ${s.role} 파트는 이번에는 함께하지 못하게 됐어요.`);else if(s.taker)tellIt(p,'신청 결과',`"${p.title}" ${s.role} 파트는 다른 분이 맡게 됐어요.`)}})});
+  try{localStorage.setItem(K,JSON.stringify(cur))}catch(e){}}
+function openPost(id){donePlay=null;view={name:'post',id};showTab('board');renderBoard();window.scrollTo(0,0)}
 function renderInfo(){const el=$('#info');if(!S.me){el.innerHTML='<p class="note">로그인하면 내 정보가 여기에 보여요.</p>';return}
   const u=S.users[S.me],got=[],mine=S.posts.filter(p=>p.author==S.me).sort((a,b)=>b.t-a.t);
-  S.posts.forEach(p=>p.parts.forEach(s=>{if(s.taker==S.me)got.push([p,s])}));
+  S.posts.forEach(p=>p.parts.forEach(s=>{if(s.taker==S.me)got.push([p,s])}));const ap=[];S.posts.forEach(p=>{if(!p.done)p.parts.forEach(s=>{if(s.my=='wait'&&!s.taker)ap.push([p,s])})});
   el.innerHTML=`<h2>내 정보</h2>
   <dl class="me"><dt>닉네임</dt><dd>${esc(S.me)}</dd>${u.id?`<dt>아이디</dt><dd>${esc(u.id)}</dd>`:''}<dt>파트</dt><dd>${esc(u.roles.join(', ')||'아직 없음')}</dd><dt>성별</dt><dd>${esc(u.sex||'-')}</dd><dt>희망 페이</dt><dd>${esc(u.pay||'협의')}</dd><dt>영상 촬영</dt><dd>${u.video?'장비 있음':'장비 없음'}</dd><dt>서약</dt><dd>${u.pledged?day(u.pledged)+' 동의':'아직 안 함 (정보 수정에서 체크해 주세요)'}</dd>${u.bio?`<dt>소개</dt><dd>${esc(u.bio)}</dd>`:''}</dl>
   <div class="bar"><button data-act="editMe">정보 수정</button>${ONLINE?'<button data-act="pwChange">비밀번호 바꾸기</button>':''}<button data-act="logout">로그아웃</button></div>
-  <h3 class="sec">내가 받은 의뢰 ${got.length}</h3>${got.length?`<ul class="mini">${got.map(([p,s])=>`<li><button data-act="open" data-id="${p.id}"><b>${esc(s.role)} · ${esc(s.pay)}</b><span>${(s.files||[]).length?'올린 파일 '+s.files.length+'개 · ':''}${esc(p.title)}${p.due?' (기한 '+esc(p.due.slice(5).replace('-','/'))+')':''}</span></button>${teamBtn(p)}</li>`).join('')}</ul>`:'<p class="note">게시판에서 내 파트에 참여하면 여기에 표시돼요.</p>'}
-  <h3 class="sec">내가 올린 의뢰 ${mine.length}</h3>${mine.length?`<ul class="mini">${mine.map(p=>`<li><button data-act="open" data-id="${p.id}"><b>${esc(p.title)}</b><span>${p.parts.map(s=>esc(s.role)+' '+(s.taker?esc(s.taker):'모집 중')).join(', ')}</span></button>${teamBtn(p)}</li>`).join('')}</ul>`:'<p class="note">아직 올린 의뢰가 없어요.</p>'}`}
+  ${ap.length?`<h3 class="sec">신청하고 기다리는 의뢰 ${ap.length}</h3><ul class="mini">${ap.map(([p,s])=>`<li><button data-act="open" data-id="${p.id}"><b>${esc(s.role)} · ${esc(s.pay)}</b><span>${esc(p.title)} · 작성자가 확인하고 있어요</span></button></li>`).join('')}</ul>`:''}
+  <h3 class="sec">내가 받은 의뢰 ${got.length}</h3>${got.length?`<ul class="mini">${got.map(([p,s])=>`<li><button data-act="open" data-id="${p.id}"><b>${esc(s.role)} · ${esc(s.pay)}</b><span>${(s.files||[]).length?'올린 파일 '+s.files.length+'개 · ':''}${esc(p.title)}${p.due?' (기한 '+esc(p.due.slice(5).replace('-','/'))+')':''}</span></button>${teamBtn(p)}</li>`).join('')}</ul>`:'<p class="note">게시판에서 내 파트에 신청하고 승인되면 여기에 표시돼요.</p>'}
+  <h3 class="sec">내가 올린 의뢰 ${mine.length}</h3>${mine.length?`<ul class="mini">${mine.map(p=>`<li><button data-act="open" data-id="${p.id}"><b>${esc(p.title)}</b><span>${p.parts.map(s=>esc(s.role)+' '+(s.taker?esc(s.taker):s.appn&&!p.done?`신청 ${s.appn}명 확인하기`:'모집 중')).join(', ')}</span></button>${teamBtn(p)}</li>`).join('')}</ul>`:'<p class="note">아직 올린 의뢰가 없어요.</p>'}`}
 
 const favs=()=>S.me?(S.users[S.me].favs=S.users[S.me].favs||[]):[];
 function renderMembers(){const F=favs(),SR={on:0,away:1,off:2},sr=n=>n==S.me?-1:SR[stOf(n)]??2,rank=n=>F.includes(n)?F.indexOf(n):1e6,all=Object.keys(S.users).sort((a,b)=>sr(a)-sr(b)||rank(a)-rank(b)||a.localeCompare(b,'ko')),cnt=k=>k=='전체'?all.length:all.filter(n=>(S.users[n].roles||[]).includes(k)).length,names=memPart=='전체'?all:all.filter(n=>(S.users[n].roles||[]).includes(memPart));
@@ -1218,7 +1240,7 @@ function notifyNew(){if(!S.me||!ONLINE){seenMax=null;return}const cur={},L=convs
   fresh.slice(-3).forEach(([c,m])=>{const who=c.kind=='u'?m.from:m.from+' ('+c.name.replace(/^팀 · /,'')+')',body=String(m.text).slice(0,80);ping(c,who,body);
     if(document.hidden&&'Notification'in window&&Notification.permission=='granted'){try{const nt=new Notification(who,{body,tag:c.k,icon:'assets/icon-192.png'});nt.onclick=()=>{window.focus();openConv(c);nt.close()}}catch(e){}}})}
 function ping(c,who,body){const box=$('#pings');if(!box)return;const el=document.createElement('button');el.className='ping';el.type='button';el.innerHTML=`<b>${esc(who)}</b><span>${esc(body)}</span>`;
-  el.onclick=()=>{el.remove();if(c)openConv(c)};box.appendChild(el);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},7000)}
+  el.onclick=()=>{el.remove();if(c)c.open?openPost(c.open):openConv(c)};box.appendChild(el);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},7000)}
 function alertsUI(){const n=S.me?chatTotal()+teamTotal():0,ib=$('#inbox'),nb=$('#inboxN');if(ib)ib.hidden=!S.me;if(nb){nb.hidden=!n;nb.textContent=n>99?'99+':n}
   document.title=n?`(${n}) AOJ Music Production`:'AOJ Music Production | 음악 제작·세션 연결';if(!$('#inboxList')?.hidden)drawInbox()}
 function drawInbox(){const el=$('#inboxList');if(!el)return;const L=convs(),nf='Notification'in window?Notification.permission:'none';
@@ -1299,12 +1321,15 @@ function renderBoard(){
       if(lock)st=s.taker?`<span class="st"><b>${esc(s.taker)}</b></span>`:'<span class="st note">참여자 없이 완료</span>';
       else if(s.taker)st=`<span class="st"><b>${esc(s.taker)}</b>${END}</span>${s.taker==S.me?`<button data-act="untake" data-i="${i}">참여 취소</button>`:own?`<button data-act="untake" data-i="${i}">다시 모집</button>`:''}`;
       else if(past(p))st=`<span class="st">기한이 지나 마감됐어요${END}</span>`;
-      else if(own)st='<span class="st">모집 중</span>';
-      else if(R.includes(s.role))st=`<span class="st">모집 중</span><button class="main" data-act="take" data-i="${i}">참여하기</button>`;
+      else if(own)st=`<span class="st">모집 중${s.appn?` · 신청 ${s.appn}명`:''}</span>`;
+      else if(s.my=='wait')st=`<span class="st"><b>신청했어요</b> 작성자가 확인하고 있어요</span><button data-act="unapply" data-i="${i}">신청 취소</button>`;
+      else if(s.my=='no')st='<span class="st note">이번에는 함께하지 못하게 됐어요</span>';
+      else if(R.includes(s.role))st=`<span class="st">모집 중${s.appn?` · 신청 ${s.appn}명`:''}</span><button class="main" data-act="take" data-i="${i}">신청하기</button>`;
       else st='<span class="st note">내 파트가 아니에요</span>';
       const F=s.files||[],me=s.taker&&s.taker==S.me;let up='';
       if(s.taker&&(me||own))up=`<div class="up"><b>${esc(s.taker)}님이 올린 작업 파일 ${F.length}</b>${F.length?`<ul class="files">${F.map((f,j)=>`<li>${ftag(f.name)}<span>${flink(f)}</span><small class="note">${size(f.size)} · ${day(f.t)}</small>${me&&!lock?`<button data-act="rmUp" data-i="${i}" data-j="${j}">빼기</button>`:''}</li>`).join('')}</ul>`:`<p class="note">${me&&!lock?'녹음한 파일을 여기에 올려주세요.':'올라온 파일이 없어요.'}</p>`}
         ${me&&!lock?`<label class="upbtn">음원·영상 파일 올리기<input type="file" multiple accept="audio/*,video/*,.zip" data-up="${i}"></label><p class="note">음원 파일과 영상 파일을 함께, 여러 개 한 번에 고를 수 있어요. ${DRIVE?'올린 파일은 구글드라이브의 이 의뢰 폴더에 저장돼요.':'지금은 파일 이름과 크기만 남고, 구글드라이브를 연결하면 AOJ Session 폴더에 저장됩니다.'}</p>`:''}</div>`;
+      if(own&&!lock&&!s.taker&&(s.apps||[]).length)up=`<div class="up apps"><b>신청한 사람 ${s.apps.length}명</b>${s.apps.map(a=>appCard(a,i)).join('')}</div>`;
       return`<li class="slot"><b>${esc(s.role)}</b><span class="pay">${esc(s.pay)}</span>${st}${up}</li>`};
     el.innerHTML=`<div class="post"><div class="bar"><button data-act="list">목록으로</button><span class="sp"></span>${teamOf(p)?teamBtn(p,'main'):''}${own&&!lock?`<button data-act="editPost">글 고치기</button><button data-act="donePost">완료</button><button data-act="delPost">글 지우기</button>`:''}</div>
     ${lock?`<p class="donebar"><b>완료된 의뢰예요.</b> ${day(p.done)}에 작성자가 완료해서 참여자와 파일이 그대로 고정됐어요. 더는 바꿀 수 없습니다.</p>`:''}
@@ -1479,9 +1504,11 @@ document.addEventListener('click',e=>{
     case'rmPart':if(!draftParts[+d.i]?.taker){draftParts.splice(+d.i,1);drawParts()}break;
     case'list':view={name:'list'};renderBoard();break;
     case'open':donePlay=null;view={name:'post',id:d.id};showTab('board');renderBoard();window.scrollTo(0,0);break;
-    case'take':if(!d.ok){const p=post(),s=p?.parts[+d.i];if(!p||!s)break;askConfirm('이 파트에 참여할까요?',`<b class="askpart">${esc(s.role)} · ${esc(s.pay)}</b>의뢰: ${esc(p.title)}<span class="askwarn">참여한 뒤 취소하면 이 의뢰에는 12시간 동안 다시 참여할 수 없어요.</span>`,'참여하기').then(y=>{if(y){t.dataset.ok='1';t.click();delete t.dataset.ok}});break}
-      if(ONLINE){act('aoj_part_take',{p_id:view.id,p_idx:+d.i});break}{const p=post(),s=p?.parts[+d.i];if(s&&!s.taker&&!past(p)&&p.author!=S.me&&myRoles().includes(s.role)){s.taker=S.me;const L=(S.teams=S.teams||{})[p.id]=teamMsgs(p.id);L.push({id:L.length+1,from:null,text:S.me+'님이 '+s.role+' 파트에 참여했어요.',t:Date.now()});save()}renderBoard();renderInfo();break}
-    case'untake':if(!d.ok){const p=post(),s=p?.parts[+d.i];if(!p||!s)break;const mine=s.taker==S.me;askConfirm(mine?'참여를 취소할까요?':'이 파트를 다시 모집할까요?',mine?`<b class="askpart">${esc(s.role)} · ${esc(s.pay)}</b>올린 파일도 함께 지워져요.<span class="askwarn">취소하면 이 의뢰에는 12시간 동안 다시 참여할 수 없어요.</span>`:`<b class="askpart">${esc(s.role)} · ${esc(s.taker)}님</b>참여자를 빼고 이 파트를 다시 모집해요. 올린 파일도 함께 지워져요.`,mine?'참여 취소':'다시 모집').then(y=>{if(y){t.dataset.ok='1';t.click();delete t.dataset.ok}});break}
+    case'take':{const p=post(),i=+d.i,x=p?.parts[i];if(!p||!x)break;askConfirm('이 파트에 신청할까요?',`<b class="askpart">${esc(x.role)} · ${esc(x.pay)}</b>의뢰: ${esc(p.title)}<label for="apMsg" style="display:block;margin:12px 0 4px">작성자에게 한마디 (선택)</label><textarea id="apMsg" maxlength="200" rows="3" style="width:100%" placeholder="경력이나 장비, 가능한 일정을 적어 보세요"></textarea><span class="askwarn">작성자가 내 프로필을 보고 승인하면 참여가 확정돼요. 승인된 뒤에 취소하면 이 의뢰에는 12시간 동안 다시 신청할 수 없어요.</span>`,'신청하기').then(y=>{if(!y)return;const m=$('#apMsg').value;
+        if(ONLINE)return act('aoj_part_apply',{p_id:p.id,p_idx:i,p_msg:m},()=>tell('신청했어요. 작성자가 확인하면 알려드릴게요.'));if(!x.taker&&!past(p)&&p.author!=S.me&&myRoles().includes(x.role)){x.my='wait';x.appn=(x.appn||0)+1;save();tell('체험판이라 실제로 전달되지는 않아요.')}renderBoard();renderInfo()});break}
+    case'unapply':{const p=post(),i=+d.i,x=p?.parts[i];if(!x)break;if(ONLINE){act('aoj_part_unapply',{p_id:p.id,p_idx:i},()=>tell('신청을 취소했어요.'));break}delete x.my;x.appn=Math.max(0,(x.appn||1)-1);save();renderBoard();renderInfo();break}
+    case'appOk':case'appNo':{const ok=d.act=='appOk',p=post(),i=+d.i,x=p?.parts[i],n=d.nick;if(!x)break;const others=(x.apps||[]).length-1;askConfirm(ok?`${n}님을 승인할까요?`:`${n}님의 신청을 거절할까요?`,`<b class="askpart">${esc(x.role)} · ${esc(x.pay)}</b>${ok?`승인하면 이 파트를 맡고 팀 채팅방에 들어와요.${others>0?` 다른 신청 ${others}개는 저절로 마감돼요.`:''}`:'거절하면 이 파트에는 다시 신청할 수 없어요.'}`,ok?'승인하기':'거절하기').then(y=>{if(y)act('aoj_part_decide',{p_id:p.id,p_idx:i,p_nick:n,p_ok:ok},()=>tell(ok?n+'님이 이 파트를 맡게 됐어요.':'거절했어요.'))});break}
+    case'untake':if(!d.ok){const p=post(),s=p?.parts[+d.i];if(!p||!s)break;const mine=s.taker==S.me;askConfirm(mine?'참여를 취소할까요?':'이 파트를 다시 모집할까요?',mine?`<b class="askpart">${esc(s.role)} · ${esc(s.pay)}</b>올린 파일도 함께 지워져요.<span class="askwarn">취소하면 이 의뢰에는 12시간 동안 다시 신청할 수 없어요.</span>`:`<b class="askpart">${esc(s.role)} · ${esc(s.taker)}님</b>참여자를 빼고 이 파트를 다시 모집해요. 올린 파일도 함께 지워져요.`,mine?'참여 취소':'다시 모집').then(y=>{if(y){t.dataset.ok='1';t.click();delete t.dataset.ok}});break}
       if(ONLINE){act('aoj_part_untake',{p_id:view.id,p_idx:+d.i});break}{const p=post(),s=p?.parts[+d.i];if(s&&(s.taker==S.me||p.author==S.me)){s.taker=null;s.files=[];save()}renderBoard();renderInfo();break}
     case'donePlay':donePlay=d.k;renderDone();if(view.name=='post')renderBoard();break;
     case'doneSel':doneIdx[d.id]=+d.j;donePlay=null;renderDone();break;
