@@ -99,6 +99,7 @@ body.recording .logo i{animation:rled 1s steps(1) infinite}
 #tlWrap{margin:12px 18px 0;background:rgba(10,11,13,.82);border:1px solid rgba(0,0,0,.7);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 #tlGrid{display:grid;grid-template-columns:198px minmax(0,1fr)}
 #tlCv{position:relative;min-width:0}
+#clipBar1{position:absolute;z-index:5;font-size:12px;padding:5px 11px;border-radius:8px;white-space:nowrap;background:linear-gradient(180deg,#8fb0ff,#7c5cf0);color:#fff;font-weight:700;border:1px solid #4f5fd0;box-shadow:0 6px 16px -6px rgba(0,0,0,.9)}
 #secMenu{position:absolute;z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:min(340px,100%);padding:8px;border-radius:12px;background:rgba(22,23,38,.97);border:1px solid rgba(0,0,0,.7);box-shadow:0 0 0 1px rgba(226,230,255,.07),0 20px 40px -12px rgba(0,0,0,.95);backdrop-filter:blur(12px)}
 #secMenu[hidden]{display:none}
 #secMenu p{grid-column:1/-1;margin:0 0 4px;font-size:12px;color:var(--dim)}
@@ -218,7 +219,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
 </nav>
 
 <div id="tlWrap">
-  <div id="tlGrid"><div id="tlHeads"></div><div id="tlCv"><canvas id="tl"></canvas><div id="secMenu" role="menu" hidden></div></div></div>
+  <div id="tlGrid"><div id="tlHeads"></div><div id="tlCv"><canvas id="tl"></canvas><button type="button" id="clipBar1" hidden>1마디에 맞추기</button><div id="secMenu" role="menu" hidden></div></div></div>
   <div id="tlBar">
     <span class="k">S 자르기 · G 스냅 · 조각 끌어 옮기기 · 끝 잡고 다듬기 · Delete 지우기 · Ctrl+Z 되돌리기 · Alt 누르면 칸 무시</span>
     <span class="k" id="regInfo"></span>
@@ -669,6 +670,10 @@ function cutAt(t){t=snapT(t);S.ph=Math.max(0,t);const i=clipAt(t);if(i<0){toast(
 function delClip(){if(S.selClip<0)return;clipsPush();S.clips.splice(S.selClip,1);S.selClip=-1;renderBacking();toast('조각을 지웠어요. Ctrl+Z로 되돌릴 수 있어요.')}
 function gridSec(){const b=beatSec();return{bar:barSec(),beat:b,'8':b/2,'16':b/4}[S.snap.g]||b}
 function snapT(t,free){if(free||!S.snap.on)return t;const g=gridSec();return S.first+Math.round((t-S.first)/g)*g}
+function placeClipBtn(){const b=$('#clipBar1');if(!b)return;const c=S.selClip>=0&&S.clips[S.selClip];if(!c||!AUD.length){b.hidden=true;return}
+  const w=$('#tl').clientWidth,x0=X(c.at),x1=X(c.at+c.len);if(x1<0||x0>w){b.hidden=true;return}b.hidden=false;
+  const bw=b.offsetWidth||110;b.style.left=Math.max(4,Math.min(w-bw-4,Math.max(x0,0)+6))+'px';b.style.top=(AUD[0].y+4)+'px';b.disabled=Math.abs(c.at-barT(1))<1e-3}
+$('#clipBar1').onclick=e=>{e.stopPropagation();const c=S.clips[S.selClip];if(!c)return;const to=barT(1);if(Math.abs(c.at-to)<1e-3)return;clipsPush();c.at=to;S.ph=to;renderBacking();toast('조각을 1마디로 옮겼어요. Ctrl+Z로 되돌릴 수 있어요.')};
 function updClipUI(){const has=S.selClip>=0&&S.clips[S.selClip];if($('#bDelClip'))$('#bDelClip').hidden=!has;if($('#bUndoClip'))$('#bUndoClip').hidden=!CUNDO.length}
 function drawClips(w){if(!S.bkSrc&&!S.stems)return;
   for(const ln of AUD){const pks=ln.k?pkStem[ln.k]:pkSrc,muted=ln.k?trOf('st:'+ln.k).mute:S.tr.bk.mute,col=ln.k?STEM6_COL[ln.k]:'#7d8796',Y=ln.y,H=ln.h;
@@ -971,7 +976,7 @@ function drawGuideLane(w){
   if(!S.sections.length&&w>300){tc.fillStyle='rgba(155,150,139,.55)';tc.fillText('파트 구분 줄을 두 번 누르면 파트가 생기고, 가이드 보이스도 생겨요',10,GVY+GVH/2)}
   tc.globalAlpha=1;
 }
-function draw(){
+function draw(){try{placeClipBtn()}catch(e){}
   const dpr=devicePixelRatio||1,w=tl.clientWidth;if(tl.width!==Math.round(w*dpr)||tl.height!==TH*dpr){tl.width=Math.round(w*dpr);tl.height=TH*dpr}
   tc.setTransform(dpr,0,0,dpr,0,0);tc.clearRect(0,0,w,TH);tc.fillStyle='rgba(9,10,12,.55)';tc.fillRect(0,0,w,TH);tc.fillStyle='rgba(201,167,255,.03)';tc.fillRect(0,SECY,w,SECH);tc.fillStyle='rgba(226,230,255,.02)';tc.fillRect(0,METY,w,METH);tc.fillStyle='rgba(180,140,255,.03)';tc.fillRect(0,GVY,w,GVH);tc.fillStyle='rgba(125,135,150,.045)';tc.fillRect(0,L1,w,LH);tc.fillStyle='rgba(122,162,255,.04)';tc.fillRect(0,L2,w,LH);tc.fillStyle='rgba(147,179,255,.03)';tc.fillRect(0,SUBY,w,TH-SUBY);tc.fillStyle='rgba(0,0,0,.55)';[METY,GVY,L1,L2,SUBY].forEach(y=>tc.fillRect(0,y-1,w,1));
   {const g=tc.createLinearGradient(0,0,0,RUL);g.addColorStop(0,'#1c1d2e');g.addColorStop(1,'#131423');tc.fillStyle=g;tc.fillRect(0,0,w,RUL);tc.fillStyle='rgba(0,0,0,.6)';tc.fillRect(0,RUL-1,w,1)}
