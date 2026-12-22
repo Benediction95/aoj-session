@@ -1574,7 +1574,7 @@ function drawRoom(T){
   g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x0+i*dx+.5,y0+(j+1)*dy-2,dx-1,1.5)}
  // the light: a window of white/gold light behind, rays falling onto the floor
  g.save();g.globalCompositeOperation='lighter';
- const lc=[cx,top+wallH*.1],core=g.createRadialGradient(lc[0],lc[1],0,lc[0],lc[1],bhw*1.15);
+ const lc=[cx,top+wallH*.1],core=g.createRadialGradient(lc[0],lc[1],0,lc[0],lc[1],Math.max(0,bhw)*1.15);
  core.addColorStop(0,'rgba(232,228,255,.55)');core.addColorStop(.25,'rgba(180,150,255,.18)');core.addColorStop(.6,'rgba(122,162,255,.08)');core.addColorStop(1,'rgba(122,162,255,0)');g.fillStyle=core;g.fillRect(0,0,W,H);
  const sway=Math.sin(T*.25)*.04;for(let k=0;k<5;k++){const u=-.6+k*.3+sway,beam=g.createLinearGradient(lc[0],lc[1],cx+u*fhw,frontY);
   beam.addColorStop(0,'rgba(220,214,255,.16)');beam.addColorStop(1,'rgba(122,162,255,0)');g.fillStyle=beam;g.beginPath();g.moveTo(lc[0]-6,lc[1]);g.lineTo(lc[0]+6,lc[1]);g.lineTo(cx+u*fhw+38,frontY);g.lineTo(cx+u*fhw-38,frontY);g.closePath();g.fill()}

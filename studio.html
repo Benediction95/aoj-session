@@ -134,6 +134,10 @@ body.loaded #loadFresh{display:none}
 .stepfoot.inl{margin:14px 0 0;padding:12px 0 0;background:none;border-radius:0}
 .stepfoot .sp2{flex:1}.stepfoot .next{padding:9px 18px;font-weight:700}
 #steps button.lock{opacity:.45}
+#rcBox{padding:16px 18px;border-radius:var(--r);background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);margin:14px 0}
+.rcHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.rcHead i{width:9px;height:9px;border-radius:50%;background:var(--dim)}#rcBox.on .rcHead i{background:var(--green)}
+.rcSteps{margin:14px 0 4px;padding-left:20px;display:grid;gap:10px}#rcOn .row{margin-top:14px}
+#noApp{margin:14px 0}#noApp summary{cursor:pointer;color:var(--dim);padding:6px 0}#noApp[open] summary{color:var(--text);margin-bottom:8px}
 #secMenu{position:absolute;z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:min(340px,100%);padding:8px;border-radius:12px;background:rgba(22,23,38,.97);border:1px solid rgba(0,0,0,.7);box-shadow:0 0 0 1px rgba(226,230,255,.07),0 20px 40px -12px rgba(0,0,0,.95);backdrop-filter:blur(12px)}
 #secMenu[hidden]{display:none}
 #secMenu p{grid-column:1/-1;margin:0 0 4px;font-size:12px;color:var(--dim)}
@@ -311,7 +315,28 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
   <!-- 2 -->
   <div class="pane card" data-pane="2">
     <h2>Recording</h2>
-    <p class="lead">악기 소리와 웹캠 영상을 한 번에 녹음해요. 틀린 곳은 위 그림에서 구간을 끌어 고른 뒤 그 부분만 다시 녹음하세요.</p>
+    <p class="lead">녹음은 AOJ Recorder 프로그램으로 해요. 오디오 인터페이스와 바로 이어져서 지연이 거의 없고, 녹음이 끝나면 여기 트랙에 자동으로 들어와요.</p>
+    <div id="rcBox">
+      <div class="rcHead"><i></i><b id="rcTitle">AOJ Recorder와 연결되지 않았어요</b><span class="k" id="rcInfo"></span></div>
+      <div id="rcOff">
+        <ol class="rcSteps">
+          <li>처음이라면 프로그램을 받아서 실행하세요. <a href="https://github.com/Benediction95/aoj-session/releases/latest/download/AOJ-Recorder.exe">AOJ Recorder 받기 (윈도우)</a></li>
+          <li>이미 받았다면 <button id="rcLaunch">프로그램 열기</button></li>
+          <li>프로그램이 켜져 있으면 <button class="pri" id="rcConnect">연결하기</button></li>
+        </ol>
+        <p class="note">처음 연결할 때 크롬이 내 컴퓨터의 프로그램에 연결해도 되는지 물어보면 허용을 눌러 주세요. 처음 실행할 때 윈도우가 "PC 보호" 창을 띄우면 추가 정보를 누르고 실행을 고르면 돼요.</p>
+      </div>
+      <div id="rcOn" hidden>
+        <div class="row">
+          <button class="big rec" id="rcRec">지금 위치부터 녹음</button>
+          <button class="big" id="rcPunch" disabled>고른 구간만 다시 녹음</button>
+          <button class="big" id="rcStop" hidden>녹음 끝</button>
+        </div>
+        <p class="note">재생과 녹음 소리는 AOJ Recorder의 장치로 나와요. 입력, 리버브, 웹캠은 프로그램 창에서 고르세요. 구간 다시 녹음은 한 마디 앞에서 시작하고, 고른 구간 안의 소리만 새것으로 바뀌어요.</p>
+      </div>
+    </div>
+    <details id="noApp"><summary>프로그램 없이 크롬에서 녹음하기</summary>
+    <p class="note">맥이거나 프로그램을 설치할 수 없을 때 쓰세요. 내 소리가 조금 늦게 들려요.</p>
     <div class="row"><button id="bAllow" class="pri">녹음 장치 허용하기</button><span class="k" id="allowInfo">처음 한 번만 누르면 장치 이름이 보여요.</span></div>
     <h3>악기 소리</h3>
     <div class="row"><label>입력 장치</label><select id="inDev" style="flex:1;min-width:180px"><option value="">기본 장치</option></select></div>
@@ -334,6 +359,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
       <button class="big" id="bStopRec" hidden>■ 녹음 끝</button>
     </div>
     <p class="note">구간 다시 녹음은 고른 구간보다 한 마디 앞에서 음원이 나오고, 고른 구간 안의 소리만 새것으로 바뀌어요.</p>
+    </details>
     <h3>녹음한 것</h3>
     <div class="list" id="takes"><span class="k">아직 녹음한 것이 없어요.</span></div>
     <div class="stepfoot"><button data-proxy="#bWavMe">내 악기 받기 (wav)</button><button data-proxy="#bWavMix">섞은 소리 받기 (wav)</button><span class="sp2"></span><button class="pri next" data-next="3">다음: Mixing &amp; Mastering</button></div>
@@ -641,7 +667,7 @@ function buildComp(){
   if(!ctx){compBuf=null;pk.me=null;return}
   const sr=ctx.sampleRate,len=Math.ceil((songEnd()+1)*sr),out=new Float32Array(len),F=Math.round(.008*sr),man=S.lat/1000;
   for(const t of S.takes){
-    const off=t.rawT0-man,i0=Math.max(0,Math.round(t.a*sr)),i1=Math.min(len,Math.round(t.b*sr)),d=Math.round(off*sr);
+    const off=t.rawT0-(t.exact?0:man),i0=Math.max(0,Math.round(t.a*sr)),i1=Math.min(len,Math.round(t.b*sr)),d=Math.round(off*sr);
     for(let i=i0;i<i1;i++){const j=i-d;const v=(j>=0&&j<t.raw.length)?t.raw[j]:0;let g=1;if(i-i0<F)g=(i-i0)/F;else if(i1-i<F)g=(i1-i)/F;out[i]=out[i]*(1-g)+v*g}
   }
   compPlain=S.takes.length?out:null;compFixed=null;setCompBuf();
@@ -681,7 +707,7 @@ function makeChain(c,dest){
 
 /* ---------- 재생 ---------- */
 const T={playing:false,from:0,start:0,srcs:[],chain:null,metroT:null,nextBeat:0,onTick:null};
-function pos(){return T.playing?T.from+(ctx.currentTime-T.start):S.ph}
+function pos(){return RC.moving()?RC.pos+(performance.now()-RC.at)/1000:T.playing?T.from+(ctx.currentTime-T.start):S.ph}
 function click(time,accent,out,lv=1){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=accent?1760:lv<1?900:1100;g.gain.setValueAtTime(0,time);g.gain.linearRampToValueAtTime((accent?.5:.3)*lv,time+.001);g.gain.exponentialRampToValueAtTime(.0001,time+.05);o.connect(g);g.connect(out||master);o.start(time);o.stop(time+.06)}
 
 /* ---------- 가이드 보이스 (AOJ 가이드 아멘 음성) ---------- */
@@ -767,9 +793,9 @@ function stop(silent){
   T.playing=false;$('#bPlay').textContent='▶';$('#bPlay').classList.remove('on');stopVideos();
 }
 function restart(){if(T.playing&&!R.on){const p=pos();play(p)}}
-function togglePlay(){if(S.step===3){gxCmd('aoj-mix-toggle');return}if(R.on){stopRec();return}if(T.playing){stop()}else play(S.ph)}
+function togglePlay(){if(S.step===3){gxCmd('aoj-mix-toggle');return}if(R.on){stopRec();return}if(RC.use()){RC.toggle();return}if(T.playing){stop()}else play(S.ph)}
 $('#bPlay').onclick=togglePlay;
-$('#bHome').onclick=()=>{const was=T.playing&&!R.on;stop(true);S.ph=0;S.v0=0;if(was)play(0);draw()};
+$('#bHome').onclick=()=>{if(RC.moving()){if(!R.on)RC.send({t:'seek',to:0});S.ph=0;draw();return}const was=T.playing&&!R.on;stop(true);S.ph=0;S.v0=0;if(was)play(0);draw()};
 
 /* ---------- 트랙 머리 (뮤트·크기) ---------- */
 function liveMutes(){if(!T.chain)return;T.chain.bk.gain.value=S.tr.bk.mute?0:dbToG(S.vol.bk);if(T.stemG)for(const k in T.stemG){const t=trOf('st:'+k);T.stemG[k].gain.value=t.mute?0:t.vol}if(T.monG)for(const k in T.monG){const t=trOf('st:'+k);T.monG[k].gain.value=t.mute&&S.guideOn?.35:0}T.chain.me.gain.value=S.tr.me.mute?0:dbToG(S.vol.me);
@@ -881,11 +907,89 @@ function autoLat(){return(ctx?(ctx.outputLatency||0)+(ctx.baseLatency||0):0)+(R.
 function showLat(){$('#latV').textContent=`자동 ${Math.round(autoLat()*1000)}ms ${S.lat>=0?'+':''}${S.lat}ms`}
 $('#lat').oninput=e=>{S.lat=+e.target.value;showLat();buildComp();draw()};
 
+/* ---------- AOJ Recorder 연결 ----------
+   내 컴퓨터에서 도는 프로그램과 ws://127.0.0.1:47800 으로 주고받아요.
+   가이드(지금 들리는 트랙을 섞은 소리)를 보내고, 녹음한 소리와 영상을 돌려받아요. */
+const RC={ws:null,st:null,phase:'idle',pos:0,at:0,sig:'',sent:false,busy:false,wait:null,rx:null,done:new Set(),
+  on(){return !!(this.ws&&this.ws.readyState===1&&this.st)},
+  use(){return S.step===2&&this.on()},
+  moving(){return this.on()&&(this.phase==='play'||this.phase==='rec')},
+  send(o){if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(o))},
+  known(v){try{if(v)localStorage.setItem('aoj-recorder','1');return localStorage.getItem('aoj-recorder')==='1'}catch(e){return false}},
+  enter(){if(this.on())this.sync().catch(()=>{});else if(this.known())this.connect(true)},
+  connect(quiet){
+    if(this.ws&&this.ws.readyState<2)return;
+    let w;try{w=new WebSocket('ws://127.0.0.1:47800')}catch(e){this.fail(quiet);return}
+    this.ws=w;w.binaryType='arraybuffer';$('#rcTitle').textContent='연결하는 중';
+    let ok=false;w.onopen=()=>{ok=true;this.known(true);this.sig='';this.send({t:'hello',role:'studio'})};
+    w.onclose=()=>{if(this.ws!==w)return;this.lost();if(!ok)this.fail(quiet)};
+    w.onmessage=e=>typeof e.data==='string'?this.msg(JSON.parse(e.data)):this.bin(e.data)},
+  fail(quiet){this.ui();if(!quiet)toast('AOJ Recorder를 찾지 못했어요. 프로그램이 켜져 있는지, 크롬이 연결을 막지 않았는지 확인해 주세요.',5000)},
+  lost(){this.ws=null;this.st=null;this.rx=null;this.setPhase('idle');if(this.wait){this.wait.rej(new Error('연결이 끊겼어요'));this.wait=null}this.ui()},
+  setPhase(p){const was=this.phase;this.phase=p;if(was===p)return;
+    const rec=p==='rec'||p==='tail';if(rec!==!!(R.on&&R.remote)){if(rec){R.on=true;R.remote=true;R.stopAt=null}else{R.on=false;R.remote=false}document.body.classList.toggle('recording',rec);$('#bRec').classList.toggle('on',rec)}
+    if(this.moving()&&T.playing)stop(true);
+    if(S.step===2||was==='play'){$('#bPlay').classList.toggle('on',p==='play')}
+    if((was==='play'||was==='rec')&&this.st){S.ph=Math.max(0,this.st.cursor);draw()}
+    this.ui()},
+  msg(m){
+    if(m.t==='tick'){this.pos=m.pos;this.at=performance.now();return}
+    if(m.t==='state'){const first=!this.st;this.st=m;if(m.phase!=='idle'){this.pos=m.cursor;this.at=performance.now()}this.setPhase(m.phase);
+      if(this.wait&&m.guide.title===this.wait.tag){this.wait.res();this.wait=null}
+      if(first&&S.step===2)this.sync().catch(()=>{});this.ui()}
+    else if(m.t==='toast')toast(m.msg,4000);
+    else if(m.t==='replaced'){toast('다른 스튜디오 창이 AOJ Recorder를 쓰기 시작했어요.',4000);const w=this.ws;this.lost();w&&w.close()}
+    else if(m.t==='take')this.rx={m,a:new Float32Array(m.frames),n:0,v:[],vn:0};
+    else if(m.t==='take_end')this.take().catch(e=>{console.error(e);toast('녹음을 받지 못했어요. 연결을 끊었다가 다시 연결하면 다시 보내요.',5000)})},
+  bin(b){const tag=new Uint8Array(b,0,1)[0],r=this.rx;if(!r)return;
+    if(tag===3){const f=new Float32Array(b,4);if(r.n+f.length<=r.a.length){r.a.set(f,r.n);r.n+=f.length}}
+    else if(tag===4)r.v.push(b.slice(4))},
+  async take(){const r=this.rx;this.rx=null;if(!r||r.n!==r.m.frames)throw new Error('take');const m=r.m,key=[m.id,m.t0,m.frames].join();
+    if(!this.done.has(key)){ensureCtx();let raw=r.a;
+      if(m.sr!==ctx.sampleRate){const oc=new OfflineAudioContext(1,Math.ceil(raw.length*ctx.sampleRate/m.sr),ctx.sampleRate),b=oc.createBuffer(1,raw.length,m.sr);b.copyToChannel(raw,0);const s=oc.createBufferSource();s.buffer=b;s.connect(oc.destination);s.start();raw=(await oc.startRendering()).getChannelData(0).slice()}
+      const vb=m.video?new Blob(r.v,{type:m.video.mime}):null;
+      const t={id:++takeSeq,a:m.a,b:m.b,raw,rawT0:m.t0,exact:true,punch:m.punch,video:vb,vurl:vb?URL.createObjectURL(vb):null,vT0:m.video?m.video.vt0:null,color:COLORS[(takeSeq-1)%COLORS.length]};
+      if(t.vurl)prepVideo(t);S.takes.push(t);this.done.add(key);buildComp();renderTakes();syncSteps();S.ph=m.a;draw();
+      toast(m.punch?'고른 구간을 새로 바꿨어요. 재생해서 들어 보세요.':'녹음이 트랙에 들어왔어요.')}
+    this.send({t:'take_ok',id:m.id})},
+  /* 가이드가 바뀌었는지 보는 값 */
+  mark(){return JSON.stringify([this.st.sr,S.bpm,S.first,S.bpb,S.bkName,S.songDirty,S.clips,S.sections,S.tr,S.stems?S.stemTr:0,S.vol,S.guideOn,S.takes.map(t=>t.id),S.backing?S.backing.length:0,S.lat])},
+  async sync(){
+    if(!this.on())throw new Error('연결되지 않았어요');if(this.busy)return this.busy;const sig=this.mark();if(sig===this.sig)return;
+    this.busy=(async()=>{ensureCtx();const sr=this.st.sr,end=Math.max(bundleEnd(),S.backing?0:S.blankDur),len=Math.ceil(end*sr),L=trackList(end);$('#rcInfo').textContent='가이드 보내는 중';
+      const oc=new OfflineAudioContext(2,len,sr);for(const t of L)if(!t.muted&&t.label!=='내 악기')await t.fill(oc);
+      const mt=L.find(t=>t.label==='내 악기'&&!t.muted);let me=null;if(mt){const mc=new OfflineAudioContext(1,len,sr);await mt.fill(mc);me=(await mc.startRendering()).getChannelData(0)}
+      if(S.guideOn&&S.stems)for(const k of STEMS6)if(S.stems[k]&&trOf('st:'+k).mute)clipsInto(oc,S.stems[k],.35);
+      const b=await oc.startRendering(),l=b.getChannelData(0),rr=b.getChannelData(1);let pk=0;for(let i=0;i<len;i++){const m=me?me[i]:0;pk=Math.max(pk,Math.abs(l[i]),Math.abs(rr[i]),Math.abs(l[i]+m),Math.abs(rr[i]+m))}const g=pk>.97?.97/pk:1;
+      const title=S.bkName?baseName():'메트로놈',done=new Promise((res,rej)=>{this.wait={res,rej,tag:title}});done.catch(()=>{});
+      this.send({t:'guide_begin',frames:len,bpm:S.bpm,first:S.first,bpb:S.bpb,title});
+      const N=1<<17,room=async()=>{while(this.ws&&this.ws.bufferedAmount>8e6)await new Promise(r=>setTimeout(r,10));if(!this.ws)throw new Error('연결이 끊겼어요')};
+      for(let o=0;o<len;o+=N){const n=Math.min(N,len-o),m=new ArrayBuffer(4+n*8),f=new Float32Array(m,4);new Uint8Array(m)[0]=1;for(let i=0;i<n;i++){f[2*i]=l[o+i]*g;f[2*i+1]=rr[o+i]*g}
+        await room();this.ws.send(m)}
+      if(me)for(let o=0;o<len;o+=N){const n=Math.min(N,len-o),m=new ArrayBuffer(4+n*4),f=new Float32Array(m,4),h=new Uint8Array(m);h[0]=1;h[1]=1;for(let i=0;i<n;i++)f[i]=me[o+i]*g;await room();this.ws.send(m)}
+      this.wait.tag=title;this.send({t:'guide_end',title});await done;this.sig=sig})();
+    try{await this.busy}finally{this.busy=false;this.ui()}},
+  async go(cmd){if(this.phase==='play'&&cmd.t==='record'){this.send({t:'stop'});for(let i=0;i<40&&this.phase!=='idle';i++)await new Promise(r=>setTimeout(r,25))}if(this.phase!=='idle')return;stop(true);try{busy(true,'가이드를 AOJ Recorder로 보내는 중…');await nextFrame();await this.sync()}catch(e){console.error(e);toast('가이드를 보내지 못했어요. '+(e.message||''),4000);return}finally{busy(false)}this.send(cmd)},
+  toggle(){if(this.phase==='play')this.send({t:'stop'});else this.go({t:'play',from:S.ph})},
+  record(a,b,punch){this.go({t:'record',a,b:isFinite(b)?b:null,punch:!!punch})},
+  ui(){const on=this.on(),s=this.st,rec=this.phase==='rec'||this.phase==='tail';$('#rcBox').classList.toggle('on',on);$('#rcOn').hidden=!on;$('#rcOff').hidden=on;$('#noApp').hidden=on;
+    $('#rcTitle').textContent=on?(s.ready?'AOJ Recorder와 연결됐어요':'프로그램에서 소리 장치를 골라 주세요'):'AOJ Recorder와 연결되지 않았어요';
+    $('#rcInfo').textContent=on?(this.busy?'가이드 보내는 중':`${s.cfg.host==='ASIO'?'ASIO':'윈도우 기본'} · ${s.cfg.input}${s.corr==null?' · 지연 재기를 아직 안 했어요':''}`):'';
+    $('#rcRec').hidden=$('#rcPunch').hidden=rec;$('#rcStop').hidden=!rec;$('#rcStop').disabled=this.phase==='tail';$('#rcRec').disabled=!on||!s.ready;$('#rcPunch').disabled=!on||!s.ready||!S.region}};
+$('#rcConnect').onclick=()=>RC.connect(false);
+$('#rcLaunch').onclick=()=>{location.href='aoj-recorder:open';let n=0;const t=setInterval(()=>{if(RC.on()||++n>8){clearInterval(t);return}RC.connect(true)},1500)};
+$('#rcRec').onclick=()=>recAll();$('#rcPunch').onclick=()=>{if(S.region)beginRec(S.region.a,S.region.b,true)};$('#rcStop').onclick=()=>stopRec();
+/* 쉬는 동안 트랙을 고치면 가이드를 미리 다시 보내 둠 */
+setInterval(()=>{if(RC.use()&&RC.phase==='idle'&&!RC.busy&&!drag)RC.sync().catch(()=>{})},2500);
+setInterval(()=>{if(RC.on())$('#rcPunch').disabled=!RC.st.ready||!S.region},300);
+
 /* ---------- 녹음 ---------- */
 const R={on:false,chunks:[],inLat:0,a:0,b:0,punch:false,mr:null,vchunks:[],vT0:null,from:0,stopAt:null,lat:0};
 function pickMime(list){return list.find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||''}
 async function beginRec(a,b,punch){
   if(R.on)return;
+  if(RC.use()){RC.record(a,b,punch);return}
+  if(!$('#noApp').open){goStep(2);toast('AOJ Recorder를 연결하거나, 아래 "프로그램 없이 크롬에서 녹음하기"를 열어 주세요.',4500);return}
   try{if(!inStream)await openInput();if(S.cam&&!camStream)await openCam()}catch(e){toast('녹음 장치를 열 수 없어요. "녹음 장치 허용하기"를 먼저 눌러 주세요.',4000);return}
   stop(true);
   const bar=barSec();const from=punch?a-bar:(S.countIn?a-bar:a);
@@ -909,6 +1013,7 @@ $('#bPunch').onclick=()=>{if(S.region)beginRec(S.region.a,S.region.b,true)};
 $('#bStopRec').onclick=()=>stopRec();
 async function stopRec(){
   if(!R.on)return;
+  if(R.remote){RC.send({t:'stop'});return}
   const endTl=pos();R.on=false;document.body.classList.remove('recording');recNode.port.postMessage(false);
   let vblob=null;
   if(R.mr){await new Promise(r=>{R.mr.onstop=r;R.mr.stop()});vblob=new Blob(R.vchunks,{type:R.mr.mimeType||'video/webm'})}
@@ -1094,11 +1199,12 @@ const guideReady=()=>!!(S.backing||S.blankMode||compBuf);
 function syncSteps(){const ok=guideReady();$$('#steps button').forEach(b=>{const n=+b.dataset.step;b.classList.toggle('lock',n>1&&!ok);b.title=n>1&&!ok?'먼저 Guide Setting에서 음원을 넣어 주세요':''})}
 function goStep(n){n=+n;if(n>1&&!guideReady()){toast('먼저 Guide Setting에서 음원을 넣거나 "음원 없이 메트로놈만으로 시작"을 눌러 주세요.',3500);return}
   if(R.on){toast('녹음을 먼저 끝내 주세요.');return}
+  if(RC.moving())RC.send({t:'stop'});
   const was=S.step;if(was===n)return;
   if(n===3&&T.playing)stop();
   if(was===3)gxCmd('aoj-mix-pause');
   S.step=n;$$('#steps button').forEach(x=>x.classList.toggle('on',+x.dataset.step===n));$$('.pane').forEach(p=>p.classList.toggle('on',+p.dataset.pane===n));
-  document.body.classList.toggle('mixstep',n===3);if(n===3)mixOpen();
+  document.body.classList.toggle('mixstep',n===3);if(n===3)mixOpen();if(n===2){if(T.playing)stop();RC.enter()}
   try{$('#steps').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}}
 $$('#steps button').forEach(b=>b.onclick=()=>goStep(b.dataset.step));syncSteps();
 document.addEventListener('click',e=>{const nx=e.target.closest('[data-next]');if(nx){goStep(nx.dataset.next);return}const px=e.target.closest('[data-proxy]');if(px){const t=$(px.dataset.proxy);if(t)t.click()}});
@@ -1180,7 +1286,7 @@ function monoWav(arr,sr,bits){const B=bits/8,n=arr.length,ab=new ArrayBuffer(44+
 const MAXF=49*1024*1024;
 const PJ={id:null,name:'',files:new Set()};let SVL=[],svDel=null,svBusy=false;
 function svState(song){return{v:1,bpm:S.bpm,bpb:S.bpb,first:S.first,bkName:S.bkName,blankDur:S.blankDur,vol:S.vol,snap:S.snap,stemTr:S.stemTr,clips:S.clips,tr:S.tr,sections:S.sections,fxMe:S.fxMe,fxMaster:S.fxMaster,subs:S.subs,aspect:S.aspect,lat:S.lat,countIn:S.countIn,bgTitle:S.bgTitle,sep:!!S.stems,song,sheet:S.sheet||null,
-  takes:S.takes.map(t=>({id:t.id,a:t.a,b:t.b,rawT0:t.rawT0,punch:t.punch,vT0:t.vT0,color:t.color,f:'take-'+t.id+'.wav'}))}}
+  takes:S.takes.map(t=>({id:t.id,a:t.a,b:t.b,rawT0:t.rawT0,punch:t.punch,exact:!!t.exact,vT0:t.vT0,color:t.color,f:'take-'+t.id+'.wav'}))}}
 function svMsg(t){const m=$('#svMsg');if(m)m.textContent=t||''}
 const fmtDate=d=>{const x=new Date(d);return`${x.getMonth()+1}월 ${x.getDate()}일 ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`},fmtMB=n=>n>0?(n/1048576).toFixed(1)+'MB':'';
 function svRender(){const b=$('#svBody');if(!tok()){b.innerHTML=`<p>세이브는 AOJ Session 회원만 쓸 수 있어요. 로그인하면 다른 기기에서도 같은 세이브를 열 수 있어요.</p><p><a href="index.html" target="_blank" rel="noopener">AOJ Session에서 로그인하기</a></p><p class="svMsg">로그인한 뒤 이 창을 다시 열어 주세요.</p>`;return}
@@ -1217,7 +1323,7 @@ async function svLoad(id){if(svBusy)return;if(T.playing)stop();if(R.on)return;sv
   try{const p=await rpc('aoj_studio_get',{p_token:tok(),p_id:id}),st=p.state||{},{urls}=await svFn({action:'down',id});
     const get=async n=>{const u=urls.find(x=>x.name===n);if(!u)throw new Error('저장된 파일이 빠져 있어요: '+n);const r=await fetch(u.url);if(!r.ok)throw new Error('파일을 받지 못했어요.');return r.blob()};
     let buf=null,songBlob=null;if(st.song){busy(true,'원곡 받는 중…');songBlob=await get(st.song);buf=await ctx.decodeAudioData(await songBlob.arrayBuffer())}
-    const takes=[];let i=0;for(const t of st.takes||[]){busy(true,`녹음 받는 중… ${++i}/${st.takes.length}`);const b=await ctx.decodeAudioData(await (await get(t.f)).arrayBuffer());takes.push({id:t.id,a:t.a,b:t.b,rawT0:t.rawT0,punch:t.punch,vT0:t.vT0,color:t.color,raw:b.getChannelData(0).slice(),video:null,vurl:null})}
+    const takes=[];let i=0;for(const t of st.takes||[]){busy(true,`녹음 받는 중… ${++i}/${st.takes.length}`);const b=await ctx.decodeAudioData(await (await get(t.f)).arrayBuffer());takes.push({id:t.id,a:t.a,b:t.b,rawT0:t.rawT0,punch:t.punch,exact:!!t.exact,vT0:t.vT0,color:t.color,raw:b.getChannelData(0).slice(),video:null,vurl:null})}
     for(const t of S.takes)if(t.vurl)try{URL.revokeObjectURL(t.vurl)}catch(e){}
     S.backing=buf;S.original=buf;S.bkName=st.bkName||'';S.bkFile=songBlob?new File([songBlob],S.bkName||st.song,{type:songBlob.type}):null;clipsReset();
     S.sheet=st.sheet||null;Object.assign(S,{bpm:st.bpm||120,bpb:st.bpb||4,first:st.first||0,blankDur:st.blankDur||240,fxMe:st.fxMe!==false,fxMaster:st.fxMaster??1,subs:st.subs||[],lat:st.lat||0,countIn:st.countIn!==false,bgTitle:st.bgTitle||'',sections:st.sections||[],selSec:-1,stemTr:st.stemTr||{}});
