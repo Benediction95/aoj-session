@@ -67,23 +67,31 @@ body.guest{overflow:hidden}body.guest>:not(#cover):not(#bgv):not(dialog){display
 body.boot #cover .cv{visibility:hidden}
 </style>
 <style>
-/* 배경 영상: 모든 화면 뒤에 계속 깔려요. 움직임 줄이기·데이터 절약을 켠 기기에서는 멈춘 그림만 보여요 */
-#bgv{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100lvh;object-fit:cover;z-index:-1;pointer-events:none;background:#000}
-body{background:#000!important}body::before{display:none!important}
-:root[data-theme=day]{--panel:255,255,255,.97;--nav:255,255,255,.95}
-:root[data-theme=vintage]{--panel:248,240,222,.94;--nav:244,234,214,.92}
+/* 배경 영상: 테마마다 다른 영상이 뒤에 계속 깔려요. 움직임 줄이기·데이터 절약을 켠 기기에서는 멈춘 그림만 보여요 */
+#bgv{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100lvh;object-fit:cover;z-index:-1;pointer-events:none;background:#000;transition:opacity .45s}
+#bgv.swap{opacity:0}
+body{background:var(--bg)!important}body.guest{background:#000!important}body::before{display:none!important}
 :root{--panel:10,14,36,.8}
-:root[data-theme=forest]{--panel:12,28,21,.86}
-:root[data-theme=sunset]{--panel:32,15,24,.86}
-@media (max-width:900px){.card,#boardBox>.in{backdrop-filter:none;-webkit-backdrop-filter:none}}
+:root[data-theme=day]{--panel:255,255,255,.86;--nav:255,255,255,.8}
+:root[data-theme=vintage]{--panel:248,240,222,.9;--nav:244,234,214,.88}
+:root[data-theme=forest]{--panel:10,24,18,.86}
+:root[data-theme=sunset]{--panel:32,15,24,.82}
+@media (max-width:900px){.card,#boardBox>.in{backdrop-filter:none;-webkit-backdrop-filter:none}:root[data-theme=day]{--panel:255,255,255,.93}}
 </style>
 <video id="bgv" muted loop playsinline disablepictureinpicture preload="none" tabindex="-1" aria-hidden="true" poster="assets/bg/neon-poster.jpg"></video>
 <script>
-(function(){const v=document.getElementById('bgv'),rm=matchMedia('(prefers-reduced-motion:reduce)'),c=navigator.connection;v.muted=true;
-  function go(){if(rm.matches||(c&&c.saveData)){v.pause();return}
-    if(!v.src)v.src='assets/bg/neon-'+(innerWidth>900?'1080':'720')+'.mp4';
+(function(){const v=document.getElementById('bgv'),de=document.documentElement,rm=matchMedia('(prefers-reduced-motion:reduce)'),c=navigator.connection;v.muted=true;
+  const BG={night:'neon',forest:'forest',vintage:'vintage',day:'neon',sunset:'neon'};let cur='',tm=0;
+  const still=()=>rm.matches||(c&&c.saveData);
+  function go(){if(still()){v.pause();return}
+    const u='assets/bg/'+cur+'-'+(innerWidth>900?'1080':'720')+'.mp4';if(v.dataset.u!==cur){v.dataset.u=cur;v.src=u}
     const p=v.play();if(p)p.catch(()=>{})}
-  go();if(rm.addEventListener)rm.addEventListener('change',go);
+  function pick(){const g=document.body.classList.contains('guest'),n=g?'neon':(BG[de.dataset.theme]||'neon');if(n===cur)return;
+    const first=!cur;cur=n;clearTimeout(tm);
+    const put=()=>{v.poster='assets/bg/'+cur+'-poster.jpg';if(still()){v.removeAttribute('src');delete v.dataset.u;v.load()}go();v.classList.remove('swap')};
+    if(first)put();else{v.classList.add('swap');tm=setTimeout(put,450)}}
+  pick();const mo=new MutationObserver(pick);mo.observe(de,{attributes:true,attributeFilter:['data-theme']});mo.observe(document.body,{attributes:true,attributeFilter:['class']});
+  if(rm.addEventListener)rm.addEventListener('change',go);
   document.addEventListener('visibilitychange',()=>{document.hidden?v.pause():go()});
   addEventListener('pointerdown',()=>{if(v.paused)go()},{passive:true})})();
 </script>
