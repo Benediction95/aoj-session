@@ -320,25 +320,31 @@ addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))retu
   if(e.code=='KeyF')useDoor(G.me);else keys[e.code]=true});
 addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 /* ---------- 소리 설정: 막대 0~1과 음소거, 이 브라우저에 기억함 ---------- */
-const SET={bg:{v:.6,m:false},fx:{v:.6,m:false},vo:{v:1,m:false},mic:{v:.6}};
-try{if(localStorage.getItem('magam-music')=='0')SET.bg.m=true;const o=JSON.parse(localStorage.getItem('magam-sound')||'{}');for(const k in SET){const q=o[k];if(!q)continue;if(q.v>=0&&q.v<=1)SET[k].v=+q.v;if('m'in SET[k]&&typeof q.m=='boolean')SET[k].m=q.m}}catch(e){}
+const SET={bg:{v:.6,m:false},fx:{v:.6,m:false},vo:{v:1,m:false},mic:{v:.6,hp:false}};
+try{if(localStorage.getItem('magam-music')=='0')SET.bg.m=true;const o=JSON.parse(localStorage.getItem('magam-sound')||'{}');for(const k in SET){const q=o[k];if(!q)continue;if(q.v>=0&&q.v<=1)SET[k].v=+q.v;if('m'in SET[k]&&typeof q.m=='boolean')SET[k].m=q.m;if(k=='mic')SET.mic.hp=q.hp===true}}catch(e){}
 /* 방 음성채팅 쪽에서 채워 넣음 */
-const VOICE={room:()=>false,mic:()=>false,toggle:async()=>{},gain:()=>{}};
+const VOICE={room:()=>false,mic:()=>false,toggle:async()=>{},gain:()=>{},again:async()=>{},label:()=>''};
 const ROWS=[['bg','배경음악'],['fx','효과음'],['vo','다른 사람 목소리'],['mic','내 마이크']];
 function applySet(save){mute=SET.fx.m;if(OUT)OUT.gain.value=SET.fx.v/.6;VOICE.gain(SET.mic.v);if(save)try{localStorage.setItem('magam-sound',JSON.stringify(SET));localStorage.removeItem('magam-music')}catch(e){}
   for(const[k]of ROWS){const w=$('#s_'+k),on=k=='mic'?VOICE.mic():!SET[k].m,b=w.querySelector('button'),n=Math.round(SET[k].v*100);w.querySelector('input').value=n;w.querySelector('output').textContent=on?n:k=='mic'?'꺼짐':'음소거';w.classList.toggle('off',!on);b.textContent=on?(k=='mic'?'마이크 끄기':'음소거'):k=='mic'?'마이크 켜기':'소리 켜기';b.setAttribute('aria-pressed',!on);if(k=='mic'){const r=VOICE.room();b.disabled=!r;w.querySelector('small').hidden=r}}
-  const live=VOICE.mic();$('#hSet').textContent=live?'설정 (마이크 켜짐)':'설정';$('#hSet').classList.toggle('on',live)}
-$('#sRows').innerHTML=ROWS.map(([k,n])=>`<div class="srow" id="s_${k}"><label for="r_${k}">${n}</label><output for="r_${k}"></output><input type="range" id="r_${k}" min="0" max="100" step="5"><button type="button"></button>${k=='mic'?'<small>방에 들어가면 켤 수 있어요.</small>':''}</div>`).join('');
+  const live=VOICE.mic();$('#micHp').checked=SET.mic.hp;$('#micBt').hidden=!(live&&/hands-?free|핸즈|bluetooth|블루투스|airpods|buds|\(ag audio/i.test(VOICE.label()));$('#hSet').textContent=live?'설정 (마이크 켜짐)':'설정';$('#hSet').classList.toggle('on',live)}
+$('#sRows').innerHTML=ROWS.map(([k,n])=>`<div class="srow" id="s_${k}"><label for="r_${k}">${n}</label><output for="r_${k}"></output><input type="range" id="r_${k}" min="0" max="100" step="5"><button type="button"></button>${k=='mic'?'<small>방에 들어가면 켤 수 있어요.</small><label class="hp"><input type="checkbox" id="micHp">마이크를 켜면 게임 소리가 줄거나 사라질 때 켜기 (이어폰을 낄 때만)</label><p class="bt" id="micBt" hidden>무선 이어폰의 마이크를 쓰고 있어요. 통화 모드로 바뀌면서 게임 소리가 안 나올 수 있어요. 방 화면에서 컴퓨터 마이크로 바꿔 보세요.</p>':''}</div>`).join('');
 for(const[k]of ROWS){const w=$('#s_'+k),i=w.querySelector('input');
   i.oninput=()=>{SET[k].v=i.value/100;if('m'in SET[k])SET[k].m=false;applySet(true)};
   i.onchange=()=>{if(k=='fx'){audio();if(AC&&!mute)tone(900,500,.09,'triangle',.12)}};i.onpointerup=()=>i.blur();
   w.querySelector('button').onclick=async e=>{const b=e.currentTarget;b.blur();if(k=='mic'){$('#sErr').textContent='';try{await VOICE.toggle()}catch(x){$('#sErr').textContent=x.message}}else SET[k].m=!SET[k].m;applySet(true)}}
+$('#micHp').onchange=async e=>{SET.mic.hp=e.target.checked;e.target.blur();applySet(true);$('#sErr').textContent='';try{await VOICE.again()}catch(x){$('#sErr').textContent='마이크를 다시 켜 주세요.'}applySet()};
 function openSet(on){$('#set').hidden=!on;if(on){$('#sErr').textContent='';applySet();for(const k in keys)keys[k]=false}}
 $('#hSet').onclick=e=>{e.currentTarget.blur();openSet($('#set').hidden)};$('#sX').onclick=()=>openSet(false);
 addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('#set').hidden){e.stopImmediatePropagation();openSet(false)}},true);
 /* ---------- 배경음악: 그 맵의 곡이나 공통 곡 가운데 하나로 시작하고, 끝나면 다음 곡 ---------- */
 const BG={a:new Audio(),k:-1,gid:0,v:0};BG.a.preload='auto';BG.a.volume=0;
 const song=k=>{BG.k=k%12;BG.a.src='assets/game-bgm/'+String(BG.k+1).padStart(2,'0')+'.m4a';BG.a.play().catch(()=>{})};BG.a.onended=()=>song(BG.k+1);BG.a.onerror=()=>{BG.k=-1};
+/* 마이크를 켜고 끄거나 이어폰이 바뀌면 소리 장치가 멎을 수 있어서, 몇 번 살펴보고 멎었으면 다시 살림 */
+let wakeN=0;function wake(){const n=++wakeN;let c0=-1,b0=-1;[60,500,1300,2600].forEach(ms=>setTimeout(()=>{if(n!=wakeN)return;
+  if(AC){if(AC.state!='running')AC.resume().catch(()=>{});else if(c0>=0&&AC.currentTime==c0){const old=AC;AC=OUT=null;try{old.close()}catch(e){}audio()}c0=AC&&AC.state=='running'?AC.currentTime:-1}
+  if(G.on&&!SET.bg.m&&BG.k>=0){const a=BG.a;if(a.paused)a.play().catch(()=>{});else if(b0>=0&&a.currentTime==b0&&a.readyState>2){const t=a.currentTime;a.load();a.currentTime=t;a.play().catch(()=>{})}b0=a.paused?-1:a.currentTime}},ms))}
+navigator.mediaDevices?.addEventListener?.('devicechange',wake);
 function music(dt){const go=G.on&&!SET.bg.m;if(go&&BG.gid!=G.gid){BG.gid=G.gid;BG.a.volume=BG.v=0;song([MAPK,8,9,10,11][G.gid%5])}else if(go&&BG.a.paused&&BG.k>=0&&!BG.a.ended)BG.a.play().catch(()=>{});
   const t=!go||G.over&&!0?0:SET.bg.v*(1-.72*(G.near||0));BG.v+=(t-BG.v)*(1-Math.exp(-dt*(t<BG.v?5:2)));BG.a.volume=Math.max(0,Math.min(1,BG.v));if(!go&&BG.v<.01&&!BG.a.paused){BG.a.pause();if(!G.on)BG.gid=0}}
 applySet();

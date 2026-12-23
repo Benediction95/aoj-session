@@ -6,7 +6,7 @@ let token=null;try{token=localStorage.getItem('aoj-token')}catch(e){}
 async function rpc(fn,a,o={}){let r;try{r=await fetch(URL0+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:token,...a}),...o})}catch(e){const x=new Error('인터넷 연결이 잠시 끊겼어요. 다시 해주세요.');x.net=1;throw x}
   const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok){const x=new Error(j?.message||'잠시 뒤 다시 해주세요.');x.net=r.status>=500;throw x}return j}
 let room=null,sid=null,ws=null,wsOk=false,ref=1,beatAt=0,hbAt=0,chkAt=0,fbAt=0,needAt=0,busy=false,cur=null;
-const peers={},vol={};let mic=null,raw=null,micOnNow=false,an=null,gn=null,buf=null,ac=null,dev='';try{dev=localStorage.getItem('magam-mic')||''}catch(e){}
+const peers={},vol={};let turn=0,mic=null,raw=null,micOnNow=false,an=null,gn=null,buf=null,ac=null,dev='';try{dev=localStorage.getItem('magam-mic')||''}catch(e){}
 const isHost=()=>!!room&&room.owner==room.me,seat=s=>room?.seats.find(x=>x.sid==s),hostSid=()=>room?.seats.find(x=>x.n==room.owner)?.sid;
 const people=()=>room.seats.map(s=>({id:s.sid,n:s.n,ch:safe(s.ch)}));
 /* 줄 */
@@ -39,10 +39,13 @@ const linked=s=>peers[s]?.dc?.readyState=='open';
 /* 잡힌 사람 목소리는 아직 뛰는 사람에게 안 들림 */
 const hush=s=>{if(!G.on||G.over||!G.me||!G.me.alive||G.mode=='solo')return false;const p=G.ps.find(p=>p.id==s);return !p||!p.alive};
 function loud(P){if(!P.el)return;const m=SET.vo.m||hush(P.s),v=(vol[seat(P.s)?.n]??1)*SET.vo.v;if(P.el.muted!=m)P.el.muted=m;if(P.el.volume!=v)P.el.volume=v}
-async function setMic(on,id){if(id!=null){dev=id;try{localStorage.setItem('magam-mic',id)}catch(e){}}if(!on){micOnNow=false;if(mic)mic.enabled=raw.enabled=false;return}
-  if(!mic||id!=null||raw?.readyState=='ended'){const c={echoCancellation:true,noiseSuppression:true,autoGainControl:true};let st;try{st=await navigator.mediaDevices.getUserMedia({audio:dev?{...c,deviceId:{exact:dev}}:c})}catch(e){if(dev&&e.name!='NotAllowedError')st=await navigator.mediaDevices.getUserMedia({audio:c});else throw e}
-    if(!room){st.getTracks().forEach(t=>t.stop());return}mic?.stop();raw?.stop();raw=st.getAudioTracks()[0];ac=ac||new AudioContext();ac.resume();an=ac.createAnalyser();an.fftSize=512;buf=new Float32Array(512);gn=ac.createGain();gn.gain.value=SET.mic.v/.6;const ds=ac.createMediaStreamDestination();ac.createMediaStreamSource(st).connect(gn);gn.connect(an);gn.connect(ds);mic=ds.stream.getAudioTracks()[0];for(const P of Object.values(peers))P.tx?.replaceTrack(mic)}
-  mic.enabled=raw.enabled=true;micOnNow=true}
+async function setMic(on,id){if(id!=null){dev=id;try{localStorage.setItem('magam-mic',id)}catch(e){}}const my=++turn;
+  /* 끌 때는 마이크를 완전히 놓아 줌: 붙잡고 있으면 이어폰이 통화 모드로 남아 게임 소리가 안 돌아옴 */
+  if(!on){freeMic();for(const P of Object.values(peers))P.tx?.replaceTrack(null).catch(()=>{});wake();return}
+  if(!mic||id!=null||raw?.readyState=='ended'){const h=!SET.mic.hp,c={echoCancellation:h,noiseSuppression:h,autoGainControl:h};if(raw){raw.onended=null;raw.stop()}let st;try{st=await navigator.mediaDevices.getUserMedia({audio:dev?{...c,deviceId:{exact:dev}}:c})}catch(e){if(dev&&e.name!='NotAllowedError')st=await navigator.mediaDevices.getUserMedia({audio:c});else throw e}
+    if(!room||my!=turn){st.getTracks().forEach(t=>t.stop());return}mic?.stop();raw=st.getAudioTracks()[0];ac=ac||new AudioContext();ac.resume();an=ac.createAnalyser();an.fftSize=512;buf=new Float32Array(512);gn=ac.createGain();gn.gain.value=SET.mic.v/.6;const ds=ac.createMediaStreamDestination();ac.createMediaStreamSource(st).connect(gn);gn.connect(an);gn.connect(ds);mic=ds.stream.getAudioTracks()[0];for(const P of Object.values(peers))P.tx?.replaceTrack(mic)}
+  micOnNow=true;wake()}
+function freeMic(){micOnNow=false;mic?.stop();raw?.stop();mic=raw=an=gn=null}
 function level(){if(!micOnNow||!an)return 0;an.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;return Math.sqrt(s/buf.length)}
 /* 판 주고받기 */
 const r2=v=>Math.round(v*100)/100;
@@ -65,7 +68,7 @@ function data(f,d){if(!G.on||G.mode=='solo')return;
 async function beat(playing){if(!room||busy&&playing==null)return;busy=true;beatAt=now();const id=room.id;try{const r=await rpc('aoj_tag_beat',{p_room:id,p_sid:sid,p_playing:playing??null});if(room&&room.id==id)sync(r)}catch(e){if(!e.net&&room&&room.id==id)close(e.message)}finally{busy=false}}
 function sync(r){const old=room;room=r;for(const s of r.seats)if(!old.seats.some(x=>x.n==s.n))CHAT.sys(s.n+' 님이 들어왔어요');for(const s of old.seats)if(!r.seats.some(x=>x.n==s.n))CHAT.sys(s.n+' 님이 나갔어요');for(const s of old.seats)if(!r.seats.some(x=>x.sid==s.sid)){drop(s.sid);gone(s.sid)}if(cur&&G.on&&!G.over&&G.mode=='client'&&hostSid()!=cur.host)finish('run','host');if(JSON.stringify(old)!=JSON.stringify(r))UI.room()}
 function enter(r){room=r;sid=r.seats.find(s=>s.n==r.me).sid;beatAt=now();cur=null;CHAT.clear();CHAT.sys('방에 들어왔어요. 여기 채팅은 이 방 사람들만 볼 수 있어요.');connect();UI.go('room')}
-function close(msg){const r=room;if(!r)return;if(G.on){G.on=false;G.over=null;G.gid=0}room=null;const w=ws;ws=null;try{w?.close()}catch(e){}Object.keys(peers).forEach(drop);mic?.stop();raw?.stop();mic=raw=null;micOnNow=false;an=gn=null;cur=null;ui(true);UI.go('home',msg)}
+function close(msg){const r=room;if(!r)return;if(G.on){G.on=false;G.over=null;G.gid=0}room=null;const w=ws;ws=null;try{w?.close()}catch(e){}Object.keys(peers).forEach(drop);turn++;freeMic();wake();cur=null;ui(true);UI.go('home',msg)}
 function leave(quiet){if(!room)return;const a={p_room:room.id,p_sid:sid};say({k:'bye'});rpc('aoj_tag_leave',a,{keepalive:true}).catch(()=>{});if(!quiet)setTimeout(()=>close(),60)}
 addEventListener('pagehide',()=>leave(true));addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 TICK=()=>{if(document.hidden)advance(.4);if(!room)return;const t=now();
@@ -75,7 +78,7 @@ TICK=()=>{if(document.hidden)advance(.4);if(!room)return;const t=now();
     if(wsOk)for(const s of room.seats){if(s.sid==sid)continue;const P=peers[s.sid];if(sid<s.sid&&(!P||(P.pc.connectionState!='connected'&&t-P.t>9))){offer(s.sid).catch(()=>{})}}
     if(room.playing&&!isHost()&&!G.on&&wsOk&&t-needAt>1.5){needAt=t;say({k:'need'})}UI.talk()}};
 return{rpc,hush,seat,push,over,start,leave,setMic,enter,get room(){return room},get sid(){return sid},isHost,linked,vol,peers,say,beat,
-  get mic(){return micOnNow},get dev(){return dev},gain(v){if(gn)gn.gain.value=v/.6},get token(){return token},set token(v){token=v},
+  get mic(){return micOnNow},get dev(){return dev},get label(){return raw?.label||''},again(){return micOnNow?setMic(true,dev):Promise.resolve()},gain(v){if(gn)gn.gain.value=v/.6},get token(){return token},set token(v){token=v},
   talking:id=>!!room&&(id==sid?level()>.012:!!peers[id]&&peers[id].lv>.015&&!peers[id].el?.muted)}})();
 
 /* ---------- 방 채팅: 저장하지 않고 지금 방에 있는 사람에게만 보냄 ---------- */
@@ -137,7 +140,7 @@ function room(){const r=NET.room;if(!r||page!='room'||$('#ui').hidden)return;con
 async function mics(){const s=$('#sMic');if(!s||!NET.mic)return;const l=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind=='audioinput'&&d.label&&d.deviceId!='communications');if(l.length<2)return;s.innerHTML=l.map(d=>`<option value="${esc(d.deviceId)}" ${d.deviceId==NET.dev?'selected':''}>${esc(d.label)}</option>`).join('');s.hidden=false;s.onchange=()=>NET.setMic(true,s.value).catch(()=>say('이 마이크를 쓸 수 없어요.'))}
 async function micBtn(){if(!navigator.mediaDevices?.getUserMedia)throw new Error('이 브라우저에서는 마이크를 쓸 수 없어요.');try{await NET.setMic(!NET.mic)}catch(e){throw new Error(e.name=='NotAllowedError'?'마이크 사용을 허용해 주세요. 주소창 왼쪽 단추에서 바꿀 수 있어요.':'마이크를 찾지 못했어요.')}finally{hudBtns()}const b=$('#bMic');if(b){b.textContent=NET.mic?'마이크 끄기':'마이크 켜기';b.classList.toggle('on',NET.mic)}mics()}
 function hudBtns(){const n=!!NET.room;$('#chat').hidden=!n;applySet();$('#hOut').textContent='나가기';delete $('#hOut').dataset.sure}
-VOICE.room=()=>!!NET.room;VOICE.mic=()=>!!NET.mic;VOICE.toggle=micBtn;VOICE.gain=NET.gain;
+VOICE.room=()=>!!NET.room;VOICE.mic=()=>!!NET.mic;VOICE.toggle=micBtn;VOICE.gain=NET.gain;VOICE.again=()=>NET.again();VOICE.label=()=>NET.label;
 $('#hOut').onclick=e=>{const b=e.target;b.blur();if(!b.dataset.sure){b.dataset.sure=1;b.textContent='정말 나가기';setTimeout(()=>{delete b.dataset.sure;b.textContent='나가기'},2500);return}if(NET.room)NET.leave();else{G.on=false;G.gid=0;G.result=null;ui(true)}};
 function talk(){if(page!='room'||$('#ui').hidden)return;P.querySelectorAll('.st').forEach(e=>{e.classList.toggle('talk',NET.talking(e.dataset.sid))})}
 function show(){if(page!='room')CHAT.place(null),$('#chat').hidden=true;({home,make:()=>make(false),edit:()=>make(true),solo:soloP,room})[page]()}
