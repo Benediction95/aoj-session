@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AOJ Music Production | 음악 제작·세션 연결</title>
-<meta name="description" content="아티스트와 악기·보컬 세션 연주자가 의뢰를 주고받는 곳. 작곡·편곡, 믹싱·마스터링, 보컬튠, 영상 편집까지 함께할 사람을 찾아보세요.">
+<title>AOJ Music Production 에이오제이 뮤직 | 음악 제작·세션 연결</title>
+<meta name="description" content="에이오제이 뮤직(AOJ Music)은 아티스트와 악기·보컬 세션 연주자가 의뢰를 주고받는 곳입니다. 작곡·편곡, 믹싱·마스터링, 보컬튠, 영상 편집까지 함께할 사람을 찾아보세요.">
 <meta name="naver-site-verification" content="cd52a393039eab7f7465521a8286ded7503568dd" />
 <meta name="naver-site-verification" content="8ee67e5d30a973b3921052f1833f60df09a24ae1" />
 <meta name="naver-site-verification" content="81e5b84ba53a08f123cdf809b997bfa1de5b4d73" />
 <link rel="canonical" href="https://aojmusic.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AOJ Music Production">
-<meta property="og:title" content="AOJ Music Production">
-<meta property="og:description" content="아티스트와 악기·보컬 세션 연주자가 의뢰를 주고받는 곳. 작곡·편곡, 믹싱·마스터링, 보컬튠, 영상 편집까지 함께할 사람을 찾아보세요.">
+<meta property="og:title" content="AOJ Music Production 에이오제이 뮤직">
+<meta property="og:description" content="에이오제이 뮤직(AOJ Music)은 아티스트와 악기·보컬 세션 연주자가 의뢰를 주고받는 곳입니다. 작곡·편곡, 믹싱·마스터링, 보컬튠, 영상 편집까지 함께할 사람을 찾아보세요.">
 <meta property="og:url" content="https://aojmusic.com/">
 <meta property="og:image" content="https://aojmusic.com/assets/logo-full.png">
 <meta name="claude:search" content="AOJ Music Production은 악기·보컬 세션 연주자들이 서로 의뢰를 주고받는 게시판 체험판입니다. 로그인이나 회원가입을 하고 들어와, 가운데 구인 의뢰 게시판에서 내 파트에 참여하거나 파트별 페이와 마감기한을 정해 의뢰를 올리고 유튜브 주소와 멀티 파일을 붙이며, 오른쪽에서는 옛 미니홈피처럼 도트 그림 미니룸을 악기·가구·조명·식물 같은 수백 가지 꾸미기로 꾸밉니다. 홈페이지는 깔끔한 요즘 화면이고 천천히 흐르는 그라데이션 바탕에 테마 5가지를 고를 수 있고, 미니룸만 쿼터뷰 도트 그림입니다. 의뢰 글을 쓸 때 가이드 만들기 창에서 클릭·가이드 음원을 만들어 바로 첨부할 수 있습니다.">
@@ -21,7 +21,7 @@
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png">
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"AOJ Music Production","alternateName":["에이오제이 뮤직","AOJ Music","aojmusic.com"],"url":"https://aojmusic.com/"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://aojmusic.com/#site","name":"AOJ Music Production","alternateName":["에이오제이 뮤직","에이오제이","AOJ Music","AOJ","aojmusic.com"],"url":"https://aojmusic.com/","inLanguage":"ko","publisher":{"@id":"https://aojmusic.com/#org"}},{"@type":"Organization","@id":"https://aojmusic.com/#org","name":"에이오제이 뮤직","alternateName":["에이오제이","AOJ Music","AOJ Music Production"],"url":"https://aojmusic.com/","logo":"https://aojmusic.com/assets/icon-512.png"}]}</script>
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <meta name="theme-color" content="#000000">
@@ -63,6 +63,7 @@ body.guest{overflow:hidden}body.guest>:not(#cover):not(#bgv):not(dialog){display
 #cover{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(60% 55% at 50% 50%,rgba(0,0,0,.72),rgba(0,0,0,.3) 100%);color:#fff;text-align:center;padding:24px;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 #cover img{width:min(440px,84vw);aspect-ratio:2/1.24;object-fit:cover;display:block}
 #cover p{margin:clamp(16px,4vh,36px) 0 0;font-size:clamp(16px,2.2vw,21px);line-height:1.6;font-weight:500;word-break:keep-all;text-wrap:balance}
+#cover .kn{margin-top:clamp(28px,6vh,56px);font-size:14px;color:rgba(255,255,255,.7);line-height:1.6}#cover .kn h2{margin:0;font-size:15px;font-weight:700;color:rgba(255,255,255,.9)}
 #cover .cv{display:flex;gap:10px;margin-top:clamp(28px,6vh,52px);min-height:48px}
 #cover .cv button{min-width:128px;min-height:48px;border-radius:10px;font-size:16px;font-weight:700;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.34)}
 #cover .cv button.main{background:#5271ff;border-color:#5271ff;color:#fff}
@@ -102,6 +103,7 @@ body{background:var(--bg)!important}body.guest{background:#000!important}body::b
   <img src="assets/logo-full-clear.png" alt="AOJ Music Production" width="440" height="273">
   <p>모든 아티스트와 세션분들을 응원합니다.</p>
   <div class="cv"><button type="button" class="main" data-gate="login">로그인</button><button type="button" data-gate="join">회원가입</button></div>
+  <div class="kn"><h2>에이오제이 뮤직</h2>아티스트와 세션 연주자가 만나 음악을 만드는 곳</div>
 </div>
 
 <style>
@@ -1294,7 +1296,7 @@ function notifyNew(){if(!S.me||!ONLINE){seenMax=null;return}const cur={},L=convs
 function ping(c,who,body){const box=$('#pings');if(!box)return;const el=document.createElement('button');el.className='ping';el.type='button';el.innerHTML=`<b>${esc(who)}</b><span>${esc(body)}</span>`;
   el.onclick=()=>{el.remove();if(c)c.open?openPost(c.open):openConv(c)};box.appendChild(el);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},7000)}
 function alertsUI(){const n=S.me?chatTotal()+teamTotal():0,ib=$('#inbox'),nb=$('#inboxN');if(ib)ib.hidden=!S.me;if(nb){nb.hidden=!n;nb.textContent=n>99?'99+':n}
-  document.title=n?`(${n}) AOJ Music Production`:'AOJ Music Production | 음악 제작·세션 연결';if(!$('#inboxList')?.hidden)drawInbox()}
+  document.title=n?`(${n}) AOJ Music Production`:'AOJ Music Production 에이오제이 뮤직 | 음악 제작·세션 연결';if(!$('#inboxList')?.hidden)drawInbox()}
 function drawInbox(){const el=$('#inboxList');if(!el)return;const L=convs(),nf='Notification'in window?Notification.permission:'none';
   el.innerHTML=`<p class="ih">메시지</p>${L.length?`<ul>${L.slice(0,20).map((c,i)=>`<li><button type="button" data-inbox="${i}"><b>${c.kind=='u'?dot(c.n):''}${esc(c.name)}</b><span>${c.last.from?esc(c.last.from==S.me?'나: ':c.kind=='t'?c.last.from+': ':''):''}${esc(String(c.last.text).slice(0,40))}</span>${c.un?`<i class="badge">${c.un}</i>`:''}</button></li>`).join('')}</ul>`:'<p class="note" style="padding:8px 12px">아직 주고받은 메시지가 없어요. 회원 페이지에서 "채팅하기"를 눌러보세요.</p>'}
   <div class="ifoot"><label><input type="checkbox" id="sndToggle" ${soundOn?'checked':''}> 알림 소리</label>${nf=='default'?'<button type="button" id="notifyOn">컴퓨터 알림 켜기</button>':nf=='granted'?'<span class="note">컴퓨터 알림 켜짐</span>':nf=='denied'?'<span class="note">컴퓨터 알림이 막혀 있어요 (브라우저 설정에서 허용)</span>':''}</div>`;
