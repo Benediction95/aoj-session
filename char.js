@@ -142,6 +142,57 @@ function pose(c,fr,fy){const P=fy?fairy(c):parts(c);if(!fr||fy&&motion(c)!='run'
 const szC=[];function size(c){const f=num(c?.fs,30);if(szC[f])return szC[f];let x0=9,x1=0,y0=9,y1=0,h=0;const q=(a,b,c,d,z)=>{x0=Math.min(x0,a);x1=Math.max(x1,b);y0=Math.min(y0,c);y1=Math.max(y1,d);h=Math.max(h,z)};
   for(const p of fairy({fs:f}))p[0]=='b'?q(p[1],p[1]+p[4],p[2],p[2]+p[5],p[3]+p[6]):p[0]=='c'?q(p[1]-p[4],p[1]+p[4],p[2]-p[4],p[2]+p[4],p[3]+p[5]):p[0]=='s'?q(p[1]-p[4],p[1]+p[4],p[2]-p[4],p[2]+p[4],p[3]+p[4]):q(p[1]-p[3],p[1]+p[3],p[4],p[5],p[2]+p[3]);
   const u=.082,k=f?Math.max(1,Math.min(2.58/(h*u),2.7/(Math.max(x1-x0,y1-y0)*u))):1;return szC[f]={k,back:f?Math.max(0,(y1-5.5)*u*k-.95):0,top:f?h*u*k:2.58,label:f?h*u*k+.5+Math.max(x1-x0,y1-y0)*u*k*.34:3.15,w:(x1-x0)*u*k,l:(y1-y0)*u*k}}
+/* 달릴 때 뒤에 날리는 것: [이름, 움직임, 모양들]. 모양은 [좌우, 높이, 앞뒤, 폭, 두께, 길이, 색] 덩어리 묶음
+   움직임: fly 팔랑팔랑, toss 튀어 떨어짐, rise 피어오름, bub 둥실 떠서 터짐, flat 바닥에 남음, note 위로 흔들흔들, zap 번쩍, wind 휙 */
+const q1=(w,h,d,...cs)=>cs.map(c=>[[0,0,0,w,h,d,c]]),NOTE=cs=>cs.flatMap(c=>[[[0,0,0,.2,.14,.14,c],[.08,.17,0,.05,.32,.05,c],[.15,.3,0,.16,.08,.05,c]],[[-.13,0,0,.16,.13,.12,c],[.15,0,0,.16,.13,.12,c],[-.07,.17,0,.05,.3,.05,c],[.21,.17,0,.05,.3,.05,c],[.07,.32,0,.33,.08,.05,c]]]);
+const TRAIL=[
+['마감 서류','fly',q1(.24,.02,.32,'#fffaf0')],
+['시커먼 매연','rise',q1(.3,.3,.3,'#2b2a33','#45434f','#5d5a68')],
+['흙덩이','toss',q1(.22,.18,.2,'#7a4a24','#5f3819','#96642f','#8d8a84')],
+['음표','note',NOTE(['#1c1b22','#ffffff'])],
+['두루마리 휴지','fly',[[[0,0,0,.24,.02,.7,'#ffffff']],[[0,0,0,.24,.02,.42,'#f1f5fb']],[[0,0,0,.24,.24,.24,'#ffffff'],[0,0,0,.26,.09,.09,'#b98a5a']]]],
+['송송 썬 대파','toss',[[[0,0,0,.22,.1,.22,'#eef6d8'],[0,.03,0,.1,.08,.1,'#a9d46f']],[[0,0,0,.22,.1,.22,'#5fb04c'],[0,.03,0,.1,.08,.1,'#dff0b8']],[[0,0,0,.2,.1,.2,'#2f8440']]]],
+['질퍽한 시멘트','flat',q1(.5,.05,.42,'#8f939c','#a3a7b0','#7d818a')],
+['쏟아진 상자','toss',[[[0,0,0,.3,.26,.28,'#c99c62'],[0,.01,0,.08,.27,.29,'#efdcb0']],[[0,0,0,.22,.2,.22,'#b78649'],[0,.01,0,.06,.21,.23,'#efdcb0']]]],
+['흙이랑 볏짚','toss',[...q1(.2,.15,.18,'#6b4020','#855428'),...q1(.05,.05,.42,'#e8cf78','#d9b955')]],
+['각얼음','toss',[[[0,0,0,.24,.24,.24,'#bfe9ff'],[.05,.06,0,.08,.13,.25,'#ffffff']],[[0,0,0,.18,.18,.18,'#e3f7ff']]]],
+['동전','toss',[[[0,0,0,.24,.05,.24,'#ffd23f'],[0,.02,0,.12,.05,.12,'#c98f12']],[[0,0,0,.22,.05,.22,'#dfe4ee'],[0,.02,0,.11,.05,.11,'#9aa3b5']]]],
+['팥이랑 빵 부스러기','toss',[...q1(.13,.12,.13,'#5a1f1a','#74291f'),...q1(.18,.12,.16,'#e0a04e','#c27a30')]],
+['밥알이랑 김','toss',[...q1(.09,.08,.17,'#ffffff','#f4f4ea','#ffffff'),...q1(.24,.02,.24,'#1d2b22')]],
+['뜨거운 국물','toss',[...q1(.15,.15,.15,'#e2542c','#ff7a3a'),...q1(.18,.09,.09,'#58b04c'),...q1(.18,.16,.18,'#fff6df')]],
+['배춧잎','fly',[[[0,0,0,.26,.03,.34,'#e5482f'],[0,.02,0,.08,.03,.35,'#fbe9c4']],[[0,0,0,.24,.03,.3,'#8cc65a'],[0,.02,0,.08,.03,.31,'#fbfbe6']]]],
+['밥 짓는 김','rise',q1(.3,.3,.3,'#ffffff','#e9f1fa','#dbe7f4')],
+['시원한 바람','wind',q1(.07,.05,.95,'#d9f2ff','#ffffff','#9fdcff')],
+['비누 거품','bub',[[[0,0,0,.26,.26,.26,'#c9ecff'],[.06,.07,.02,.1,.1,.24,'#ffffff']],[[0,0,0,.17,.17,.17,'#ffd3ea'],[.04,.04,.02,.07,.07,.16,'#ffffff']],[[0,0,0,.21,.21,.21,'#dff3ff']]]],
+['쿠션 솜','fly',q1(.26,.18,.24,'#fff7ec','#f3e4d2','#ffffff')],
+['무지개 음표','note',NOTE(['#ff5fa2','#ffd45e','#5fe0ff','#8dff9c'])],
+['반려된 서류','fly',[[[0,0,0,.28,.02,.36,'#ffffff'],[.05,.012,.08,.14,.02,.12,'#e0263c']],[[0,0,0,.28,.02,.36,'#fff2c0'],[-.03,.012,-.06,.16,.02,.05,'#e0263c']],[[0,0,0,.28,.02,.36,'#dfe9fb'],[0,.012,0,.16,.02,.03,'#5b6b92']]]],
+['신호등 불빛','note',q1(.24,.24,.24,'#ff3b4e','#ffcf3a','#35d07a')],
+['먹물','flat',q1(.52,.04,.46,'#241338','#371c55','#1a0e29')],
+['나무 조각','toss',q1(.09,.07,.36,'#c98d4e','#a86f3a','#e0ad6d')],
+['바닷물','toss',q1(.16,.16,.16,'#4fb4ee','#8fd8ff','#ffffff','#2f8fd0')],
+['반짝이는 별가루','note',[[[0,0,0,.28,.07,.07,'#fff27a'],[0,0,0,.07,.28,.07,'#fff27a']],[[0,0,0,.24,.06,.06,'#7dffd2'],[0,0,0,.06,.24,.06,'#7dffd2']],[[0,0,0,.18,.05,.05,'#d7a8ff'],[0,0,0,.05,.18,.05,'#d7a8ff']]]],
+['미끌미끌 점액','flat',q1(.44,.04,.5,'#b9ec7c','#d6f7a4','#a3dc62')],
+['붙임쪽지','fly',q1(.26,.02,.26,'#ffe45e','#ff9ac2','#8fe3ff','#b6f08a')],
+['소화 가루','rise',q1(.4,.36,.4,'#ffffff','#f4f1ea','#ffe3e0')],
+['땅콩','toss',[[[-.07,0,0,.16,.14,.14,'#e0b26a'],[.08,0,0,.14,.12,.12,'#cf9d53']],[[0,0,0,.14,.12,.12,'#a35a34']]]],
+['찌릿찌릿 전기','zap',[[[-.08,.16,0,.08,.24,.06,'#fff27a'],[0,.04,0,.22,.07,.06,'#ffffff'],[.08,-.1,0,.08,.24,.06,'#ffe14a']],[[.08,.16,0,.08,.24,.06,'#8fe9ff'],[0,.04,0,.22,.07,.06,'#ffffff'],[-.08,-.1,0,.08,.24,.06,'#5fd0ff']]]]];
+/* 한 조각을 만들고(newBit), 시간에 따라 놓을 자리(bitAt)를 알려 줌. 여러 화면에서 같이 씀 */
+const BIG={fly:1.5,toss:1.9,rise:1.4,bub:1.7,flat:1.5,note:1.4,zap:2,wind:1.4},GAP={toss:.06,bub:.07,zap:.045,wind:.05,rise:.08};
+const LIFE={flat:1.6,zap:.4,wind:.55,bub:1.3};
+function newBit(c,x,y,fx,fy){const f=num(c?.fs,30),s=size(c),[,mv,sh]=TRAIL[f],d=f?Math.max(.45,s.l*.42+s.back):.5,r=()=>Math.random()-.5,w=(f?Math.min(1.1,s.w*.6):.6);
+  return{mv,sh:sh[Math.random()*sh.length|0],x:x-fx*d+(fy*r())*w+r()*.2,y:y-fy*d+(fx*r())*w+r()*.2,vx:-fx*(.6+Math.random())+r()*1.6,vy:-fy*(.6+Math.random())+r()*1.6,h0:f&&s.top>2?.9:.6,dir:Math.atan2(fx,fy),a:Math.random()*6.28,t:0,life:LIFE[mv]||1.1,big:f?BIG[mv]:1,gap:f?GAP[mv]||.09:.1}}
+function bitAt(p){const t=p.t,k=t/p.life,out=Math.min(1,(1-k)*3.2);let x=p.x,y=p.y,h=.05,s=out,rx=0,ry=p.a;
+  if(p.mv=='fly'){x+=Math.sin(p.a+t*5)*.15;h=1.15*(1-k)+.05;rx=Math.sin(t*6+p.a)*.7;ry=p.a+t*2;s=Math.min(1,out*1.4)}
+  else if(p.mv=='toss'){x+=p.vx*t;y+=p.vy*t;h=Math.abs((p.h0+3.4*t-9*t*t));if(t>.55)h=Math.max(.08,.5*Math.abs(Math.sin((t-.55)*7))*(1-k)*1.6);rx=t*7+p.a;ry=p.a+t*4}
+  else if(p.mv=='rise'){x+=Math.sin(p.a+t*2)*.15;h=.35+t*1.25;s=(.7+k*1.1)*Math.min(1,(1-k)*2.4);rx=t;ry=p.a+t}
+  else if(p.mv=='bub'){x+=Math.sin(p.a+t*3)*.25;h=.4+t*1.1;s=k>.92?1.5*(1-k)*12:Math.min(1,.4+t*3)}
+  else if(p.mv=='flat'){h=.035;s=Math.min(1,.4+t*6)*out}
+  else if(p.mv=='note'){x+=Math.sin(p.a+t*5)*.2;h=.7+t*1.3;ry=Math.sin(p.a+t*4)*.5;s=Math.min(1,.4+t*5)*out*1.25}
+  else if(p.mv=='zap'){h=.7+Math.sin(p.a)*.4;ry=Math.sin(p.a*3)*.6;s=(Math.sin(t*70)>-.3?1.5:.5)*out}
+  else if(p.mv=='wind'){x-=Math.sin(p.dir)*t*2.6;y-=Math.cos(p.dir)*t*2.6;h=.5+Math.sin(p.a)*.45+.3;ry=p.dir}
+  return{x,y,h:p.mv=='flat'?h:h+(p.big-1)*.06,s:Math.max(0,s)*p.big,rx,ry}}
+const TRAILS=TRAIL.map(t=>t[0]);
 const avC={};
 function avatar(c0,dir,fr,fy){const c=norm(c0),k=[key(c),dir,fr,fy].join();if(avC[k])return avC[k];
   let P=pose(c,fr,fy);if((dir=='left'||dir=='right')&&c.face!=2&&!(fy&&c.fs))P=[...P,B(-.3,6.2,12.6,10.8,1.7,2.2,fy?'#ff2f45':O)];
@@ -152,4 +203,4 @@ function avatar(c0,dir,fr,fy){const c=norm(c0),k=[key(c),dir,fr,fy].join();if(av
   q.putImageData(im,0,0);return avC[k]={c:cv,w,h,by}}
 const pick=a=>a[Math.random()*a.length|0],some=(n,p)=>Math.random()<p?1+(Math.random()*n|0):0;
 const rand=()=>({hair:pick(HAIRS),shirt:pick(SHIRTS),pants:pick(PANTS),style:pick(STYLES)[0],hat:some(8,.55),hc:pick(SHIRTS),face:some(5,.4),top:some(5,.6),back:some(15,.75),neck:some(4,.35),skin:Math.random()*5|0,fs:Math.random()*31|0});
-return{HAIRS,SHIRTS,PANTS,SKINS,STYLES,HATS,FACES,TOPS,BACKS,NECKS,FAIRIES:SKINS_F,motion,size,at,rgb,norm,key,parts,fairy,pose,avatar,rand}})();
+return{HAIRS,SHIRTS,PANTS,SKINS,STYLES,HATS,FACES,TOPS,BACKS,NECKS,FAIRIES:SKINS_F,motion,size,TRAILS,newBit,bitAt,at,rgb,norm,key,parts,fairy,pose,avatar,rand}})();

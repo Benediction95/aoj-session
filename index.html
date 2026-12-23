@@ -759,7 +759,7 @@ dialog h2{margin:0 0 6px;font-size:17px}
   </form>
 </div></dialog>
 
-<script src="char.js?v=2"></script>
+<script src="char.js?v=3"></script>
 <script>
 const PARTS=['아티스트','제작자','작곡가','편곡가','믹싱·마스터링','보컬','보컬튠','기타','드럼','베이스','건반','영상편집자'];
 const INST=['기타','드럼','베이스','건반'],PAYS=['크래딧',...Array.from({length:9},(_,i)=>(i+1)*5+'만원')];
@@ -1455,7 +1455,7 @@ function drawChar(r){const c=AOJC.norm(r.char),inv=$('#inv'),v=$('#chv'),skin=ch
   if(chTab=='헤어스타일'){opts('머리 모양','style',AOJC.STYLES,{base:{hat:0,back:0}});cols('머리 색','hair',HAIRS);cols('피부색','skin',AOJC.SKINS.map((x,i)=>['색',x]))}
   if(chTab=='모자·얼굴'){opts('모자','hat',L(AOJC.HATS),{base:{back:0}});cols('모자·가방·목도리·망토 색','hc',SHIRTS);opts('얼굴','face',L(AOJC.FACES),{base:{back:0}})}
   if(chTab=='악세사리'){BKG.forEach(([n,ids])=>opts(n,'back',ids.map(i=>[i,i?AOJC.BACKS[i]:'안 메기']),{dir:'up'}));opts('목','neck',L(AOJC.NECKS),{base:{back:0}});cols('모자·가방·목도리·망토 색','hc',SHIRTS)}
-  if(skin){inv.append(el('p','note','게임에서 마감요정이 되면 이 모습으로 변신해요. 빠르기와 잡는 범위는 모두 같아요.'));opts('','fs',L(AOJC.FAIRIES),{fy:1,z:2})}}
+  if(skin){inv.append(el('p','note','게임에서 마감요정이 되면 이 모습으로 변신해요. 달리면 뒤로 날리는 것: '+AOJC.TRAILS[c.fs]+'. 빠르기와 잡는 범위는 모두 같아요.'));opts('','fs',L(AOJC.FAIRIES),{fy:1,z:2})}}
 function setChar(k,val){const r=curRoom(),old=r.char||{},c=AOJC.norm(old);if(!old.hc&&k!='hc'&&!(old.hat==null&&old.style==2))delete c.hc;c[k]=val[0]=='#'?val:+val;r.char=c;save();renderRoom()}
 function renderRoom(){
   const r=curRoom(),u=S.users[roomOf],mine=!!roomOf&&roomOf===S.me;if(!mine)editing=false;
