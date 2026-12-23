@@ -196,8 +196,12 @@ body[data-tab=members] .ib.pwr{display:inline-flex}body[data-tab=members] .mem l
 .bgmp b{font-size:15px}.bgmp small{color:var(--sub);min-height:1.3em}.bgmp label{font-size:13px;color:var(--sub);display:grid;gap:4px}.bgmp input{width:100%;accent-color:var(--pt)}.bgmp .bar{margin:0;justify-content:space-between}
 @media(max-width:600px){.bgmp{position:fixed;right:12px;left:auto;top:66px}}
 @media(min-width:901px) and (max-width:1180px){#theme>button{font-size:0;gap:0;width:38px;height:38px;min-height:0;padding:0;justify-content:center}.nav__right{gap:.4rem}.nav__right .glowLink{padding:0 10px;font-size:13px;height:32px}.nav__right .who{max-width:84px;font-size:14px}.bgm>button{width:38px;height:38px}}
-@media(min-width:901px) and (max-width:1020px){.nav__links{gap:7px}.nav__links a{font-size:13px}.logo{font-size:13.5px;line-height:1.15;white-space:normal;max-width:112px}}
+@media(min-width:901px) and (max-width:1059px){.nav__links{gap:7px}.nav__links a{font-size:13px}.logo{font-size:13.5px;line-height:1.15;white-space:normal;max-width:112px}}
 @media(max-width:600px){.bgm>button{width:38px;height:38px}.logo{white-space:normal;line-height:1.15}}
+/* 위쪽 메뉴 겹침 방지: 별명이 길거나 알림 숫자가 떠도 겹치지 않게 */
+@media(min-width:1581px) and (max-width:1919px){.nav__links{position:static;transform:none;gap:22px;white-space:nowrap}.nav__right{flex:none}}
+@media(min-width:1181px) and (max-width:1400px){.nav{gap:.7rem}.nav__right{gap:.5rem}.nav__right .who{max-width:84px}}
+@media(min-width:1181px) and (max-width:1279px){#theme>button{font-size:0;gap:0;width:38px;height:38px;min-height:0;padding:0;justify-content:center}.nav__links{gap:12px}}
 .askpart{display:block;font-size:18px;margin:2px 0 6px}
 .askwarn{display:block;margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--bg);font-size:14px}
 .reflink .rli{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:var(--pt);color:var(--onpt);font-weight:700;flex:none}
