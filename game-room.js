@@ -53,7 +53,7 @@ function startAs(m){if(G.on&&G.gid==m.gid||!MAPS[m.map])return;cur={gid:m.gid,ho
   begin({mode:'client',map:m.map|0,secs:+m.secs,head:+m.head,t:+m.t,ps,me:sid,gid:m.gid});if(G.me&&!G.me.alive)G.watch=alive()[0]||G.T;if(G.head<=0)G.morph=-9}
 function over(w,why){say({k:'over',gid:G.gid,w,why,t:r2(G.t),al:G.ps.map(p=>p.alive?-1:r2(p.at))});beat(false)}
 function overAs(m){if(!G.on||G.over)return;G.t=+m.t;m.al.forEach((a,i)=>{const p=G.ps[i];if(!p)return;if(a>=0)kill(p,a);else p.alive=true});finish(m.w=='tag'?'tag':'run',m.why)}
-function gone(s){if(!G.on||G.over)return;if(G.mode=='client'){if(cur&&s==cur.host)finish('run','host');return}if(G.mode!='host')return;const p=G.ps.find(p=>p.id==s);if(!p||!p.alive)return;if(p.tag)finish('run','left');else kill(p)}
+function gone(s){G.left?.add(s);if(!G.on||G.over)return;if(G.mode=='client'){if(cur&&s==cur.host)finish('run','host');return}if(G.mode!='host')return;const p=G.ps.find(p=>p.id==s);if(!p||!p.alive)return;if(p.tag)finish('run','left');else kill(p)}
 function push(){if(!room)return;let d;if(G.mode=='host')d={s:[G.gid,r2(G.head),r2(G.t),G.ps.map(p=>[r2(rx(p)),r2(ry(p)),r2(p.vx),r2(p.vy),r2(p.fx),r2(p.fy),p.alive?-1:r2(p.at)])]};else{const p=G.me;if(!p||!p.alive)return;d={p:[G.gid,r2(p.x),r2(p.y),r2(p.vx),r2(p.vy),r2(p.fx),r2(p.fy)]}}
   const t=JSON.stringify(d);let miss=false;for(const s of room.seats){if(s.sid==sid)continue;if(linked(s.sid)){const c=peers[s.sid].dc;if(c.bufferedAmount<20000)c.send(t)}else if(G.mode=='host'||s.sid==cur?.host)miss=true}
   if(miss&&now()-fbAt>.2){fbAt=now();say({k:'f',d})}}

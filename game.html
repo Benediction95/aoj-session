@@ -12,7 +12,8 @@ button:hover,.btn:hover{border-color:var(--ink)}button:disabled{opacity:.5;curso
 #hud{position:fixed;left:0;right:0;top:0;padding:14px 18px;display:flex;align-items:flex-start;gap:10px;pointer-events:none;text-shadow:0 1px 4px #000}
 #time{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}#left{font-size:16px;font-weight:600;padding-top:9px;margin-right:auto}
 #hud button{pointer-events:auto;background:rgba(23,26,46,.8);min-height:36px;padding:0 12px;font-size:14px}#hud .on{border-color:var(--ok);color:var(--ok)}
-#msg{position:fixed;left:50%;top:10%;transform:translateX(-50%);font-size:clamp(20px,3vw,34px);font-weight:800;text-align:center;pointer-events:none;white-space:pre-line;line-height:1.35;background:rgba(23,26,46,.88);border-radius:12px;padding:10px 24px;width:max-content;max-width:92%}#msg:empty{display:none}
+#feed{position:fixed;left:50%;top:14px;transform:translateX(-50%);display:grid;gap:5px;justify-items:center;pointer-events:none;z-index:2;max-width:44vw}#feed div{background:rgba(120,24,44,.92);color:#fff;font-weight:700;font-size:16px;border-radius:8px;padding:6px 14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:feed 3s ease both}@keyframes feed{0%{opacity:0;transform:translateY(-8px)}15%,82%{opacity:1;transform:none}100%{opacity:0;transform:none}}@media(prefers-reduced-motion:reduce){@keyframes feed{0%,100%{opacity:0}15%,82%{opacity:1}}}
+#msg{position:fixed;left:50%;top:max(16%,126px);transform:translateX(-50%);font-size:clamp(20px,3vw,34px);font-weight:800;text-align:center;pointer-events:none;white-space:pre-line;line-height:1.35;background:rgba(23,26,46,.88);border-radius:12px;padding:10px 24px;width:max-content;max-width:92%}#msg:empty{display:none}
 #hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:rgba(23,26,46,.86);border-radius:10px;padding:9px 16px;font-size:16px;font-weight:600;pointer-events:none;white-space:nowrap}
 #hint kbd{font:inherit;background:var(--ink);color:#222;border-radius:5px;padding:1px 9px;margin-right:6px}
 #ui{position:fixed;inset:0;display:grid;background:rgba(14,16,30,.66);padding:18px;overflow:auto}
@@ -41,6 +42,6 @@ fieldset{border:0;padding:0;margin:18px 0 0;min-width:0}legend,.fl{font-weight:7
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud" hidden><div id="time">3:00</div><div id="left"></div><button id="hMic" type="button" hidden>마이크 켜기</button><button id="mus" type="button">음악 끄기</button><button id="snd" type="button">소리 끄기</button><button id="hOut" type="button">나가기</button></div>
-<div id="msg" aria-live="polite"></div><div id="hint" hidden></div><div id="chat" hidden><div id="cLog" aria-live="polite"></div><form id="cForm"><input id="cIn" maxlength="120" autocomplete="off" placeholder="방 사람들에게 말하기" aria-label="채팅"><button>보내기</button></form></div><div id="ui" hidden><div id="panel"></div></div>
-<script src="game-maps.js?v=4"></script><script src="game.js?v=4"></script><script src="game-room.js?v=4"></script>
+<div id="feed" role="status"></div><div id="msg" aria-live="polite"></div><div id="hint" hidden></div><div id="chat" hidden><div id="cLog" aria-live="polite"></div><form id="cForm"><input id="cIn" maxlength="120" autocomplete="off" placeholder="방 사람들에게 말하기" aria-label="채팅"><button>보내기</button></form></div><div id="ui" hidden><div id="panel"></div></div>
+<script src="game-maps.js?v=5"></script><script src="game.js?v=5"></script><script src="game-room.js?v=5"></script>
 </body></html>
