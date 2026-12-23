@@ -328,7 +328,7 @@ const look={yaw:0,pit:0},FPV=()=>!!(G.fp&&V3&&G.on&&G.me&&G.me.alive&&G.watch==G
 const locked=()=>document.pointerLockElement==cv;
 function lock(){if(!FPV()||locked()||!cv.requestPointerLock)return;try{const q=cv.requestPointerLock();q?.catch?.(()=>{})}catch(e){}}
 function unlock(){if(locked())document.exitPointerLock()}
-function turn(dx,dy){const s=.0005+SET.look.v*.0034;look.yaw-=dx*s;look.pit=Math.max(-1.2,Math.min(1.2,look.pit-dy*s))}
+function turn(dx,dy){const s=.00063*12**SET.look.v;/* 1이면 아주 느리게, 100이면 12배 */look.yaw-=dx*s;look.pit=Math.max(-1.2,Math.min(1.2,look.pit-dy*s))}
 let jumpN=0;addEventListener('mousemove',e=>{if(!FPV())return;const dx=e.movementX||0,dy=e.movementY||0;/* 가끔 튀는 값은 버림 */if(Math.abs(dx)+Math.abs(dy)>400&&jumpN++<2)return;jumpN=0;if(locked()||(e.buttons&1&&e.target==cv))turn(dx,dy)});
 addEventListener('mousedown',e=>{if(e.target==cv&&FPV()){e.preventDefault();lock()}});
 /* 작은 지도: 지금 있는 곳의 길과 문, 내 위치만. 다른 사람은 안 나옴 */
@@ -361,7 +361,7 @@ function applySet(save){mute=SET.fx.m;if(OUT)OUT.gain.value=SET.fx.v/.6;VOICE.ga
   for(const[k]of ROWS){const w=$('#s_'+k),on=k=='mic'?VOICE.mic():!SET[k].m,b=w.querySelector('button'),n=Math.round(SET[k].v*100);w.querySelector('input').value=n;w.querySelector('output').textContent=on?n:k=='mic'?'꺼짐':'음소거';w.classList.toggle('off',!on);b.textContent=on?(k=='mic'?'마이크 끄기':'음소거'):k=='mic'?'마이크 켜기':'소리 켜기';b.setAttribute('aria-pressed',!on);if(k=='mic'){const r=VOICE.room();b.disabled=!r;w.querySelector('small').hidden=r}}
   $('#r_look').value=Math.round(SET.look.v*100);$('#o_look').textContent=Math.round(SET.look.v*100);
   const live=VOICE.mic();$('#micHp').checked=SET.mic.hp;$('#micBt').hidden=!(live&&/hands-?free|핸즈|bluetooth|블루투스|airpods|buds|\(ag audio/i.test(VOICE.label()));$('#hSet').textContent=live?'설정 (마이크 켜짐)':'설정';$('#hSet').classList.toggle('on',live)}
-$('#sRows').innerHTML=ROWS.map(([k,n])=>`<div class="srow" id="s_${k}"><label for="r_${k}">${n}</label><output for="r_${k}"></output><input type="range" id="r_${k}" min="0" max="100" step="5"><button type="button"></button>${k=='mic'?'<small>방에 들어가면 켤 수 있어요.</small><label class="hp"><input type="checkbox" id="micHp">마이크를 켜면 게임 소리가 줄거나 사라질 때 켜기 (이어폰을 낄 때만)</label><p class="bt" id="micBt" hidden>무선 이어폰의 마이크를 쓰고 있어요. 통화 모드로 바뀌면서 게임 소리가 안 나올 수 있어요. 방 화면에서 컴퓨터 마이크로 바꿔 보세요.</p>':''}</div>`).join('')+'<div class="srow"><label for="r_look">1인칭 둘러보기 빠르기</label><output for="r_look" id="o_look"></output><input type="range" id="r_look" class="wide" min="5" max="100" step="5"></div>';
+$('#sRows').innerHTML='<div class="srow"><label for="r_look">마우스 감도 (1인칭)</label><output for="r_look" id="o_look"></output><input type="range" id="r_look" class="wide" min="1" max="100" step="1"></div>'+ROWS.map(([k,n])=>`<div class="srow" id="s_${k}"><label for="r_${k}">${n}</label><output for="r_${k}"></output><input type="range" id="r_${k}" min="0" max="100" step="5"><button type="button"></button>${k=='mic'?'<small>방에 들어가면 켤 수 있어요.</small><label class="hp"><input type="checkbox" id="micHp">마이크를 켜면 게임 소리가 줄거나 사라질 때 켜기 (이어폰을 낄 때만)</label><p class="bt" id="micBt" hidden>무선 이어폰의 마이크를 쓰고 있어요. 통화 모드로 바뀌면서 게임 소리가 안 나올 수 있어요. 방 화면에서 컴퓨터 마이크로 바꿔 보세요.</p>':''}</div>`).join('');
 $('#r_look').oninput=e=>{SET.look.v=e.target.value/100;applySet(true)};$('#r_look').onpointerup=e=>e.target.blur();
 for(const[k]of ROWS){const w=$('#s_'+k),i=w.querySelector('input');
   i.oninput=()=>{SET[k].v=i.value/100;if('m'in SET[k])SET[k].m=false;applySet(true)};
