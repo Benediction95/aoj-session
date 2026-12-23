@@ -33,10 +33,14 @@ fieldset{border:0;padding:0;margin:18px 0 0;min-width:0}legend,.fl{font-weight:7
 .st{display:flex;align-items:center;gap:12px;padding:6px 8px;border-radius:8px;min-height:62px}.st+.st{border-top:1px solid var(--line)}.st canvas{height:50px}.nm{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.nm i{font-style:normal;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--sub)}.st input{width:92px;accent-color:var(--ok)}
 .st.talk{background:rgba(62,224,138,.13)}.st.talk .nm b{color:var(--ok)}.mini{min-height:32px;padding:0 10px;font-size:13px}
 .side>canvas{width:100%;border-radius:8px}.vo{display:grid;gap:8px;margin-top:12px}.vo .on{border-color:var(--ok);color:var(--ok)}.vo small{color:var(--sub);line-height:1.5;word-break:keep-all}.vo select{background:#191d33;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 8px;width:100%;min-width:0}
+#chat{display:grid;gap:8px}#cLog{overflow-y:auto;display:flex;flex-direction:column;gap:3px;font-size:15px;line-height:1.45;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:var(--line) transparent}#cLog b{margin-right:6px;color:#ffe08a}#cLog .mine b{color:var(--ok)}#cLog .sys{color:var(--sub);font-size:14px}
+#cForm{display:flex;gap:8px}#cIn{flex:1;min-width:0;background:#191d33;border:1px solid var(--line);border-radius:8px;min-height:42px;padding:0 12px}#cForm button{min-height:42px}
+.cbox{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.cbox #cLog{height:150px}
+#chat.play{position:fixed;left:18px;bottom:18px;width:min(360px,calc(50vw - 40px));pointer-events:none}#chat.play #cLog{max-height:190px;overflow:hidden;justify-content:flex-end;text-shadow:0 1px 3px #000,0 0 3px #000}#chat.play #cLog div{background:rgba(23,26,46,.62);border-radius:7px;padding:3px 9px;width:fit-content;max-width:100%}#chat.play #cLog .old{display:none}#chat.play.open #cLog .old{display:block}#chat.play #cForm{visibility:hidden}#chat.play.open #cForm{visibility:visible;pointer-events:auto}
 @media(max-width:720px){.rb,.two{grid-template-columns:1fr;gap:12px}.maps{grid-template-columns:repeat(3,1fr)}.top{flex-direction:column;align-items:flex-start}}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="hud" hidden><div id="time">3:00</div><div id="left"></div><button id="hMic" type="button" hidden>마이크 켜기</button><button id="snd" type="button">소리 끄기</button><button id="hOut" type="button">나가기</button></div>
-<div id="msg" aria-live="polite"></div><div id="hint" hidden></div><div id="ui" hidden><div id="panel"></div></div>
-<script src="game-maps.js?v=1"></script><script src="game.js?v=2"></script><script src="game-room.js?v=1"></script>
+<div id="hud" hidden><div id="time">3:00</div><div id="left"></div><button id="hMic" type="button" hidden>마이크 켜기</button><button id="mus" type="button">음악 끄기</button><button id="snd" type="button">소리 끄기</button><button id="hOut" type="button">나가기</button></div>
+<div id="msg" aria-live="polite"></div><div id="hint" hidden></div><div id="chat" hidden><div id="cLog" aria-live="polite"></div><form id="cForm"><input id="cIn" maxlength="120" autocomplete="off" placeholder="방 사람들에게 말하기" aria-label="채팅"><button>보내기</button></form></div><div id="ui" hidden><div id="panel"></div></div>
+<script src="game-maps.js?v=3"></script><script src="game.js?v=3"></script><script src="game-room.js?v=3"></script>
 </body></html>
