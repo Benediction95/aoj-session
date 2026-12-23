@@ -173,7 +173,7 @@ body[data-tab=members] .ib.pwr{display:inline-flex}body[data-tab=members] .mem l
 .hero .nav{padding-left:max(var(--pad-x),env(safe-area-inset-left));padding-right:max(var(--pad-x),env(safe-area-inset-right))}
 .nav__right .who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
 @media (max-width:600px){.nav__right{flex:none}.logo{font-size:14px;gap:.45rem;min-width:0}.logo .tile{width:30px;height:30px}.theme>button{font-size:0;gap:0;width:38px;height:38px;padding:0;justify-content:center}.theme>button i{width:16px;height:16px}.nav__right{gap:.4rem}.nav__right .who{max-width:92px;font-size:14px}}
-@media (min-width:901px) and (max-width:1420px){.logo{font-size:15px;gap:.45rem}.nav__links{position:static;transform:none;gap:clamp(8px,1.4vw,18px);white-space:nowrap}.nav__links a{font-size:clamp(13.5px,1.35vw,15.5px)}.nav__right{flex:none}}
+@media (min-width:901px) and (max-width:1580px){.logo{font-size:15px;gap:.45rem}.nav__links{position:static;transform:none;gap:clamp(8px,1.4vw,18px);white-space:nowrap}.nav__links a{font-size:clamp(13.5px,1.35vw,15.5px)}.nav__right{flex:none}}
 .chatbtn .badge{margin-left:2px}
 .reflink{display:flex;align-items:center;gap:12px;margin:10px 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);text-decoration:none}
 .reflink:hover{border-color:var(--pt)}
@@ -191,6 +191,13 @@ body[data-tab=members] .ib.pwr{display:inline-flex}body[data-tab=members] .mem l
 .pend li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
 .pend li:first-child{border-top:0}
 .pend .pw{flex:1;min-width:160px}.pend .pw b{display:block}.pend .pw span{font-size:13px;color:var(--sub)}
+.bgm{position:relative}#cover .bgm{position:fixed;right:18px;top:18px;left:auto}#cover .bgm>button{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)}.bgm>button{width:42px;height:42px;padding:0;background:transparent;display:grid;place-items:center;border-radius:50%}.bgm .sl{display:none}.bgm .off .sl{display:block}.bgm .off{opacity:.6}
+.bgmp{text-align:left;position:absolute;right:0;top:calc(100% + 8px);z-index:60;width:236px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 14px 34px rgba(0,0,0,.28);display:grid;gap:8px}.bgmp[hidden]{display:none}
+.bgmp b{font-size:15px}.bgmp small{color:var(--sub);min-height:1.3em}.bgmp label{font-size:13px;color:var(--sub);display:grid;gap:4px}.bgmp input{width:100%;accent-color:var(--pt)}.bgmp .bar{margin:0;justify-content:space-between}
+@media(max-width:600px){.bgmp{position:fixed;right:12px;left:auto;top:66px}}
+@media(min-width:901px) and (max-width:1180px){#theme>button{font-size:0;gap:0;width:38px;height:38px;min-height:0;padding:0;justify-content:center}.nav__right{gap:.4rem}.nav__right .glowLink{padding:0 10px;font-size:13px;height:32px}.nav__right .who{max-width:84px;font-size:14px}.bgm>button{width:38px;height:38px}}
+@media(min-width:901px) and (max-width:1020px){.nav__links{gap:7px}.nav__links a{font-size:13px}.logo{font-size:13.5px;line-height:1.15;white-space:normal;max-width:112px}}
+@media(max-width:600px){.bgm>button{width:38px;height:38px}.logo{white-space:normal;line-height:1.15}}
 .askpart{display:block;font-size:18px;margin:2px 0 6px}
 .askwarn{display:block;margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--bg);font-size:14px}
 .reflink .rli{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:var(--pt);color:var(--onpt);font-weight:700;flex:none}
@@ -284,7 +291,7 @@ dialog::backdrop{animation:fade .2s}
   <div class="nav">
     <a class="logo rise d1" href="#board" data-home="1" aria-label="AOJ Music Production 처음으로"><img class="tile" src="assets/logo-mark.png" alt="" width="34" height="34"><span class="lt">AOJ Music Production</span></a>
     <ul class="nav__links"><li class="rise d2"><a href="#board" data-go="board">의뢰 게시판</a></li><li class="rise d2"><a href="#done" data-go="done">완료 게시판</a></li><li class="rise d3"><a href="#members" data-go="members">회원</a></li><li class="rise d4"><a href="#room" data-go="room">마이룸</a></li><li class="rise d5"><a href="#info" data-go="info">내 정보</a></li><li class="rise d5"><a href="#guide" data-go="guide">이용 가이드</a></li></ul>
-    <div class="nav__right rise d6"><a class="glowLink" id="navRec" href="room.html">레코딩 룸</a><a class="glowLink studioLink" href="studio.html">AOJ Studio</a><div class="inbox" id="inbox" hidden><button type="button" id="inboxBtn" aria-haspopup="true" aria-expanded="false" aria-label="메시지"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg><i class="badge" id="inboxN" hidden></i></button><div class="inlist" id="inboxList" hidden></div></div><div class="theme" id="theme"><button type="button" id="themeBtn" aria-haspopup="true" aria-expanded="false"><i id="themeDot"></i>테마</button><ul id="themeList" hidden></ul></div><span class="who" id="who"></span></div>
+    <div class="nav__right rise d6"><a class="glowLink" id="navRec" href="room.html">레코딩 룸</a><a class="glowLink studioLink" href="studio.html">AOJ Studio</a><div class="inbox" id="inbox" hidden><button type="button" id="inboxBtn" aria-haspopup="true" aria-expanded="false" aria-label="메시지"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg><i class="badge" id="inboxN" hidden></i></button><div class="inlist" id="inboxList" hidden></div></div><div class="bgm" id="bgm"><button type="button" id="bgmBtn" aria-expanded="false" aria-label="배경음악"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M9 3.5v11.1A3.6 3.6 0 1 0 11 18V8.2l8-1.7v6.1A3.6 3.6 0 1 0 21 16V1z"/><path class="sl" d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><div class="bgmp" id="bgmPop" hidden><b id="bgmT"></b><small id="bgmS"></small><label>소리 크기<input type="range" id="bgmV" min="0" max="1" step="0.01"></label><div class="bar"><button type="button" id="bgmN">다음 곡</button><button type="button" id="bgmOn">끄기</button></div></div></div><div class="theme" id="theme"><button type="button" id="themeBtn" aria-haspopup="true" aria-expanded="false"><i id="themeDot"></i>테마</button><ul id="themeList" hidden></ul></div><span class="who" id="who"></span></div>
   </div>
 </header>
 <div class="trial"><span id="trialNote">체험판이에요. 쓴 글과 꾸민 방은 지금 이 기기에만 저장되고, 다른 사람에게는 아직 보이지 않아요.</span></div>
@@ -1703,5 +1710,6 @@ html,body,*{scrollbar-width:none}
   setInterval(()=>{for(const[el,b]of bars)if(el!==document&&!el.isConnected){b.remove();bars.delete(el)}},5000);
 })();
 </script>
+<script src="bgm.js?v=1"></script>
 </body>
 </html>
