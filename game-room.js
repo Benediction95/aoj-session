@@ -59,7 +59,7 @@ function push(){if(!room)return;let d;if(G.mode=='host')d={s:[G.gid,r2(G.head),r
   if(miss&&now()-fbAt>.2){fbAt=now();say({k:'f',d})}}
 function put(p,a){const n=a.map(Number);if(n.some(v=>!isFinite(v))||n[0]<0||n[1]<0||n[0]>=W||n[1]>=H||solid[I(Math.floor(n[0]),Math.floor(n[1]))])return;[p.tx,p.ty,p.vx,p.vy,p.fx,p.fy]=n;p.nt=now()}
 function data(f,d){if(!G.on||G.mode=='solo')return;
-  if(d.p){if(d.p[0]!=G.gid)return;const p=G.ps.find(p=>p.id==f);if(p&&p.remote&&!p.bot&&p.alive&&!(p.tag&&G.head>0)){put(p,d.p.slice(1,7));p.own=now()}}
+  if(d.p){if(d.p[0]!=G.gid)return;const p=G.ps.find(p=>p.id==f);if(p&&p.remote&&!p.bot&&p.alive){put(p,d.p.slice(1,7));p.own=now()}}
   if(d.s&&G.mode=='client'&&f==cur?.host&&d.s[0]==G.gid&&!G.over){const[,h,t,l]=d.s;if(h<=0&&G.head>0)morph();else if(h>0&&Math.abs(h-G.head)>.15)G.head=h;if(Math.abs(t-G.t)>.15)G.t=t;l.forEach((a,i)=>{const p=G.ps[i];if(!p)return;if(a[6]>=0)return kill(p,a[6]);if(p.remote&&!(p.own&&now()-p.own<.3))put(p,a.slice(0,6))})}}
 /* 방 */
 async function beat(playing){if(!room||busy&&playing==null)return;busy=true;beatAt=now();const id=room.id;try{const r=await rpc('aoj_tag_beat',{p_room:id,p_sid:sid,p_playing:playing??null});if(room&&room.id==id)sync(r)}catch(e){if(!e.net&&room&&room.id==id)close(e.message)}finally{busy=false}}
