@@ -6,7 +6,7 @@ let token=null;try{token=localStorage.getItem('aoj-token')}catch(e){}
 async function rpc(fn,a,o={}){let r;try{r=await fetch(URL0+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:token,...a}),...o})}catch(e){const x=new Error('인터넷 연결이 잠시 끊겼어요. 다시 해주세요.');x.net=1;throw x}
   const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok){const x=new Error(j?.message||'잠시 뒤 다시 해주세요.');x.net=r.status>=500;throw x}return j}
 let room=null,sid=null,ws=null,wsOk=false,ref=1,beatAt=0,hbAt=0,chkAt=0,fbAt=0,needAt=0,busy=false,cur=null;
-const peers={},vol={};let mic=null,micOnNow=false,deaf=false,an=null,buf=null,ac=null,dev='';try{dev=localStorage.getItem('magam-mic')||''}catch(e){}
+const peers={},vol={};let mic=null,raw=null,micOnNow=false,an=null,gn=null,buf=null,ac=null,dev='';try{dev=localStorage.getItem('magam-mic')||''}catch(e){}
 const isHost=()=>!!room&&room.owner==room.me,seat=s=>room?.seats.find(x=>x.sid==s),hostSid=()=>room?.seats.find(x=>x.n==room.owner)?.sid;
 const people=()=>room.seats.map(s=>({id:s.sid,n:s.n,ch:safe(s.ch)}));
 /* 줄 */
@@ -38,11 +38,11 @@ function drop(s){const P=peers[s];if(!P)return;delete peers[s];try{P.pc.close()}
 const linked=s=>peers[s]?.dc?.readyState=='open';
 /* 잡힌 사람 목소리는 아직 뛰는 사람에게 안 들림 */
 const hush=s=>{if(!G.on||G.over||!G.me||!G.me.alive||G.mode=='solo')return false;const p=G.ps.find(p=>p.id==s);return !p||!p.alive};
-function loud(P){if(!P.el)return;const m=deaf||hush(P.s),v=vol[seat(P.s)?.n]??1;if(P.el.muted!=m)P.el.muted=m;if(P.el.volume!=v)P.el.volume=v}
-async function setMic(on,id){if(id!=null){dev=id;try{localStorage.setItem('magam-mic',id)}catch(e){}}if(!on){micOnNow=false;if(mic)mic.enabled=false;return}
-  if(!mic||id!=null||mic.readyState=='ended'){const c={echoCancellation:true,noiseSuppression:true,autoGainControl:true};let st;try{st=await navigator.mediaDevices.getUserMedia({audio:dev?{...c,deviceId:{exact:dev}}:c})}catch(e){if(dev&&e.name!='NotAllowedError')st=await navigator.mediaDevices.getUserMedia({audio:c});else throw e}
-    if(!room){st.getTracks().forEach(t=>t.stop());return}mic?.stop();mic=st.getAudioTracks()[0];ac=ac||new AudioContext();ac.resume();an=ac.createAnalyser();an.fftSize=512;buf=new Float32Array(512);ac.createMediaStreamSource(st).connect(an);for(const P of Object.values(peers))P.tx?.replaceTrack(mic)}
-  mic.enabled=true;micOnNow=true}
+function loud(P){if(!P.el)return;const m=SET.vo.m||hush(P.s),v=(vol[seat(P.s)?.n]??1)*SET.vo.v;if(P.el.muted!=m)P.el.muted=m;if(P.el.volume!=v)P.el.volume=v}
+async function setMic(on,id){if(id!=null){dev=id;try{localStorage.setItem('magam-mic',id)}catch(e){}}if(!on){micOnNow=false;if(mic)mic.enabled=raw.enabled=false;return}
+  if(!mic||id!=null||raw?.readyState=='ended'){const c={echoCancellation:true,noiseSuppression:true,autoGainControl:true};let st;try{st=await navigator.mediaDevices.getUserMedia({audio:dev?{...c,deviceId:{exact:dev}}:c})}catch(e){if(dev&&e.name!='NotAllowedError')st=await navigator.mediaDevices.getUserMedia({audio:c});else throw e}
+    if(!room){st.getTracks().forEach(t=>t.stop());return}mic?.stop();raw?.stop();raw=st.getAudioTracks()[0];ac=ac||new AudioContext();ac.resume();an=ac.createAnalyser();an.fftSize=512;buf=new Float32Array(512);gn=ac.createGain();gn.gain.value=SET.mic.v/.6;const ds=ac.createMediaStreamDestination();ac.createMediaStreamSource(st).connect(gn);gn.connect(an);gn.connect(ds);mic=ds.stream.getAudioTracks()[0];for(const P of Object.values(peers))P.tx?.replaceTrack(mic)}
+  mic.enabled=raw.enabled=true;micOnNow=true}
 function level(){if(!micOnNow||!an)return 0;an.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;return Math.sqrt(s/buf.length)}
 /* 판 주고받기 */
 const r2=v=>Math.round(v*100)/100;
@@ -65,7 +65,7 @@ function data(f,d){if(!G.on||G.mode=='solo')return;
 async function beat(playing){if(!room||busy&&playing==null)return;busy=true;beatAt=now();const id=room.id;try{const r=await rpc('aoj_tag_beat',{p_room:id,p_sid:sid,p_playing:playing??null});if(room&&room.id==id)sync(r)}catch(e){if(!e.net&&room&&room.id==id)close(e.message)}finally{busy=false}}
 function sync(r){const old=room;room=r;for(const s of r.seats)if(!old.seats.some(x=>x.n==s.n))CHAT.sys(s.n+' 님이 들어왔어요');for(const s of old.seats)if(!r.seats.some(x=>x.n==s.n))CHAT.sys(s.n+' 님이 나갔어요');for(const s of old.seats)if(!r.seats.some(x=>x.sid==s.sid)){drop(s.sid);gone(s.sid)}if(cur&&G.on&&!G.over&&G.mode=='client'&&hostSid()!=cur.host)finish('run','host');if(JSON.stringify(old)!=JSON.stringify(r))UI.room()}
 function enter(r){room=r;sid=r.seats.find(s=>s.n==r.me).sid;beatAt=now();cur=null;CHAT.clear();CHAT.sys('방에 들어왔어요. 여기 채팅은 이 방 사람들만 볼 수 있어요.');connect();UI.go('room')}
-function close(msg){const r=room;if(!r)return;if(G.on){G.on=false;G.over=null;G.gid=0}room=null;const w=ws;ws=null;try{w?.close()}catch(e){}Object.keys(peers).forEach(drop);mic?.stop();mic=null;micOnNow=false;an=null;cur=null;ui(true);UI.go('home',msg)}
+function close(msg){const r=room;if(!r)return;if(G.on){G.on=false;G.over=null;G.gid=0}room=null;const w=ws;ws=null;try{w?.close()}catch(e){}Object.keys(peers).forEach(drop);mic?.stop();raw?.stop();mic=raw=null;micOnNow=false;an=gn=null;cur=null;ui(true);UI.go('home',msg)}
 function leave(quiet){if(!room)return;const a={p_room:room.id,p_sid:sid};say({k:'bye'});rpc('aoj_tag_leave',a,{keepalive:true}).catch(()=>{});if(!quiet)setTimeout(()=>close(),60)}
 addEventListener('pagehide',()=>leave(true));addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 TICK=()=>{if(document.hidden)advance(.4);if(!room)return;const t=now();
@@ -75,7 +75,7 @@ TICK=()=>{if(document.hidden)advance(.4);if(!room)return;const t=now();
     if(wsOk)for(const s of room.seats){if(s.sid==sid)continue;const P=peers[s.sid];if(sid<s.sid&&(!P||(P.pc.connectionState!='connected'&&t-P.t>9))){offer(s.sid).catch(()=>{})}}
     if(room.playing&&!isHost()&&!G.on&&wsOk&&t-needAt>1.5){needAt=t;say({k:'need'})}UI.talk()}};
 return{rpc,hush,seat,push,over,start,leave,setMic,enter,get room(){return room},get sid(){return sid},isHost,linked,vol,peers,say,beat,
-  get mic(){return micOnNow},get dev(){return dev},get deaf(){return deaf},set deaf(v){deaf=v},get token(){return token},set token(v){token=v},
+  get mic(){return micOnNow},get dev(){return dev},gain(v){if(gn)gn.gain.value=v/.6},get token(){return token},set token(v){token=v},
   talking:id=>!!room&&(id==sid?level()>.012:!!peers[id]&&peers[id].lv>.015&&!peers[id].el?.muted)}})();
 
 /* ---------- 방 채팅: 저장하지 않고 지금 방에 있는 사람에게만 보냄 ---------- */
@@ -108,9 +108,9 @@ const say=t=>{note=t||'';const n=$('#note');if(n){n.textContent=note;n.hidden=!n
 const noteH=()=>`<p id="note" role="alert" ${note?'':'hidden'}>${esc(note)}</p>`;
 const result=()=>{const r=G.result;if(!r)return'';return`<div class="res"><b>${esc(r.t)}</b><span>${esc(r.s)}</span></div>`};
 function home(){P.className='';P.innerHTML=`<div class="top"><div class="who2"><canvas id="fa"></canvas><canvas id="fb"></canvas></div><div><h1>마감을 피하라</h1><p>한 명이 마감요정으로 변신해서 쫓아와요. 방향키로 달리고, 문 앞에서 F를 눌러 집 안으로 숨으세요.</p></div></div>${noteH()}${matchMedia('(hover:none) and (pointer:coarse)').matches?'<p>방향키와 F 키가 필요해서 휴대폰에서는 구경만 할 수 있어요. 컴퓨터로 들어와 주세요.</p>':''}
-  <div class="acts"><button type="button" class="pri" id="bMake" ${me?'':'disabled'}>방 만들기</button><button type="button" id="bSolo">혼자 연습하기</button><a class="btn" href="index.html">홈페이지로</a></div>
+  <div class="acts"><button type="button" class="pri" id="bMake" ${me?'':'disabled'}>방 만들기</button><button type="button" id="bSolo">혼자 연습하기</button><button type="button" id="bSnd">설정</button><a class="btn" href="index.html">홈페이지로</a></div>
   <h2>열린 방</h2><div id="rooms"></div>`;
-  av('#fa',MINE.ch,false);av('#fb',MINE.ch,true);on('#bMake',()=>{note='';form={title:me.n+' 님의 방',max:8,secs:180,map:0,bots:false};go('make')});on('#bSolo',()=>{note='';go('solo')});list();refresh()}
+  av('#fa',MINE.ch,false);av('#fb',MINE.ch,true);on('#bMake',()=>{note='';form={title:me.n+' 님의 방',max:8,secs:180,map:0,bots:false};go('make')});on('#bSnd',()=>openSet(true));on('#bSolo',()=>{note='';go('solo')});list();refresh()}
 function list(){const el=$('#rooms');if(!el)return;if(!me){el.innerHTML=`<p class="empty">${NET.token&&rooms==null?'방을 찾고 있어요.':'홈페이지에서 로그인하면 방을 만들고 친구들과 같이 할 수 있어요. 혼자 연습은 지금 바로 돼요.'}</p>`;return}
   el.innerHTML=rooms.length?rooms.map(r=>`<div class="rm"><canvas width="96" height="62" data-map="${r.map|0}"></canvas><div><b>${esc(r.title)}</b><span>${esc(r.owner)} 님 · ${mapName(r.map|0)} · ${r.secs/60}분${r.playing?' · 게임 중':''}</span></div><em>${r.n}/${r.max}</em><button type="button" data-join="${esc(r.id)}" ${r.n>=r.max?'disabled':''}>${r.n>=r.max?'가득 참':r.playing?'구경하기':'들어가기'}</button></div>`).join(''):'<p class="empty">아직 열린 방이 없어요. 첫 번째 방을 만들어 보세요.</p>';
   thumbs();el.querySelectorAll('[data-join]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await join(b.dataset.join)}catch(e){say(e.message);refresh()}})}
@@ -128,16 +128,16 @@ function soloP(){P.className='';P.innerHTML=`<h1>혼자 연습하기</h1>${G.mod
 function room(){const r=NET.room;if(!r||page!='room'||$('#ui').hidden)return;const h=NET.isHost(),need=!r.bots&&r.seats.length<2;P.className='wide';const keep=document.activeElement==$('#cIn');CHAT.place(null);
   P.innerHTML=`<div class="rt"><div><h1>${esc(r.title)}</h1><p>${mapName(r.map)} · ${r.secs/60}분 · ${r.seats.length}/${r.max}명${r.bots?' · 빈자리는 컴퓨터':''}</p></div><button type="button" id="bInv">초대 주소 복사</button></div>${noteH()}${G.mode!='solo'?result():''}
   <div class="rb"><div class="seats">${r.seats.map((s,i)=>`<div class="st" data-sid="${esc(s.sid)}"><canvas data-i="${i}"></canvas><div class="nm"><b>${esc(s.n)}</b>${s.n==r.owner?'<i>방장</i>':''}${s.sid==NET.sid?'<i>나</i>':''}<span class="wave"></span></div>${s.sid==NET.sid?'':`<input type="range" min="0" max="1" step="0.05" value="${NET.vol[s.n]??1}" data-vol="${esc(s.n)}" aria-label="${esc(s.n)} 님 소리 크기">${h?`<button type="button" class="mini" data-kick="${esc(s.n)}">내보내기</button>`:''}`}</div>`).join('')}<div class="cbox" id="cSlot"></div></div>
-  <div class="side"><canvas width="300" height="196" data-map="${r.map}"></canvas><div class="vo"><b>음성채팅</b><button type="button" id="bMic" class="${NET.mic?'on':''}">${NET.mic?'마이크 끄기':'마이크 켜기'}</button><button type="button" id="bDeaf">${NET.deaf?'소리 듣기':'모두 안 듣기'}</button><select id="sMic" aria-label="마이크 고르기" hidden></select><small>게임 중에 잡힌 사람의 목소리와 채팅은 아직 뛰는 사람에게 전해지지 않아요.</small></div></div></div>
+  <div class="side"><canvas width="300" height="196" data-map="${r.map}"></canvas><div class="vo"><b>음성채팅</b><button type="button" id="bMic" class="${NET.mic?'on':''}">${NET.mic?'마이크 끄기':'마이크 켜기'}</button><button type="button" id="bSnd">소리 설정</button><select id="sMic" aria-label="마이크 고르기" hidden></select><small>게임 중에 잡힌 사람의 목소리와 채팅은 아직 뛰는 사람에게 전해지지 않아요.</small></div></div></div>
   <div class="acts">${h?`<button type="button" class="pri" id="bGo" ${need?'disabled':''}>${need?'한 명 더 들어오면 시작할 수 있어요':'게임 시작'}</button><button type="button" id="bSet">방 설정</button>`:`<div class="wait">${r.playing?'게임에 들어가는 중이에요':'방장이 시작하길 기다리고 있어요'}</div>`}<button type="button" id="bOut">나가기</button></div>`;
   thumbs();P.querySelectorAll('[data-i]').forEach(c=>{const a=avatar(safe(r.seats[c.dataset.i].ch),'down',0,false);c.width=a.w;c.height=a.h;c.getContext('2d').drawImage(a.c,0,0)});
   P.querySelectorAll('[data-vol]').forEach(x=>x.oninput=()=>{NET.vol[x.dataset.vol]=+x.value});P.querySelectorAll('[data-kick]').forEach(b=>b.onclick=async()=>{if(b.dataset.sure){try{await NET.rpc('aoj_tag_kick',{p_room:r.id,p_nick:b.dataset.kick});NET.say({k:'up'});NET.beat()}catch(e){say(e.message)}}else{b.dataset.sure=1;b.textContent='정말 내보내기'}});
-  on('#bGo',()=>{note='';NET.start()});on('#bSet',()=>{note='';form={title:r.title,max:r.max,secs:r.secs,map:r.map,bots:r.bots};go('edit')});on('#bOut',()=>NET.leave());on('#bMic',micBtn);on('#bDeaf',()=>{NET.deaf=!NET.deaf;$('#bDeaf').textContent=NET.deaf?'소리 듣기':'모두 안 듣기'});
+  on('#bGo',()=>{note='';NET.start()});on('#bSet',()=>{note='';form={title:r.title,max:r.max,secs:r.secs,map:r.map,bots:r.bots};go('edit')});on('#bOut',()=>NET.leave());on('#bMic',micBtn);on('#bSnd',()=>openSet(true));
   on('#bInv',async()=>{const u=location.origin+location.pathname+'?room='+r.id;try{await navigator.clipboard.writeText(u);$('#bInv').textContent='복사했어요'}catch(e){say('이 주소를 보내 주세요: '+u)}});CHAT.place($('#cSlot'));if(keep)$('#cIn').focus();mics()}
 async function mics(){const s=$('#sMic');if(!s||!NET.mic)return;const l=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind=='audioinput'&&d.label&&d.deviceId!='communications');if(l.length<2)return;s.innerHTML=l.map(d=>`<option value="${esc(d.deviceId)}" ${d.deviceId==NET.dev?'selected':''}>${esc(d.label)}</option>`).join('');s.hidden=false;s.onchange=()=>NET.setMic(true,s.value).catch(()=>say('이 마이크를 쓸 수 없어요.'))}
 async function micBtn(){if(!navigator.mediaDevices?.getUserMedia)throw new Error('이 브라우저에서는 마이크를 쓸 수 없어요.');try{await NET.setMic(!NET.mic)}catch(e){throw new Error(e.name=='NotAllowedError'?'마이크 사용을 허용해 주세요. 주소창 왼쪽 단추에서 바꿀 수 있어요.':'마이크를 찾지 못했어요.')}finally{hudBtns()}const b=$('#bMic');if(b){b.textContent=NET.mic?'마이크 끄기':'마이크 켜기';b.classList.toggle('on',NET.mic)}mics()}
-function hudBtns(){const n=!!NET.room;$('#chat').hidden=!n;$('#hMic').hidden=!n;$('#hMic').textContent=NET.mic?'마이크 끄기':'마이크 켜기';$('#hMic').classList.toggle('on',NET.mic);$('#hOut').textContent='나가기';delete $('#hOut').dataset.sure}
-$('#hMic').onclick=e=>{e.target.blur();micBtn().catch(x=>{$('#hMic').textContent='마이크를 허용해 주세요'})};
+function hudBtns(){const n=!!NET.room;$('#chat').hidden=!n;applySet();$('#hOut').textContent='나가기';delete $('#hOut').dataset.sure}
+VOICE.room=()=>!!NET.room;VOICE.mic=()=>!!NET.mic;VOICE.toggle=micBtn;VOICE.gain=NET.gain;
 $('#hOut').onclick=e=>{const b=e.target;b.blur();if(!b.dataset.sure){b.dataset.sure=1;b.textContent='정말 나가기';setTimeout(()=>{delete b.dataset.sure;b.textContent='나가기'},2500);return}if(NET.room)NET.leave();else{G.on=false;G.gid=0;G.result=null;ui(true)}};
 function talk(){if(page!='room'||$('#ui').hidden)return;P.querySelectorAll('.st').forEach(e=>{e.classList.toggle('talk',NET.talking(e.dataset.sid))})}
 function show(){if(page!='room')CHAT.place(null),$('#chat').hidden=true;({home,make:()=>make(false),edit:()=>make(true),solo:soloP,room})[page]()}
