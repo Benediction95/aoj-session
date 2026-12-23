@@ -269,3 +269,67 @@ grant execute on function
   public.aoj_part_take(uuid,uuid,int), public.aoj_part_untake(uuid,uuid,int), public.aoj_part_files(uuid,uuid,int,jsonb),
   public.aoj_comment(uuid,uuid,text), public.aoj_guest_add(uuid,text,text), public.aoj_guest_rm(uuid,uuid), public.aoj_chat_send(uuid,text,text)
 to anon, authenticated;
+
+-- 닉네임 바꾸기: 회원을 가리키는 곳을 한 번에 함께 바꿈
+alter table aoj_sessions drop constraint aoj_sessions_nick_fkey, add constraint aoj_sessions_nick_fkey foreign key (nick) references aoj_users(nick) on update cascade on delete cascade;
+alter table aoj_posts drop constraint aoj_posts_author_fkey, add constraint aoj_posts_author_fkey foreign key (author) references aoj_users(nick) on update cascade on delete cascade;
+alter table aoj_guest drop constraint aoj_guest_owner_fkey, add constraint aoj_guest_owner_fkey foreign key (owner) references aoj_users(nick) on update cascade on delete cascade;
+alter table aoj_guest drop constraint aoj_guest_from_nick_fkey, add constraint aoj_guest_from_nick_fkey foreign key (from_nick) references aoj_users(nick) on update cascade on delete cascade;
+alter table aoj_chats drop constraint aoj_chats_a_fkey, add constraint aoj_chats_a_fkey foreign key (a) references aoj_users(nick) on update cascade on delete cascade;
+alter table aoj_chats drop constraint aoj_chats_b_fkey, add constraint aoj_chats_b_fkey foreign key (b) references aoj_users(nick) on update cascade on delete cascade;
+
+-- 완료된 의뢰의 잠금은 그대로. 닉네임을 바꾸는 동안에만 이름을 고칠 수 있음
+create or replace function public.aoj_posts_lock() returns trigger language plpgsql set search_path to 'public' as $f$
+begin
+  if tg_op = 'DELETE' then
+    if old.done_at is not null then raise exception '완료된 의뢰는 지울 수 없어요.'; end if;
+    return old;
+  end if;
+  if coalesce(current_setting('aoj.rename', true), '') <> 'on' and old.done_at is not null and (to_jsonb(new) - 'comments' - 'result') is distinct from (to_jsonb(old) - 'comments' - 'result') then
+    raise exception '완료된 의뢰는 바꿀 수 없어요.';
+  end if;
+  return new;
+end $f$;
+
+create or replace function public.aoj_nick_change(p_token uuid, p_nick text) returns text language plpgsql security definer set search_path to 'public', 'extensions' as $f$
+declare v_me text := aoj_me(p_token); v_new text := trim(coalesce(p_nick, ''));
+begin
+  if length(v_new) < 1 or length(v_new) > 30 or v_new ~ '[|<>]' then raise exception '닉네임을 다시 확인해 주세요.'; end if;
+  if v_new = v_me then return v_me; end if;
+  if exists(select 1 from aoj_users where nick = v_new) then raise exception '이미 있는 닉네임이에요. 다른 닉네임을 써주세요.'; end if;
+  if exists(select 1 from aoj_voice where nick = v_me and seen_at > now() - interval '40 seconds')
+    or exists(select 1 from aoj_tag_seats where nick = v_me and seen_at > now() - interval '25 seconds')
+    or exists(select 1 from aoj_rec_seats where nick = v_me and seen_at > now() - interval '25 seconds') then
+    raise exception '통화나 게임, 레코딩 룸에서 나온 다음 바꿔 주세요.'; end if;
+  perform set_config('aoj.rename', 'on', true);
+  delete from aoj_chat_read where nick = v_new or other = v_new;
+  delete from aoj_team_read where nick = v_new;
+  delete from aoj_untake_log where nick = v_new;
+  delete from aoj_voice where nick = v_me;
+  delete from aoj_sig where from_nick = v_me or to_nick = v_me;
+  update aoj_users set nick = v_new where nick = v_me;
+  update aoj_users set favs = array_replace(favs, v_me, v_new) where v_me = any(favs);
+  update aoj_guest set from_nick = v_new where from_nick = v_me;
+  update aoj_chats set from_nick = v_new where from_nick = v_me;
+  update aoj_chats set a = b, b = a where (a = v_new or b = v_new) and a > b;
+  update aoj_chat_read set nick = v_new where nick = v_me;
+  update aoj_chat_read set other = v_new where other = v_me;
+  update aoj_team_msgs set from_nick = v_new where from_nick = v_me;
+  update aoj_team_read set nick = v_new where nick = v_me;
+  update aoj_untake_log set nick = v_new where nick = v_me;
+  update aoj_notices set author = v_new where author = v_me;
+  update aoj_studio_projects set nick = v_new where nick = v_me;
+  update aoj_rec_msgs set from_nick = v_new where from_nick = v_me;
+  update aoj_posts p set
+    parts = coalesce((select jsonb_agg(e
+        || case when e->>'taker' = v_me then jsonb_build_object('taker', v_new) else '{}'::jsonb end
+        || case when jsonb_typeof(e->'apps') = 'array' then jsonb_build_object('apps', coalesce((select jsonb_agg(case when x->>'nick' = v_me then x || jsonb_build_object('nick', v_new) else x end order by i) from jsonb_array_elements(e->'apps') with ordinality as q(x, i)), '[]'::jsonb)) else '{}'::jsonb end
+        || case when e->'no' ? v_me then jsonb_build_object('no', (e->'no') - v_me || to_jsonb(v_new)) else '{}'::jsonb end order by n)
+      from jsonb_array_elements(p.parts) with ordinality as t(e, n)), p.parts),
+    comments = coalesce((select jsonb_agg(case when c->>'author' = v_me then c || jsonb_build_object('author', v_new) else c end order by n) from jsonb_array_elements(p.comments) with ordinality as t(c, n)), p.comments)
+  where position(to_jsonb(v_me)::text in p.parts::text) > 0 or position(to_jsonb(v_me)::text in p.comments::text) > 0;
+  perform set_config('aoj.rename', '', true);
+  return v_new;
+end $f$;
+revoke all on function public.aoj_nick_change(uuid, text) from public;
+grant execute on function public.aoj_nick_change(uuid, text) to anon, authenticated, service_role;
