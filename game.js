@@ -2,7 +2,7 @@
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),$=q=>document.querySelector(q),now=()=>performance.now()/1000;
 /* 달리는 빠르기: 마감요정이 늘 조금 더 빠름 */
 const RUN=6.8,TS=7.7,R=.34,CATCH=.82,HEAD=10,DOORCD=.8,SHK=2.5;
-/* 변신 직전 부들부들 떠는 동안은 못 움직임 */
+/* 변신 직전 부들부들 떠는 중 (움직일 수는 있음) */
 const frozen=p=>p.tag&&G.head>0&&G.head<SHK;
 let TER=new Uint8Array(W*H),VW=46,VH=30,LIMIT=180,MT=null,SP=[23,12],MAPK=-1;
 const solid=new Uint8Array(W*H).fill(1),I=(x,y)=>y*W+x,REG=[],props=[],houses=[],doors=[],doorAt=new Map();
@@ -81,7 +81,7 @@ function news(t){const f=$('#feed'),d=document.createElement('div');d.textConten
 const FLY=1.9;function flyAt(f){const t=f.t,k=Math.min(t,1.7)*4.6,h=t<1.15?1+10.6*t-10*t*t:t<1.65?Math.max(0,5*(t-1.15)*(1.65-t)*4):Math.max(0,(t-1.65)*(1.9-t)*20);return[f.x+f.dx*k,Math.max(0,h),f.y+f.dy*k,t*11*f.s]}
 const keys={},humanDir=()=>[(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0)];
 function nearDoor(p){let best=null,bd=.95;for(const d of doors){const q=Math.hypot(d.x+.5-p.x,d.y+.5-p.y);if(q<bd){bd=q;best=d}}return best}
-function useDoor(p){if(p.cd>0||!p.alive||frozen(p))return false;const d=nearDoor(p);if(!d)return false;sfx('door',p);p.x=d.to.x+.5;p.y=d.to.y+.5;p.vx=p.vy=0;p.cd=DOORCD;p.wp=null;p.think=Math.min(p.think,.12);const o={u:[0,1],d:[0,-1],l:[1,0],r:[-1,0]}[d.to.d];p.fx=o[0];p.fy=o[1];if(p==G.watch){G.fade=1;cam.x=null}sfx('door',p);return true}
+function useDoor(p){if(p.cd>0||!p.alive||false)return false;const d=nearDoor(p);if(!d)return false;sfx('door',p);p.x=d.to.x+.5;p.y=d.to.y+.5;p.vx=p.vy=0;p.cd=DOORCD;p.wp=null;p.think=Math.min(p.think,.12);const o={u:[0,1],d:[0,-1],l:[1,0],r:[-1,0]}[d.to.d];p.fx=o[0];p.fy=o[1];if(p==G.watch){G.fade=1;cam.x=null}sfx('door',p);return true}
 function move(p,dx,dy,dt){const m=Math.hypot(dx,dy)||1,fy=p.tag&&G.head<=0,sp=fy?TS:RUN,ac=fy?40:120;let tx=dx/m*sp,ty=dy/m*sp,ex=tx-p.vx,ey=ty-p.vy,e=Math.hypot(ex,ey),k=e>ac*dt?ac*dt/e:1;p.vx+=ex*k;p.vy+=ey*k;
   const ox=p.x,oy=p.y;p.x+=p.vx*dt;p.y+=p.vy*dt;const cx=Math.floor(p.x),cy=Math.floor(p.y);
   for(let y=cy-1;y<=cy+1;y++)for(let x=cx-1;x<=cx+1;x++){if(!solid[I(x,y)])continue;const nx=Math.max(x,Math.min(p.x,x+1)),ny=Math.max(y,Math.min(p.y,y+1)),a=p.x-nx,b=p.y-ny,d=Math.hypot(a,b);if(d<p.r&&d>0){p.x=nx+a/d*p.r;p.y=ny+b/d*p.r}}
@@ -116,7 +116,7 @@ const rx=p=>p.remote?p.tx:p.x,ry=p=>p.remote?p.ty:p.y;
 function step(dt){if(!G.on||G.over)return;const boss=G.mode!='client';
   if(G.head>0){const h0=G.head;G.head-=dt;if(h0>=SHK&&G.head<SHK)G.T.wp=null;if(G.head<=0){if(!boss)G.head=.001;else morph()}}else G.t=Math.max(boss?-1:0,G.t-dt);
   if(boss&&(tfT.v-=dt)<=0){tfT.v=.1;field(cellOf(G.T),tf)}
-  for(const p of G.ps){if(!p.alive)continue;p.cd-=dt;if(p.remote){netMove(p,dt);continue}const hold=frozen(p),[dx,dy]=hold?[0,0]:p.bot?(p.tag&&G.head<=0?botTag(p,dt):botRun(p,dt)):humanDir();move(p,dx,dy,dt)}
+  for(const p of G.ps){if(!p.alive)continue;p.cd-=dt;if(p.remote){netMove(p,dt);continue}const[dx,dy]=p.bot?(p.tag&&G.head<=0?botTag(p,dt):botRun(p,dt)):humanDir();move(p,dx,dy,dt)}
   if(!boss)return;
   if(G.head<=0)for(const p of G.ps)if(!p.tag&&p.alive&&Math.hypot(rx(p)-rx(G.T),ry(p)-ry(G.T))<CATCH)kill(p);
   if(!alive().length)finish('tag');else if(G.t<=0)finish('run')}
@@ -334,9 +334,9 @@ function draw3(dt){const w=G.watch||IDLE,r=regOf(w.x,w.y),k=REG.indexOf(r);V3.re
 const IDLE={get x(){return SP[0]},get y(){return SP[1]+2}};
 let lastMsg='';
 function hud(){if(G.on&&!G.over&&G.watch&&!G.watch.alive&&!(now()-G.watch.diedAt<1.9))nextWatch(1);const l=alive().length,me=G.me;$('#time').textContent=fmt(G.t);$('#left').textContent=G.on?`남은 사람 ${l}명`:'';
-  let m='';if(G.on){if(G.over)m=G.result.t;else if(G.head>0)m=(!me?'곧 시작해요\n':me.tag?(frozen(me)?'몸이 떨려요! 변신 중\n':'당신이 마감요정이에요. 들키지 마세요\n'):'어서 도망가세요\n')+Math.ceil(G.head);else if(now()-G.morph<1.4)m=(G.T==me?'':G.T.n+' 님이\n')+'마감요정으로 변신!';else if(me&&!me.alive&&now()-G.dead<1.8)m='마감당했어요'}
+  let m='';if(G.on){if(G.over)m=G.result.t;else if(G.head>0)m=(!me?'곧 시작해요\n':me.tag?(frozen(me)?'몸이 떨려요! 곧 변신해요\n':'당신이 마감요정이에요. 들키지 마세요\n'):'어서 도망가세요\n')+Math.ceil(G.head);else if(now()-G.morph<1.4)m=(G.T==me?'':G.T.n+' 님이\n')+'마감요정으로 변신!';else if(me&&!me.alive&&now()-G.dead<1.8)m='마감당했어요'}
   if(m!=lastMsg)$('#msg').textContent=lastMsg=m;
-  let h='';if(G.on&&!G.over){if(!me||!me.alive)h=`<kbd>← →</kbd>${esc(G.watch.n)} 관전 중`;else{const d=nearDoor(me);if(d&&!frozen(me))h=me.cd>0?'문이 막 닫혔어요':`<kbd>F</kbd>${d.tun?'비밀 통로':regOf(d.to.x,d.to.y).in?esc(regOf(d.to.x,d.to.y).n)+' 들어가기':'밖으로 나가기'}`}}
+  let h='';if(G.on&&!G.over){if(!me||!me.alive)h=`<kbd>← →</kbd>${esc(G.watch.n)} 관전 중`;else{const d=nearDoor(me);if(d)h=me.cd>0?'문이 막 닫혔어요':`<kbd>F</kbd>${d.tun?'비밀 통로':regOf(d.to.x,d.to.y).in?esc(regOf(d.to.x,d.to.y).n)+' 들어가기':'밖으로 나가기'}`}}
   const e=$('#hint');if(e.dataset.h!=h){e.dataset.h=h;e.innerHTML=h;e.hidden=!h}}
 /* ---------- 조작 ---------- */
 addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))return;if(!/^Arrow/.test(e.code)&&e.code!='KeyF')return;if(!G.on||!$('#ui').hidden)return;e.preventDefault();if(e.repeat)return;
