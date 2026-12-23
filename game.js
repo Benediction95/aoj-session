@@ -291,8 +291,9 @@ function initV(T){
   let ck=-1,ww=0,hh=0;const v=new T.Vector3();
   V3={ren,region,proj(x,y,z){v.set(x,y,z).project(cm);if(v.z>1)return[-9999,-9999];return[(v.x+1)/2*cv.width,(1-v.y)/2*cv.height]},clear(){pool.forEach(o=>sc.remove(o));pool.length=0},
   render(dt,r,k,w){const fp=FPV(),mk=k+(fp?100:0);if(ww!=innerWidth||hh!=innerHeight){ww=innerWidth;hh=innerHeight;ren.setPixelRatio(Math.min(1.75,devicePixelRatio||1));ren.setSize(ww,hh,false);cm.aspect=ww/hh;cm.updateProjectionMatrix()}
-    region(k,fp);if(ck!=mk){ck=mk;top.forEach((m,i)=>m.visible=!fp&&i==k);eye.forEach((m,i)=>m.visible=fp&&i==k);cm.fov=fp?72:32;cm.near=fp?.05:1;cm.far=fp?170:90;cm.updateProjectionMatrix();if(fp&&!sky)mkSky();if(sky)sky.visible=fp&&!r.in;const cx=r.x+r.w/2,cz=r.y+r.h/2,s=Math.max(r.w,r.h)*.62;sun.target.position.set(cx,0,cz);sun.position.set(cx-14,30,cz+(r.in?10:12));Object.assign(sun.shadow.camera,{left:-s,right:s,top:s,bottom:-s,near:1,far:75});sun.shadow.camera.updateProjectionMatrix();
+    region(k,fp);if(ck!=mk){ck=mk;top.forEach((m,i)=>m.visible=!fp&&i==k);eye.forEach((m,i)=>m.visible=fp&&i==k);cm.fov=fp?fovOf():32;cm.near=fp?.05:1;cm.far=fp?170:90;cm.updateProjectionMatrix();if(fp&&!sky)mkSky();if(sky)sky.visible=fp&&!r.in;const cx=r.x+r.w/2,cz=r.y+r.h/2,s=Math.max(r.w,r.h)*.62;sun.target.position.set(cx,0,cz);sun.position.set(cx-14,30,cz+(r.in?10:12));Object.assign(sun.shadow.camera,{left:-s,right:s,top:s,bottom:-s,near:1,far:75});sun.shadow.camera.updateProjectionMatrix();
       const L=MT.light;hemi.color.set(r.in?0xfff6ea:L.sky);hemi.groundColor.set(r.in?0x8d7a72:L.gr);hemi.intensity=r.in?1.75:L.hi;sun.color.set(r.in?0xffeccd:L.sun);sun.intensity=r.in?1.7:L.si;sc.background=new T.Color(r.in?0x130f19:L.bg);ren.shadowMap.needsUpdate=true}
+    if(fp&&cm.fov!=fovOf()){cm.fov=fovOf();cm.updateProjectionMatrix()}
     if(fp){/* 눈높이에서 보기: 달릴 때 살짝 출렁이고, 변신 직전엔 떨림 */
       const run=Math.hypot(w.vx,w.vy)>.5,bob=still||!run?0:Math.sin(w.walk*5.2)*.035,hy=(w.tag&&G.head<=0?1.62:1.25)+bob,sh=frozen(w)&&!still?Math.sin(now()*70)*.018*(1-G.head/SHK):0;cam.x=null;
       cm.position.set(w.x+sh,hy,w.y);const cp=Math.cos(look.pit);cm.lookAt(w.x+sh+Math.sin(look.yaw)*cp,hy+Math.sin(look.pit),w.y+Math.cos(look.yaw)*cp);if(G.shake>0){const q=G.shake*G.shake*(still?.03:.12);cm.position.x+=Math.sin(now()*71)*q;cm.position.y+=Math.sin(now()*93)*q;G.shake=Math.max(0,G.shake-dt*1.9)}}
@@ -325,6 +326,8 @@ function draw3(dt){const w=G.watch||IDLE,r=regOf(w.x,w.y),k=REG.indexOf(r);V3.re
 /* ---------- 1인칭 ---------- */
 /* yaw: 보는 방향(0이면 아래쪽), pit: 위아래 */
 const look={yaw:0,pit:0},FPV=()=>!!(G.fp&&V3&&G.on&&G.me&&G.me.alive&&G.watch==G.me);
+/* 시야 넓이: 60~110도 */
+const fovOf=()=>Math.round(60+SET.fov.v*50);
 const locked=()=>document.pointerLockElement==cv;
 function lock(){if(!FPV()||locked()||!cv.requestPointerLock)return;try{const q=cv.requestPointerLock();q?.catch?.(()=>{})}catch(e){}}
 function unlock(){if(locked())document.exitPointerLock()}
@@ -352,16 +355,17 @@ addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))retu
   if(e.code=='KeyF')useDoor(G.me);else keys[e.code]=true});
 addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 /* ---------- 소리 설정: 막대 0~1과 음소거, 이 브라우저에 기억함 ---------- */
-const SET={bg:{v:.6,m:false},fx:{v:.6,m:false},vo:{v:1,m:false},mic:{v:.6,hp:false},look:{v:.5}};
+const SET={bg:{v:.6,m:false},fx:{v:.6,m:false},vo:{v:1,m:false},mic:{v:.6,hp:false},look:{v:.5},fov:{v:.5}};
 try{if(localStorage.getItem('magam-music')=='0')SET.bg.m=true;const o=JSON.parse(localStorage.getItem('magam-sound')||'{}');for(const k in SET){const q=o[k];if(!q)continue;if(q.v>=0&&q.v<=1)SET[k].v=+q.v;if('m'in SET[k]&&typeof q.m=='boolean')SET[k].m=q.m;if(k=='mic')SET.mic.hp=q.hp===true}}catch(e){}
 /* 방 음성채팅 쪽에서 채워 넣음 */
 const VOICE={room:()=>false,mic:()=>false,toggle:async()=>{},gain:()=>{},again:async()=>{},label:()=>''};
 const ROWS=[['bg','배경음악'],['fx','효과음'],['vo','다른 사람 목소리'],['mic','내 마이크']];
 function applySet(save){mute=SET.fx.m;if(OUT)OUT.gain.value=SET.fx.v/.6;VOICE.gain(SET.mic.v);if(save)try{localStorage.setItem('magam-sound',JSON.stringify(SET));localStorage.removeItem('magam-music')}catch(e){}
   for(const[k]of ROWS){const w=$('#s_'+k),on=k=='mic'?VOICE.mic():!SET[k].m,b=w.querySelector('button'),n=Math.round(SET[k].v*100);w.querySelector('input').value=n;w.querySelector('output').textContent=on?n:k=='mic'?'꺼짐':'음소거';w.classList.toggle('off',!on);b.textContent=on?(k=='mic'?'마이크 끄기':'음소거'):k=='mic'?'마이크 켜기':'소리 켜기';b.setAttribute('aria-pressed',!on);if(k=='mic'){const r=VOICE.room();b.disabled=!r;w.querySelector('small').hidden=r}}
-  $('#r_look').value=Math.round(SET.look.v*100);$('#o_look').textContent=Math.round(SET.look.v*100);
+  $('#r_fov').value=fovOf();$('#o_fov').textContent=fovOf();$('#r_look').value=Math.round(SET.look.v*100);$('#o_look').textContent=Math.round(SET.look.v*100);
   const live=VOICE.mic();$('#micHp').checked=SET.mic.hp;$('#micBt').hidden=!(live&&/hands-?free|핸즈|bluetooth|블루투스|airpods|buds|\(ag audio/i.test(VOICE.label()));$('#hSet').textContent=live?'설정 (마이크 켜짐)':'설정';$('#hSet').classList.toggle('on',live)}
-$('#sRows').innerHTML='<div class="srow"><label for="r_look">마우스 감도 (1인칭)</label><output for="r_look" id="o_look"></output><input type="range" id="r_look" class="wide" min="1" max="100" step="1"></div>'+ROWS.map(([k,n])=>`<div class="srow" id="s_${k}"><label for="r_${k}">${n}</label><output for="r_${k}"></output><input type="range" id="r_${k}" min="0" max="100" step="5"><button type="button"></button>${k=='mic'?'<small>방에 들어가면 켤 수 있어요.</small><label class="hp"><input type="checkbox" id="micHp">마이크를 켜면 게임 소리가 줄거나 사라질 때 켜기 (이어폰을 낄 때만)</label><p class="bt" id="micBt" hidden>무선 이어폰의 마이크를 쓰고 있어요. 통화 모드로 바뀌면서 게임 소리가 안 나올 수 있어요. 방 화면에서 컴퓨터 마이크로 바꿔 보세요.</p>':''}</div>`).join('');
+$('#sRows').innerHTML='<div class="srow"><label for="r_look">마우스 감도 (1인칭)</label><output for="r_look" id="o_look"></output><input type="range" id="r_look" class="wide" min="1" max="100" step="1"></div><div class="srow"><label for="r_fov">시야 넓이 (1인칭)</label><output for="r_fov" id="o_fov"></output><input type="range" id="r_fov" class="wide" min="60" max="110" step="1"></div>'+ROWS.map(([k,n])=>`<div class="srow" id="s_${k}"><label for="r_${k}">${n}</label><output for="r_${k}"></output><input type="range" id="r_${k}" min="0" max="100" step="5"><button type="button"></button>${k=='mic'?'<small>방에 들어가면 켤 수 있어요.</small><label class="hp"><input type="checkbox" id="micHp">마이크를 켜면 게임 소리가 줄거나 사라질 때 켜기 (이어폰을 낄 때만)</label><p class="bt" id="micBt" hidden>무선 이어폰의 마이크를 쓰고 있어요. 통화 모드로 바뀌면서 게임 소리가 안 나올 수 있어요. 방 화면에서 컴퓨터 마이크로 바꿔 보세요.</p>':''}</div>`).join('');
+$('#r_fov').oninput=e=>{SET.fov.v=(e.target.value-60)/50;applySet(true)};$('#r_fov').onpointerup=e=>e.target.blur();
 $('#r_look').oninput=e=>{SET.look.v=e.target.value/100;applySet(true)};$('#r_look').onpointerup=e=>e.target.blur();
 for(const[k]of ROWS){const w=$('#s_'+k),i=w.querySelector('input');
   i.oninput=()=>{SET[k].v=i.value/100;if('m'in SET[k])SET[k].m=false;applySet(true)};
