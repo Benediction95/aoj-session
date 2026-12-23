@@ -202,6 +202,7 @@ body[data-tab=members] .ib.pwr{display:inline-flex}body[data-tab=members] .mem l
 @media(min-width:1581px) and (max-width:1919px){.nav__links{position:static;transform:none;gap:22px;white-space:nowrap}.nav__right{flex:none}}
 @media(min-width:1181px) and (max-width:1400px){.nav{gap:.7rem}.nav__right{gap:.5rem}.nav__right .who{max-width:84px}}
 @media(min-width:1181px) and (max-width:1279px){#theme>button{font-size:0;gap:0;width:38px;height:38px;min-height:0;padding:0;justify-content:center}.nav__links{gap:12px}}
+.tagGo{background:#3d2157;border-color:#d23148;color:#fff;font-weight:700}.tagGo:hover{background:#d23148}
 .askpart{display:block;font-size:18px;margin:2px 0 6px}
 .askwarn{display:block;margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--bg);font-size:14px}
 .reflink .rli{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:var(--pt);color:var(--onpt);font-weight:700;flex:none}
@@ -1453,7 +1454,7 @@ function renderRoom(){
     <div class="bar"><span class="sp"></span><button class="main" data-act="editDone">꾸미기 끝</button></div>`;
   }else{
     h+=`<div class="hello">${dot(roomOf)}<b class="px">${esc(roomOf)}</b> · ${esc((u.roles||[]).join(', '))}${u.bio?' · '+esc(u.bio):''}<br>${esc(r.hello||'아직 인사말이 없어요.')}</div>`;
-    h+=mine?`<div class="bar"><button class="main" data-act="edit">내 방 꾸미기</button></div>`:(!S.me?`<div class="bar"><button class="main" data-act="join">가입하고 내 방 받기</button></div>`:`<div class="bar"><button class="main" data-act="chat" data-nick="${esc(roomOf)}">채팅하기</button><button data-act="fav" data-nick="${esc(roomOf)}" aria-pressed="${favs().includes(roomOf)}">${favs().includes(roomOf)?'★ 즐겨찾기 됨':'☆ 즐겨찾기'}</button><button data-act="visit" data-nick="${esc(S.me)}">내 방으로</button></div>`);
+    h+=mine?`<div class="bar"><button class="main" data-act="edit">내 방 꾸미기</button><button type="button" class="tagGo" onclick="VC.room?window.open('game.html'):location.href='game.html'">마감을 피하라</button></div>`:(!S.me?`<div class="bar"><button class="main" data-act="join">가입하고 내 방 받기</button></div>`:`<div class="bar"><button class="main" data-act="chat" data-nick="${esc(roomOf)}">채팅하기</button><button data-act="fav" data-nick="${esc(roomOf)}" aria-pressed="${favs().includes(roomOf)}">${favs().includes(roomOf)?'★ 즐겨찾기 됨':'☆ 즐겨찾기'}</button><button data-act="visit" data-nick="${esc(S.me)}">내 방으로</button></div>`);
     const G=r.guest.map((g,i)=>[g,i]).reverse(),pages=Math.max(1,Math.ceil(G.length/5));gbPage=Math.min(gbPage,pages-1);
     h+=`<div class="gb"><b class="px">방명록 ${r.guest.length}</b>${G.slice(gbPage*5,gbPage*5+5).map(([g,i])=>`<p><b>${esc(g.from)}</b>${esc(g.text)}${S.me&&(mine||g.from==S.me)?`<button class="del" data-act="rmGuest" data-i="${i}" aria-label="이 방명록 지우기">지우기</button>`:''}</p>`).join('')||'<p class="note">첫 방명록을 남겨보세요.</p>'}
     ${pages>1?`<div class="pg" role="navigation" aria-label="방명록 쪽">${Array.from({length:pages},(_,k)=>`<button data-gbp="${k}" aria-pressed="${k==gbPage}" aria-label="${k+1}쪽">${k+1}</button>`).join('')}</div>`:''}

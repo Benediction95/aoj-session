@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>마감을 피하라</title>
+<meta name="description" content="AOJ Music Production 회원들이 아바타로 함께 하는 술래잡기 게임"><meta name="robots" content="noindex">
+<link rel="icon" href="favicon.ico"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--ink:#f6ead2;--sub:#b9b3c4;--night:#171a2e;--panel:#232842;--line:#434b70;--pri:#ef8a2c;--ok:#3ee08a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;overflow:hidden}
+#gl,#c{position:fixed;inset:0;width:100%;height:100%;display:block}[hidden]{display:none!important}
+button,.btn,input,select{font:inherit;color:inherit}button,.btn{cursor:pointer;background:transparent;border:1px solid var(--line);border-radius:8px;padding:0 16px;min-height:44px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+button:hover,.btn:hover{border-color:var(--ink)}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.pri{background:var(--pri);border-color:var(--pri);color:#23130a;font-weight:800}
+#hud{position:fixed;left:0;right:0;top:0;padding:14px 18px;display:flex;align-items:flex-start;gap:10px;pointer-events:none;text-shadow:0 1px 4px #000}
+#time{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}#left{font-size:16px;font-weight:600;padding-top:9px;margin-right:auto}
+#hud button{pointer-events:auto;background:rgba(23,26,46,.8);min-height:36px;padding:0 12px;font-size:14px}#hud .on{border-color:var(--ok);color:var(--ok)}
+#msg{position:fixed;left:50%;top:15%;transform:translateX(-50%);font-size:clamp(20px,3vw,34px);font-weight:800;text-align:center;pointer-events:none;white-space:pre-line;line-height:1.35;background:rgba(23,26,46,.88);border-radius:12px;padding:10px 24px;width:max-content;max-width:92%}#msg:empty{display:none}
+#hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:rgba(23,26,46,.86);border-radius:10px;padding:9px 16px;font-size:16px;font-weight:600;pointer-events:none;white-space:nowrap}
+#hint kbd{font:inherit;background:var(--ink);color:#222;border-radius:5px;padding:1px 9px;margin-right:6px}
+#ui{position:fixed;inset:0;display:grid;background:rgba(14,16,30,.66);padding:18px;overflow:auto}
+#panel{margin:auto;width:min(720px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px 28px}#panel.wide{width:min(920px,100%)}
+h1{margin:0;font-size:32px;letter-spacing:-.03em;line-height:1.2;overflow-wrap:anywhere}h2{font-size:18px;margin:24px 0 10px}#panel p{margin:6px 0 0;color:var(--sub);line-height:1.6;word-break:keep-all}
+.top{display:flex;gap:22px;align-items:center}.who2{display:flex;align-items:flex-end;gap:6px;flex:none}canvas{image-rendering:pixelated}.who2 canvas{height:104px}.who2 #fb{height:150px}
+#note{background:#4a2636;color:#ffd3da!important;border-radius:8px;padding:10px 14px;margin:14px 0 0!important}
+.acts{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}.acts .pri{flex:1;min-height:50px;font-size:18px}.wait{flex:1;display:grid;place-items:center;color:var(--sub);min-height:50px}
+.rm{display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--line)}.rm canvas{border-radius:6px;width:78px}.rm div{flex:1;min-width:0}.rm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rm span{font-size:14px;color:var(--sub)}.rm em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.empty{border-top:1px solid var(--line);padding:18px 0 4px}
+fieldset{border:0;padding:0;margin:18px 0 0;min-width:0}legend,.fl{font-weight:700;padding:0}legend{margin-bottom:8px}.fl{display:grid;gap:8px;margin-top:18px}.fl input{font-weight:500;background:#191d33;border:1px solid var(--line);border-radius:8px;min-height:46px;padding:0 14px;width:100%}
+.two{display:grid;grid-template-columns:170px 1fr;gap:24px}.step{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px}.step button{border:0;font-size:22px;padding:0 14px}.step output{font-weight:700}
+.seg{display:flex;gap:6px}.seg button{flex:1;padding:0 4px}[data-seg] button[aria-pressed=true]{background:var(--ink);color:#20233a;border-color:var(--ink)}
+.maps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.maps button{flex-direction:column;padding:6px 6px 8px;gap:6px;font-size:13px;white-space:normal;line-height:1.25;justify-content:flex-start}.maps canvas{width:100%;border-radius:5px}
+.ck{display:flex;gap:10px;align-items:center;margin-top:18px;font-weight:600;cursor:pointer}.ck input{width:20px;height:20px;accent-color:var(--pri)}
+.res{margin-top:14px;border:1px solid var(--pri);border-radius:8px;padding:10px 14px;display:grid;gap:2px}.res b{font-size:18px}.res span{color:var(--sub)}
+.rt{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}.rb{display:grid;grid-template-columns:1fr 250px;gap:24px;margin-top:16px}
+.st{display:flex;align-items:center;gap:12px;padding:6px 8px;border-radius:8px;min-height:62px}.st+.st{border-top:1px solid var(--line)}.st canvas{height:50px}.nm{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.nm i{font-style:normal;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--sub)}.st input{width:92px;accent-color:var(--ok)}
+.st.talk{background:rgba(62,224,138,.13)}.st.talk .nm b{color:var(--ok)}.mini{min-height:32px;padding:0 10px;font-size:13px}
+.side>canvas{width:100%;border-radius:8px}.vo{display:grid;gap:8px;margin-top:12px}.vo .on{border-color:var(--ok);color:var(--ok)}.vo small{color:var(--sub);line-height:1.5;word-break:keep-all}.vo select{background:#191d33;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 8px;width:100%;min-width:0}
+@media(max-width:720px){.rb,.two{grid-template-columns:1fr;gap:12px}.maps{grid-template-columns:repeat(3,1fr)}.top{flex-direction:column;align-items:flex-start}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden><div id="time">3:00</div><div id="left"></div><button id="hMic" type="button" hidden>마이크 켜기</button><button id="snd" type="button">소리 끄기</button><button id="hOut" type="button">나가기</button></div>
+<div id="msg" aria-live="polite"></div><div id="hint" hidden></div><div id="ui" hidden><div id="panel"></div></div>
+<script src="game-maps.js?v=1"></script><script src="game.js?v=1"></script><script src="game-room.js?v=1"></script>
+</body></html>
