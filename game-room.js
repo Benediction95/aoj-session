@@ -145,4 +145,4 @@ function go(p,m){page=p;if(m!=null)note=m;if(!$('#ui').hidden)show()}
 async function boot(){const q=new URLSearchParams(location.search).get('room');await refresh();if(q){history.replaceState(null,'',location.pathname);if(me)try{await join(q)}catch(e){say(e.message)}else say('홈페이지에서 로그인한 다음 초대 주소를 다시 눌러 주세요.')}}
 return{go,show,room,talk,hudBtns,boot}})();
 loadMap(0);size();ui(true);UI.boot();requestAnimationFrame(()=>{last=performance.now();loop()});
-import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js').then(initV).catch(e=>console.warn(e));
+import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js').then(initV).catch(e=>console.warn(e)).finally(ready);

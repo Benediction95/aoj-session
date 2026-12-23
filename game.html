@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>마감을 피하라</title>
 <meta name="description" content="AOJ Music Production 회원들이 아바타로 함께 하는 술래잡기 게임"><meta name="robots" content="noindex">
-<link rel="icon" href="favicon.ico"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"><link rel="icon" href="favicon.ico"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{--ink:#f6ead2;--sub:#b9b3c4;--night:#171a2e;--panel:#232842;--line:#434b70;--pri:#ef8a2c;--ok:#3ee08a}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;overflow:hidden}
-#gl,#c{position:fixed;inset:0;width:100%;height:100%;display:block}[hidden]{display:none!important}
+#gl,#c{position:fixed;inset:0;width:100%;height:100%;display:block}#gl{animation:gl .6s ease both}@keyframes gl{from{opacity:0}}[hidden]{display:none!important}
 button,.btn,input,select{font:inherit;color:inherit}button,.btn{cursor:pointer;background:transparent;border:1px solid var(--line);border-radius:8px;padding:0 16px;min-height:44px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
 button:hover,.btn:hover{border-color:var(--ink)}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .pri{background:var(--pri);border-color:var(--pri);color:#23130a;font-weight:800}
@@ -43,5 +43,5 @@ fieldset{border:0;padding:0;margin:18px 0 0;min-width:0}legend,.fl{font-weight:7
 <canvas id="c"></canvas>
 <div id="hud" hidden><div id="time">3:00</div><div id="left"></div><button id="hMic" type="button" hidden>마이크 켜기</button><button id="mus" type="button">음악 끄기</button><button id="snd" type="button">소리 끄기</button><button id="hOut" type="button">나가기</button></div>
 <div id="feed" role="status"></div><div id="msg" aria-live="polite"></div><div id="hint" hidden></div><div id="chat" hidden><div id="cLog" aria-live="polite"></div><form id="cForm"><input id="cIn" maxlength="120" autocomplete="off" placeholder="방 사람들에게 말하기" aria-label="채팅"><button>보내기</button></form></div><div id="ui" hidden><div id="panel"></div></div>
-<script src="game-maps.js?v=5"></script><script src="game.js?v=5"></script><script src="game-room.js?v=5"></script>
+<script src="game-maps.js?v=6"></script><script src="game.js?v=6"></script><script src="game-room.js?v=6"></script>
 </body></html>

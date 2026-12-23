@@ -184,7 +184,9 @@ function papers(dt,r){const T=G.T;if(!T)return;if(G.on&&G.head<=0&&Math.hypot(T.
   G.papers=G.papers.filter(p=>(p.t+=dt)<1);for(const p of G.papers)if(regOf(p.x,p.y)==r){g.save();g.globalAlpha=1-p.t;g.translate(p.x,p.y+p.t*.7);g.rotate(p.a+p.t*3);g.fillStyle='#fffaf0';g.fillRect(-.11,-.14,.22,.28);g.fillStyle='#d23148';g.fillRect(-.07,-.08,.14,.03);g.fillRect(-.07,0,.14,.03);g.restore()}}
 const snow=Array.from({length:70},(_,i)=>[rnd(i,1),rnd(i,2),.4+rnd(i,3)]);
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-function draw(dt){if(V3)return draw3(dt);g.setTransform(1,0,0,1,0,0);g.fillStyle='#12101a';g.fillRect(0,0,cv.width,cv.height);const w=G.watch||IDLE;const r=regOf(w.x,w.y),k=REG.indexOf(r),vw=cv.width/S,vh=cv.height/S;
+/* 입체 화면이 준비될 때까지는 도트 화면 대신 어두운 배경만 */
+let WAIT=true;const ready=()=>{WAIT=false};setTimeout(ready,8000);
+function draw(dt){if(V3)return draw3(dt);if(WAIT){g.setTransform(1,0,0,1,0,0);g.fillStyle='#171a2e';g.fillRect(0,0,cv.width,cv.height);return}g.setTransform(1,0,0,1,0,0);g.fillStyle='#12101a';g.fillRect(0,0,cv.width,cv.height);const w=G.watch||IDLE;const r=regOf(w.x,w.y),k=REG.indexOf(r),vw=cv.width/S,vh=cv.height/S;
   const cl=(v,a,n,view)=>n<=view?a+n/2:Math.max(a+view/2,Math.min(a+n-view/2,v)),tx=cl(w.x,r.x,r.w,vw),ty=cl(w.y,r.y,r.h,vh);if(cam.x==null){cam.x=tx;cam.y=ty}else{const q=1-Math.exp(-dt*11);cam.x+=(tx-cam.x)*q;cam.y+=(ty-cam.y)*q}
   const ox=Math.round(cv.width/2-cam.x*S),oy=Math.round(cv.height/2-cam.y*S);g.drawImage(layer(k),ox+r.x*S,oy+r.y*S);g.setTransform(S,0,0,S,ox,oy);
   const vis=G.ps.filter(p=>p.alive&&regOf(p.x,p.y)==r).sort((a,b)=>a.y-b.y);
