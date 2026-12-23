@@ -26,7 +26,9 @@ const start=()=>{if(!ready){ready=true;run()}};
 /* 단추를 누른 것이면 그 단추가 하는 일이 먼저 */
 addEventListener('pointerup',e=>{if(!(e.target.closest&&e.target.closest('#bgm')))start()},{passive:true});addEventListener('keydown',e=>{if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key!='Escape'&&e.key!='Tab')start()});
 btn.onclick=()=>{pop.hidden=!pop.hidden;btn.setAttribute('aria-expanded',!pop.hidden);if(!pop.hidden&&on&&!ready)start();ui()};
-$('#bgmOn').onclick=()=>{on=!on;put('on',on?'1':'0');ready=true;hold=null;run();ui()};$('#bgmN').onclick=()=>{ready=true;hold=null;next()};
+/* 음악을 켜면 틀어 둔 영상은 멈춤 (같이 나오지 않게) */
+const solo=()=>{ready=true;hold=null;if(typeof stopVideos=='function')stopVideos()};
+$('#bgmOn').onclick=()=>{on=!on;put('on',on?'1':'0');if(on)solo();run();ui()};$('#bgmN').onclick=()=>{solo();next()};
 const v=$('#bgmV');v.value=vol;v.oninput=()=>{vol=+v.value;put('vol',vol);cancelAnimationFrame(raf);if(!want)a.volume=vol};
 addEventListener('click',e=>{if(!e.target.closest('#bgm')&&!pop.hidden){pop.hidden=true;btn.setAttribute('aria-expanded',false)}});addEventListener('keydown',e=>{if(e.key=='Escape'&&!pop.hidden){pop.hidden=true;btn.focus()}});
 new MutationObserver(run).observe(de,{attributes:true,attributeFilter:['data-theme']});new MutationObserver(run).observe(document.body,{attributes:true,attributeFilter:['class']});

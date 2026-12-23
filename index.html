@@ -1530,7 +1530,9 @@ async function pwHash(id,pw){const t=id+':'+pw;try{const b=await crypto.subtle.d
 const byId=id=>Object.entries(S.users).find(([,u])=>u.id&&u.id==id);
 function needJoin(){if(S.me)return false;openGate('login');return true}
 const PAGES=['board','done','members','room','info','guide'];
-const showTab=(t,quiet)=>{if(!PAGES.includes(t))t='board';const ch=document.body.dataset.tab!=t;document.body.dataset.tab=t;if(ch&&t!='room'&&editing){if($('#hello'))curRoom().hello=$('#hello').value.trim();editing=false;sel=-1;save();renderRoom()}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab==t));document.querySelectorAll('.nav__links a').forEach(a=>{if(a.dataset.go==t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(!quiet&&location.hash!='#'+t)history.pushState(null,'','#'+t);if(ch)window.scrollTo(0,0);if(t=='room'&&typeof drawRoom=='function')requestAnimationFrame(()=>drawRoom())};
+/* 틀어 둔 영상 멈추기: 저절로 재생되지 않는 새 화면으로 바꿔 끼움. 다른 페이지로 갈 때와 배경음악을 켤 때 씀 */
+function stopVideos(){playing=null;donePlay=null;document.querySelectorAll('.ytbox iframe').forEach(f=>{const n=f.cloneNode();n.src=f.src.replace(/[?&]autoplay=1/,'');f.replaceWith(n)})}
+const showTab=(t,quiet)=>{if(!PAGES.includes(t))t='board';const ch=document.body.dataset.tab!=t;document.body.dataset.tab=t;if(ch)stopVideos();if(ch&&t!='room'&&editing){if($('#hello'))curRoom().hello=$('#hello').value.trim();editing=false;sel=-1;save();renderRoom()}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab==t));document.querySelectorAll('.nav__links a').forEach(a=>{if(a.dataset.go==t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(!quiet&&location.hash!='#'+t)history.pushState(null,'','#'+t);if(ch)window.scrollTo(0,0);if(t=='room'&&typeof drawRoom=='function')requestAnimationFrame(()=>drawRoom())};
 const goMine=()=>{if(S.me&&roomOf!=S.me){roomOf=S.me;gbPage=0;playing=null;sel=-1;renderRoom()}};
 addEventListener('popstate',()=>showTab(location.hash.slice(1),true));
 
@@ -1740,6 +1742,6 @@ html,body,*{scrollbar-width:none}
   setInterval(()=>{for(const[el,b]of bars)if(el!==document&&!el.isConnected){b.remove();bars.delete(el)}},5000);
 })();
 </script>
-<script src="bgm.js?v=1"></script>
+<script src="bgm.js?v=2"></script>
 </body>
 </html>
