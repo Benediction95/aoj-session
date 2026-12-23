@@ -138,6 +138,10 @@ function fairy(c0){const c=norm(c0);if(c.fs)return SK[c.fs][2]();const u=c.hat&&
   HY(5,26+u,4.2,3.6,6,'#d23148'),HY(5,26+u,3.2,6,6.5,'#fffaf0'),B(4.6,6.5,25.6+u,.9,.4,2.6,O),B(5,6.5,25.6+u,2,.4,.9,O),Sp(2.1,4.8,30+u,1.5,GLD),Sp(7.9,4.8,30+u,1.5,GLD),L(4,B(9.4,6,2.5,1.2,1.2,8,'#ffcf5a')),L(4,B(9.4,6,1.5,1.2,1.2,1,O))]}
 /* fr 1·2: 달리는 두 동작 */
 function pose(c,fr,fy){const P=fy?fairy(c):parts(c);if(!fr||fy&&motion(c)!='run')return P;const n=fr==1?1:-1;return P.map(p=>{if(!p.l)return p;const q=p.slice(),odd=p.l%2==0?1:-1;if(p.l<3){const l=odd*n;q[2]+=l*1.6;if(l>0)q[3]+=.9}else q[2]-=odd*n*1.3;return q})}
+/* 스킨마다 다른 모양을 기본 마감요정(키 2.58칸)만 하게 맞추는 배율 k, 앞부분이 잡는 거리보다 튀어나오지 않게 뒤로 미는 길이 back, 키 top */
+const szC=[];function size(c){const f=num(c?.fs,30);if(szC[f])return szC[f];let x0=9,x1=0,y0=9,y1=0,h=0;const q=(a,b,c,d,z)=>{x0=Math.min(x0,a);x1=Math.max(x1,b);y0=Math.min(y0,c);y1=Math.max(y1,d);h=Math.max(h,z)};
+  for(const p of fairy({fs:f}))p[0]=='b'?q(p[1],p[1]+p[4],p[2],p[2]+p[5],p[3]+p[6]):p[0]=='c'?q(p[1]-p[4],p[1]+p[4],p[2]-p[4],p[2]+p[4],p[3]+p[5]):p[0]=='s'?q(p[1]-p[4],p[1]+p[4],p[2]-p[4],p[2]+p[4],p[3]+p[4]):q(p[1]-p[3],p[1]+p[3],p[4],p[5],p[2]+p[3]);
+  const u=.082,k=f?Math.max(1,Math.min(2.58/(h*u),2.7/(Math.max(x1-x0,y1-y0)*u))):1;return szC[f]={k,back:f?Math.max(0,(y1-5.5)*u*k-.95):0,top:f?h*u*k:2.58,label:f?h*u*k+.5+Math.max(x1-x0,y1-y0)*u*k*.34:3.15,w:(x1-x0)*u*k,l:(y1-y0)*u*k}}
 const avC={};
 function avatar(c0,dir,fr,fy){const c=norm(c0),k=[key(c),dir,fr,fy].join();if(avC[k])return avC[k];
   let P=pose(c,fr,fy);if((dir=='left'||dir=='right')&&c.face!=2&&!(fy&&c.fs))P=[...P,B(-.3,6.2,12.6,10.8,1.7,2.2,fy?'#ff2f45':O)];
@@ -148,4 +152,4 @@ function avatar(c0,dir,fr,fy){const c=norm(c0),k=[key(c),dir,fr,fy].join();if(av
   q.putImageData(im,0,0);return avC[k]={c:cv,w,h,by}}
 const pick=a=>a[Math.random()*a.length|0],some=(n,p)=>Math.random()<p?1+(Math.random()*n|0):0;
 const rand=()=>({hair:pick(HAIRS),shirt:pick(SHIRTS),pants:pick(PANTS),style:pick(STYLES)[0],hat:some(8,.55),hc:pick(SHIRTS),face:some(5,.4),top:some(5,.6),back:some(15,.75),neck:some(4,.35),skin:Math.random()*5|0,fs:Math.random()*31|0});
-return{HAIRS,SHIRTS,PANTS,SKINS,STYLES,HATS,FACES,TOPS,BACKS,NECKS,FAIRIES:SKINS_F,motion,at,rgb,norm,key,parts,fairy,pose,avatar,rand}})();
+return{HAIRS,SHIRTS,PANTS,SKINS,STYLES,HATS,FACES,TOPS,BACKS,NECKS,FAIRIES:SKINS_F,motion,size,at,rgb,norm,key,parts,fairy,pose,avatar,rand}})();
