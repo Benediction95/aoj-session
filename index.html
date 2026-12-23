@@ -626,7 +626,7 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 </div></details>
 
 <details><summary><span class="gi">9</span>마이룸 꾸미기</summary><div class="gb">
-<ol><li>위쪽 메뉴 <b class="k">마이룸</b>에서 <b class="k">내 방 꾸미기</b>를 눌러요.</li>
+<ol><li>위쪽 메뉴 <b class="k">마이룸</b>에서 <b class="k">방 꾸미기</b>나 <b class="k">캐릭터 꾸미기</b>를 눌러요.</li>
 <li>모니터 스피커, 악기, 벽걸이 모니터 같은 소품을 골라 원하는 자리에 놓아요.</li>
 <li>방명록에는 방문한 사람들이 한마디씩 남길 수 있어요.</li></ol>
 </div></details>
@@ -647,6 +647,16 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 .pick{background:var(--soft);border-radius:4px;padding:8px;margin:8px 0}
 .pick .sws{margin:6px 0}
 .inv small{font-size:10px;color:var(--sub)}
+body[data-tab=board] .inRoom,body:not([data-tab=board]) .inHome{display:none!important}
+.chv{display:flex;justify-content:center;gap:clamp(10px,5vw,36px);background:var(--soft);border-radius:8px;padding:14px 8px 8px;margin:8px 0}
+.chv figure{margin:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-height:160px}.chv figcaption{font-size:12px;color:var(--sub)}
+.chv canvas,.chinv canvas{image-rendering:pixelated;background:none;border:0}
+#roomBox .chinv{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));max-height:min(560px,64vh)}
+#room[hidden]{display:none!important}
+#roomBox .chinv .it{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-height:82px;padding:6px 3px}
+#roomBox .chinv .it canvas,#roomBox .chv canvas{height:auto;max-width:none;max-height:none;object-fit:fill;flex:none}#roomBox .chinv .it span{font-size:12px;line-height:1.25;word-break:keep-all;text-align:center}
+#roomBox .chinv .it[aria-pressed=true]{outline:3px solid var(--pt);outline-offset:-1px}
+.chinv .note{grid-column:1/-1;margin:2px 0}
 .inv button.it{padding:4px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;font-size:11px;min-height:62px;border-color:var(--line)}
 
 .inv canvas{image-rendering:pixelated;max-width:54px;max-height:46px}
@@ -748,6 +758,7 @@ dialog h2{margin:0 0 6px;font-size:17px}
   </form>
 </div></dialog>
 
+<script src="char.js?v=1"></script>
 <script>
 const PARTS=['아티스트','제작자','작곡가','편곡가','믹싱·마스터링','보컬','보컬튠','기타','드럼','베이스','건반','영상편집자'];
 const INST=['기타','드럼','베이스','건반'],PAYS=['크래딧',...Array.from({length:9},(_,i)=>(i+1)*5+'만원')];
@@ -781,16 +792,7 @@ const gtr=(col,n)=>[B(.2,4.2,0,.8,.8,5,MT),B(5,4.2,0,.8,.8,5,MT),B(2.6,.6,0,.8,.
   HY(3,8,3.6,2,3.6,col),HY(3,12.5,2.6,2,3.6,col),HY(3,8.5,1.1,3.6,3.9,O),B(1.8,3.6,5.6,2.4,.3,.8,CRM),
   B(2.4,2.2,13,1.2,1.2,n,'#7a4a22'),B(2.8,3.4,6,.4,.2,n+7,'#e8e8e8'),B(1.9,2,13+n,2.2,1.4,3,O)];
 const bkeys=(x0,y,z,st)=>[0,1,3,4,5,7,8,10,11,12,14,15].map(i=>B(x0+i*st,y,z,st*.58,2.4,.5,O));
-const meParts=c=>{const H=c.hair||'#3a2a1a',T=c.shirt||'#f26a0f',K='#ffd9b8',J=c.pants||'#34406b',st=c.style|0;const P=[
-  B(2,3,0,2.4,3,4,J),B(5.6,3,0,2.4,3,4,J),B(2,3,0,2.4,3.6,1,O),B(5.6,3,0,2.4,3.6,1,O),
-  B(1.5,2.2,4,7,5,6,T),B(.3,3,5,1.2,3,5,T),B(8.5,3,5,1.2,3,5,T),B(.3,3,4,1.2,3,1,K),B(8.5,3,4,1.2,3,1,K),
-  B(0,0,10,10,9,9,K),B(0,0,17,10,9,2.6,H),B(0,0,11,10,3.5,6,H),B(0,8,15.6,10,1.4,2,H),B(9.4,1,12.5,1,5,5,H),
-  B(2,9,12.6,1.6,.5,2.2,O),B(6.4,9,12.6,1.6,.5,2.2,O),B(1,9,11.2,1.4,.3,1,'#ff9aa2'),B(7.6,9,11.2,1.4,.3,1,'#ff9aa2'),B(4.4,9,11,1.2,.3,.6,'#c0504a')];
-  if(st==1)P.push(B(0,0,5,10,2.5,6,H),B(9.4,1,7,1,4,6,H));
-  if(st==2)P.push(B(0,0,17,10,9,3,T),B(0,9,17,10,2.4,.8,tint(T,.8)),C(5,4.5,20,1,.5,tint(T,.8)));
-  if(st==3)P.push(B(1,3.6,18.6,8.6,1.6,1.4,DK),B(9.6,2.6,12,1.4,3.6,6.8,DK),B(9.9,3.2,13,1.4,2.4,4,'#e33333'));
-  if(st==4)P.push(Sp(5,4,18.5,6.4,H),Sp(1.5,4,15,3.2,H),Sp(9.5,4,15,3.2,H));
-  return P};
+const meParts=c=>AOJC.parts(c);
 const SPR={
  me:{n:'나',s:[12,11,25],v:[['','']],p:()=>[]},
  /* 악기 */
@@ -946,7 +948,7 @@ const SPR={
 };
 const DEF={};
 function SP(t){if(DEF[t])return DEF[t];const[b,i]=String(t).split(':'),m=SPR[b];if(!m)return null;const k=Math.min(m.v.length-1,+i||0),v=m.v[k];return DEF[t]={n:m.n,c:m.c,s:m.s,wall:m.wall,flat:m.flat,base:b,vi:k,vn:v[0],p:m.p(v[1],k)}}
-const CATS=['악기','음향 장비','의자·소파','침대·수납','책상·테이블','가전','조명','식물','러그·방석','벽 장식','동물·인형','파티·계절','벽지','바닥','캐릭터'];
+const CATS=['악기','음향 장비','의자·소파','침대·수납','책상·테이블','가전','조명','식물','러그·방석','벽 장식','동물·인형','파티·계절','벽지','바닥'];
 const WALLV={
  plain:['민무늬',[['크림','#f6ead2'],['하늘','#bfe3ff'],['민트','#c9efe2'],['분홍','#ffd6e0'],['라벤더','#ddd0f7'],['레몬','#fff3b8'],['회색','#d9dbe2'],['남색','#34406b'],['숯색','#33333c'],['흰색','#f8f8fa']]],
  cloud:['구름',[['낮','#bfe3ff'],['노을','#ffc9a8'],['새벽','#c9c4f2'],['민트 하늘','#c9efe2']]],
@@ -967,11 +969,8 @@ const FLOORV={
 const LEGW={sky:'cloud:0',stripe:'stripe:0',brick:'brick:0',foam:'foam:0',night:'night:0'},LEGF={wood:'wood:1',check:'check:0',carpet:'carpet:0',stone:'stone:0'};
 const wkey=k=>LEGW[k]||(WALLV[String(k).split(':')[0]]?k:'cloud:0'),fkey=k=>LEGF[k]||(FLOORV[String(k).split(':')[0]]?k:'wood:1');
 const vres=(T,key)=>{const[k,i]=key.split(':');return[k,T[k][1][+i||0]||T[k][1][0]]};
-const HAIRS=['#3a2a1a','#111118','#6b4423','#c9862b','#e8d24a','#f1f1f4','#d0406a','#f08aa8','#5d7fd0','#39b8a6','#7b3fd1','#8a8a96'];
-const SHIRTS=['#f26a0f','#c8302c','#e8c33a','#2f9a57','#158f7b','#59b8f0','#5d7fd0','#7b3fd1','#d0406a','#f08aa8','#f4f4f4','#26262e'];
-const PANTS=['#34406b','#26262e','#8a8a96','#8a5a2b','#e3cfa8','#2f6fd0','#c8302c','#f4f4f4'];
-const STYLES=['기본 머리','긴 머리','모자','헤드폰','뽀글 머리'];
-const TOTAL=Object.entries(SPR).reduce((a,[k,m])=>a+(k=='me'?0:m.v.length),0)+Object.values(WALLV).reduce((a,w)=>a+w[1].length,0)+Object.values(FLOORV).reduce((a,w)=>a+w[1].length,0)+HAIRS.length+SHIRTS.length+PANTS.length+STYLES.length;
+const{HAIRS,SHIRTS,PANTS}=AOJC;
+const TOTAL=Object.entries(SPR).reduce((a,[k,m])=>a+(k=='me'?0:m.v.length),0)+Object.values(WALLV).reduce((a,w)=>a+w[1].length,0)+Object.values(FLOORV).reduce((a,w)=>a+w[1].length,0);
 function wallCol(k,p,u,z,side){u|=0;z|=0;const a=p[1],b=p[2];
   if(z<3)return rgb(a)[0]+rgb(a)[1]+rgb(a)[2]<300?'#555560':'#ffffff';
   if(k=='plain')return a;
@@ -1001,21 +1000,23 @@ function bg(r){const wk=wkey(r.wall),fk=fkey(r.floor),key=wk+'/'+fk;if(bgC[key])
       else{const xa=sx+FL,za=(xa+FL)/2-sy,ya=FL-sx,zb=(FL+ya)/2-sy;if(xa>=0&&xa<FL&&za<0&&za>=-4){col='#7a5c3c'}else if(ya>=0&&ya<FL&&zb<0&&zb>=-4){col='#7a5c3c';k=.78}}}
     if(col){const[a,b,cc]=rgb(col),o=(py*RW+px)*4;D[o]=Math.min(255,a*k);D[o+1]=Math.min(255,b*k);D[o+2]=Math.min(255,cc*k);D[o+3]=255}}
   g.putImageData(im,0,0);return bgC[key]=c}
-function sprite(type,flip,room){const s=SP(type),ch0=room?.char||{},key=type+(flip?'~':'')+(type=='me'?[ch0.hair,ch0.shirt,ch0.pants,ch0.style].join():'');if(sprC[key])return sprC[key];
-  const P=type=='me'?meParts(ch0):s.p;let[w,d,h]=s.s;if(flip)[w,d]=[d,w];
+function sprite(type,flip,room){const s=SP(type),ch0=room?.char||{},key=type+(flip?'~':'')+(type=='me'?AOJC.key(AOJC.norm(ch0)):'');if(sprC[key])return sprC[key];
+  const me=type=='me',P=me?meParts(ch0):s.p;let[w,d,h]=s.s;if(flip)[w,d]=[d,w];const tw=w,td=d;
+  /* 캐릭터는 모자와 등에 멘 것까지 담게 그리는 칸을 넓힘. ax·ay는 넓힌 만큼, fd·fh는 놓을 자리 */
+  let ax=0,ay=0;if(me){[w,d,h]=flip?[17,22,30]:[22,17,30];[ax,ay]=flip?[-4,-6]:[-6,-4]}const fd=d-ax+ay,fh=h-(ax+ay)/2;
   const cw=Math.ceil(w+d)+2,ch=Math.ceil(h+(w+d)/2)+2,c=document.createElement('canvas');c.width=cw;c.height=ch;
-  const g=c.getContext('2d'),im=g.createImageData(cw,ch),D=im.data,A=flip?(x,y,z)=>at(P,y,x,z):(x,y,z)=>at(P,x,y,z);
+  const g=c.getContext('2d'),im=g.createImageData(cw,ch),D=im.data,A0=flip?(x,y,z)=>at(P,y,x,z):(x,y,z)=>at(P,x,y,z),A=me?(x,y,z)=>A0(x+ax,y+ay,z):A0;
   for(let py=0;py<ch;py++)for(let px=0;px<cw;px++){const sx=px+.5-(d+1),sy=py+.5-(h+1),x0=(sx+2*sy)/2,y0=(2*sy-sx)/2;
     for(let t=h+.5;t>=0;t-=.25){const x=x0+t,y=y0+t;if(x<0||y<0||x>w||y>d)continue;const col=A(x,y,t);if(!col)continue;
       const k=!A(x,y,t+.3)?1.13:!A(x+.3,y,t)?.78:.96,[a,b,cc]=rgb(col),o=(py*cw+px)*4;D[o]=Math.min(255,a*k);D[o+1]=Math.min(255,b*k);D[o+2]=Math.min(255,cc*k);D[o+3]=255;break}}
   if(!s.flat){const src=D.slice(),on=(x,y)=>x>=0&&y>=0&&x<cw&&y<ch&&src[(y*cw+x)*4+3];
     for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const o=(y*cw+x)*4;if(!src[o+3]&&(on(x-1,y)||on(x+1,y)||on(x,y-1)||on(x,y+1))){D[o]=42;D[o+1]=36;D[o+2]=64;D[o+3]=255}}}
-  g.putImageData(im,0,0);return sprC[key]={c,w,d,h,cw,ch,D}}
+  g.putImageData(im,0,0);return sprC[key]={c,w:tw,d:td,h:me?s.s[2]:h,cw,ch,D,fd,fh}}
 const org=it=>SP(it.type).wall?(it.flip?[it.p,0,it.z]:[0,it.p,it.z]):[it.x,it.y,0];
-function spot(it,sp){const[a,b,c]=org(it);return[Math.round(CX+a-b-sp.d-1),Math.round(OY+(a+b)/2-c-sp.h-1)]}
+function spot(it,sp){const[a,b,c]=org(it);return[Math.round(CX+a-b-sp.fd-1),Math.round(OY+(a+b)/2-c-sp.fh-1)]}
 function paint(ctx,room,sel){ctx.clearRect(0,0,RW,RH);const f=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};ctx.drawImage(bg(room),0,0);
   order(room).forEach(i=>{const it=room.items[i];if(!SP(it.type))return;const sp=sprite(it.type,it.flip,room),[dx,dy]=spot(it,sp);const bob=it.type=='me'&&TICK%2&&i!==sel?1:0;ctx.drawImage(sp.c,dx,dy-bob);
-    if(it.type=='me'&&room.items.some(x=>(SP(x.type)||{}).c=='악기')){const ph=TICK%9;if(ph<6){const nx=dx+sp.cw+1+(ph%2),ny=dy-2-ph*2,c=['#f26a0f','#2545d9','#158f7b'][((TICK/9)|0)%3];f(nx,ny,1,5,c);f(nx+1,ny,2,1,c);f(nx+1,ny+1,2,1,c);f(nx-2,ny+4,3,2,c)}}
+    if(it.type=='me'&&room.items.some(x=>(SP(x.type)||{}).c=='악기')){const ph=TICK%9;if(ph<6){const nx=dx+sp.fd+15+(ph%2),ny=dy+sp.fh-27-ph*2,c=['#f26a0f','#2545d9','#158f7b'][((TICK/9)|0)%3];f(nx,ny,1,5,c);f(nx+1,ny,2,1,c);f(nx+1,ny+1,2,1,c);f(nx-2,ny+4,3,2,c)}}
     if(i===sel){const[a,b,c]=org(it),wl=SP(it.type).wall;ctx.fillStyle='#f26a0f';
       for(const z of wl?[c,c+sp.h]:[c])for(let t=0;t<=1;t+=.02)for(const[x,y]of[[a+sp.w*t,b],[a+sp.w*t,b+sp.d],[a,b+sp.d*t],[a+sp.w,b+sp.d*t]])ctx.fillRect(Math.round(CX+x-y),Math.round(OY+(x+y)/2-z),1,1)}})}
 function order(room){const key=it=>{const s=SP(it.type);if(!s)return 0;if(s.flat)return-2e3+it.x+it.y;if(s.wall)return-1e3;return it.x+it.y+(s.s[0]+s.s[1])/2};
@@ -1439,37 +1440,58 @@ const EMPTYROOM=newRoom();
 function curRoom(){if(!roomOf||!S.users[roomOf])roomOf=S.me&&S.users[S.me]?S.me:Object.keys(S.users)[0]||null;return roomOf?S.users[roomOf].room:EMPTYROOM}
 function drawRoom(){paint(ctx,curRoom(),editing?sel:-1)}
 function thumb(type,room){const sp=sprite(type,false,room),c=document.createElement('canvas');c.width=sp.cw;c.height=sp.ch;c.getContext('2d').drawImage(sp.c,0,0);return c}
+/* ---------- 캐릭터 꾸미기: 생김새는 char.js에 있고 게임과 함께 씀 ---------- */
+const CHT=['옷','헤어스타일','모자·얼굴','악세사리','마감요정 스킨'],BKG=[['악기',[1,8,2,9,3,4,5,10,11]],['가방',[12,15,13,14]],['그 밖',[0,6,7]]];
+let chTab='옷',invKey='';
+function drawChar(r){const c=AOJC.norm(r.char),inv=$('#inv'),v=$('#chv'),skin=chTab=='마감요정 스킨',el=(t,k,x)=>{const e=document.createElement(t);if(k)e.className=k;if(x)e.textContent=x;return e};
+  const pic=(ch,dir,fr,fy,z)=>{const a=AOJC.avatar(ch,dir,fr,fy),q=el('canvas');q.width=a.w;q.height=a.h;q.style.width=a.w*z+'px';q.getContext('2d').drawImage(a.c,0,0);return q};
+  [['down','앞'],['right','옆'],['up','뒤']].forEach(([d,n])=>{const f=el('figure');f.append(pic(c,d,0,skin,skin?3:4),el('figcaption','',n));v.append(f)});
+  v.setAttribute('aria-label',skin?'마감요정이 되었을 때 모습':'내 캐릭터 모습');v.setAttribute('role','img');
+  const opts=(label,k,list,o={})=>{if(label)inv.append(el('div','grp',label));list.forEach(([id,n])=>{const b=el('button','it');b.type='button';b.dataset.ck=k;b.dataset.cv=id;b.setAttribute('aria-pressed',c[k]==id);b.append(pic({...c,...o.base,[k]:id},o.dir||'down',0,!!o.fy,o.z||2),el('span','',n));inv.append(b)})};
+  const cols=(label,k,list)=>{inv.append(el('div','grp',label));const w=el('div','sws');list.forEach((x,i)=>{const b=el('button','swb');b.type='button';b.dataset.ck=k;b.dataset.cv=x[0]=='#'?x:i;b.style.background=x[0]=='#'?x:x[1];b.setAttribute('aria-label',label+' '+(i+1));b.setAttribute('aria-pressed',c[k]==(x[0]=='#'?x:i));w.append(b)});inv.append(w)};
+  const L=a=>a.map((n,i)=>[i,n]);
+  if(chTab=='옷'){opts('옷 종류','top',L(AOJC.TOPS),{base:{back:0,neck:0}});cols('옷 색','shirt',SHIRTS);cols('바지 색','pants',PANTS)}
+  if(chTab=='헤어스타일'){opts('머리 모양','style',AOJC.STYLES,{base:{hat:0,back:0}});cols('머리 색','hair',HAIRS);cols('피부색','skin',AOJC.SKINS.map((x,i)=>['색',x]))}
+  if(chTab=='모자·얼굴'){opts('모자','hat',L(AOJC.HATS),{base:{back:0}});cols('모자·가방·목도리·망토 색','hc',SHIRTS);opts('얼굴','face',L(AOJC.FACES),{base:{back:0}})}
+  if(chTab=='악세사리'){BKG.forEach(([n,ids])=>opts(n,'back',ids.map(i=>[i,i?AOJC.BACKS[i]:'안 메기']),{dir:'up'}));opts('목','neck',L(AOJC.NECKS),{base:{back:0}});cols('모자·가방·목도리·망토 색','hc',SHIRTS)}
+  if(skin){inv.append(el('p','note','게임에서 마감요정이 되면 이 모습으로 변신해요. 빠르기와 잡는 범위는 모두 같아요.'));opts('','fs',L(AOJC.FAIRIES),{fy:1,z:2})}}
+function setChar(k,val){const r=curRoom(),old=r.char||{},c=AOJC.norm(old);if(!old.hc&&k!='hc'&&!(old.hat==null&&old.style==2))delete c.hc;c[k]=val[0]=='#'?val:+val;r.char=c;save();renderRoom()}
 function renderRoom(){
   const r=curRoom(),u=S.users[roomOf],mine=!!roomOf&&roomOf===S.me;if(!mine)editing=false;
   if(!u){$('#roomTitle').textContent='미니룸';cv.classList.remove('edit');drawRoom();$('#roomUI').innerHTML='<p class="note">가입하면 내 미니룸이 생겨요.</p>';renderMembers();renderFolio();return}
-  $('#roomTitle').textContent=mine?'내 미니룸':roomOf+'님의 미니룸';cv.classList.toggle('edit',editing);drawRoom();
+  $('#roomTitle').textContent=mine?'내 미니룸':roomOf+'님의 미니룸';cv.classList.toggle('edit',!!editing);cv.hidden=editing=='char';drawRoom();
   const ui=$('#roomUI');let h='';
-  if(editing){
+  if(editing=='char'){
+    h+=`<div class="chv" id="chv"></div>
+    <div class="cats">${CHT.map(t=>`<button class="chip" data-ctab="${t}" aria-pressed="${chTab==t}">${t}</button>`).join('')}</div>
+    <div class="inv chinv" id="inv"></div>
+    <div class="bar"><button data-act="charRand">아무거나 입히기</button><span class="sp"></span><button class="main" data-act="editDone">꾸미기 끝</button></div>`;
+  }else if(editing){
     const it=r.items[sel];
     const m=it&&it.type!='me'?SP(it.type):null,vs=m?SPR[m.base].v:[];
     h+=`<p class="note">꾸미기 모두 ${TOTAL}가지. 분류를 고르고 물건을 누르면 방에 놓여요. 방 안에서 끌어 옮기고, 놓은 물건을 누르면 색을 바꿀 수 있어요.</p>
     ${m?`<div class="pick"><b>${esc(m.vn)} ${esc(m.n)}</b><div class="sws">${vs.map((v,i)=>`<button class="swb" data-recolor="${i}" aria-pressed="${i==m.vi}" aria-label="${esc(v[0])}" title="${esc(v[0])}" style="background:${v[1]}"></button>`).join('')}</div>
-    <div class="bar"><button data-act="flip">좌우 뒤집기</button><button data-act="rmItem">치우기</button></div></div>`:it?`<div class="pick"><b>내 캐릭터</b><div class="bar"><button data-act="flip">좌우 뒤집기</button><button data-inv="캐릭터">캐릭터 꾸미기</button></div></div>`:''}
+    <div class="bar"><button data-act="flip">좌우 뒤집기</button><button data-act="rmItem">치우기</button></div></div>`:it?`<div class="pick"><b>내 캐릭터</b><div class="bar"><button data-act="flip">좌우 뒤집기</button><button data-act="editChar">캐릭터 꾸미기</button></div></div>`:''}
     <div class="cats">${CATS.map(t=>`<button class="chip" data-inv="${t}" aria-pressed="${invTab==t}">${t}</button>`).join('')}</div>
     <div class="inv" id="inv"></div>
     <label class="note" for="hello">한 줄 인사말</label><input id="hello" maxlength="50" value="${esc(r.hello)}">
     <div class="bar"><span class="sp"></span><button class="main" data-act="editDone">꾸미기 끝</button></div>`;
   }else{
     h+=`<div class="hello">${dot(roomOf)}<b class="px">${esc(roomOf)}</b> · ${esc((u.roles||[]).join(', '))}${u.bio?' · '+esc(u.bio):''}<br>${esc(r.hello||'아직 인사말이 없어요.')}</div>`;
-    h+=mine?`<div class="bar"><button class="main" data-act="edit">내 방 꾸미기</button><button type="button" class="tagGo" onclick="VC.room?window.open('game.html'):location.href='game.html'">마감을 피하라</button></div>`:(!S.me?`<div class="bar"><button class="main" data-act="join">가입하고 내 방 받기</button></div>`:`<div class="bar"><button class="main" data-act="chat" data-nick="${esc(roomOf)}">채팅하기</button><button data-act="fav" data-nick="${esc(roomOf)}" aria-pressed="${favs().includes(roomOf)}">${favs().includes(roomOf)?'★ 즐겨찾기 됨':'☆ 즐겨찾기'}</button><button data-act="visit" data-nick="${esc(S.me)}">내 방으로</button></div>`);
+    h+=mine?`<div class="bar"><button class="main inHome" data-go="room">내 방 꾸미기</button><button class="main inRoom" data-act="edit">방 꾸미기</button><button class="main inRoom" data-act="editChar">캐릭터 꾸미기</button><button type="button" class="tagGo" onclick="VC.room?window.open('game.html'):location.href='game.html'">마감을 피하라</button></div>`:(!S.me?`<div class="bar"><button class="main" data-act="join">가입하고 내 방 받기</button></div>`:`<div class="bar"><button class="main" data-act="chat" data-nick="${esc(roomOf)}">채팅하기</button><button data-act="fav" data-nick="${esc(roomOf)}" aria-pressed="${favs().includes(roomOf)}">${favs().includes(roomOf)?'★ 즐겨찾기 됨':'☆ 즐겨찾기'}</button><button data-act="visit" data-nick="${esc(S.me)}">내 방으로</button></div>`);
     const G=r.guest.map((g,i)=>[g,i]).reverse(),pages=Math.max(1,Math.ceil(G.length/5));gbPage=Math.min(gbPage,pages-1);
     h+=`<div class="gb"><b class="px">방명록 ${r.guest.length}</b>${G.slice(gbPage*5,gbPage*5+5).map(([g,i])=>`<p><b>${esc(g.from)}</b>${esc(g.text)}${S.me&&(mine||g.from==S.me)?`<button class="del" data-act="rmGuest" data-i="${i}" aria-label="이 방명록 지우기">지우기</button>`:''}</p>`).join('')||'<p class="note">첫 방명록을 남겨보세요.</p>'}
     ${pages>1?`<div class="pg" role="navigation" aria-label="방명록 쪽">${Array.from({length:pages},(_,k)=>`<button data-gbp="${k}" aria-pressed="${k==gbPage}" aria-label="${k+1}쪽">${k+1}</button>`).join('')}</div>`:''}
     <form class="line" id="gForm"><input id="gText" maxlength="100" placeholder="${S.me?'한마디 남기기':'가입하면 쓸 수 있어요'}" aria-label="방명록"><button>남기기</button></form></div>`;
   }
-  ui.innerHTML=h;renderMembers();renderFolio();
-  if(editing){const inv=$('#inv'),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
+  const y0=$('#inv')?.scrollTop||0,k0=invKey;invKey=editing?editing+(editing=='char'?chTab:invTab):'';ui.innerHTML=h;renderMembers();renderFolio();
+  if(editing=='char'){drawChar(r);if(k0==invKey)$('#inv').scrollTop=y0}
+  else if(editing){const inv=$('#inv'),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
     const grp=(label,list,key,cur)=>{inv.append(el('div','grp',label));const w=el('div','sws');list.forEach((v,i)=>{const b=el('button','swb');b.type='button';b.dataset[key]=typeof v=='string'?v:i;b.style.background=typeof v=='string'?v:v[1];b.title=typeof v=='string'?'':v[0];b.setAttribute('aria-label',typeof v=='string'?label+' '+(i+1):v[0]);b.setAttribute('aria-pressed',cur(v,i));w.append(b)});inv.append(w)};
     if(invTab=='벽지'||invTab=='바닥'){const T=invTab=='벽지'?WALLV:FLOORV,cur=invTab=='벽지'?wkey(r.wall):fkey(r.floor);
       Object.entries(T).forEach(([k,[n,vs]])=>{inv.append(el('div','grp',n+' '+vs.length+'가지'));const w=el('div','sws');vs.forEach((v,i)=>{const b=el('button','swb');b.type='button';b.dataset[invTab=='벽지'?'wall':'floor']=k+':'+i;b.style.background=v[2]?`linear-gradient(90deg,${v[1]} 50%,${v[2]} 50%)`:v[1];b.title=v[0];b.setAttribute('aria-label',n+' '+v[0]);b.setAttribute('aria-pressed',cur==k+':'+i);w.append(b)});inv.append(w)})}
-    else if(invTab=='캐릭터'){inv.append(el('div','grp','머리 모양'));const w=el('div','sws');STYLES.forEach((n,i)=>{const b=el('button','chip',n);b.type='button';b.dataset.style=i;b.setAttribute('aria-pressed',(r.char.style|0)==i);w.append(b)});inv.append(w);
-      grp('머리 색',HAIRS,'hair',v=>r.char.hair==v);grp('옷 색',SHIRTS,'shirt',v=>r.char.shirt==v);grp('바지 색',PANTS,'pants',v=>(r.char.pants||PANTS[0])==v)}
     else Object.entries(SPR).filter(([,s])=>s.c==invTab).forEach(([k,s])=>{const b=el('button','it');b.type='button';b.dataset.add=k;b.append(thumb(k,r),el('span','',s.n),el('small','',s.v.length+'색'));inv.append(b)});
+    if(k0==invKey)inv.scrollTop=y0;
   }
 }
 if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(()=>{TICK++;if(!document.hidden&&!drag&&cv.offsetParent)drawRoom()},520);
@@ -1507,7 +1529,7 @@ async function pwHash(id,pw){const t=id+':'+pw;try{const b=await crypto.subtle.d
 const byId=id=>Object.entries(S.users).find(([,u])=>u.id&&u.id==id);
 function needJoin(){if(S.me)return false;openGate('login');return true}
 const PAGES=['board','done','members','room','info','guide'];
-const showTab=(t,quiet)=>{if(!PAGES.includes(t))t='board';const ch=document.body.dataset.tab!=t;document.body.dataset.tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab==t));document.querySelectorAll('.nav__links a').forEach(a=>{if(a.dataset.go==t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(!quiet&&location.hash!='#'+t)history.pushState(null,'','#'+t);if(ch)window.scrollTo(0,0);if(t=='room'&&typeof drawRoom=='function')requestAnimationFrame(()=>drawRoom())};
+const showTab=(t,quiet)=>{if(!PAGES.includes(t))t='board';const ch=document.body.dataset.tab!=t;document.body.dataset.tab=t;if(ch&&t!='room'&&editing){if($('#hello'))curRoom().hello=$('#hello').value.trim();editing=false;sel=-1;save();renderRoom()}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab==t));document.querySelectorAll('.nav__links a').forEach(a=>{if(a.dataset.go==t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(!quiet&&location.hash!='#'+t)history.pushState(null,'','#'+t);if(ch)window.scrollTo(0,0);if(t=='room'&&typeof drawRoom=='function')requestAnimationFrame(()=>drawRoom())};
 const goMine=()=>{if(S.me&&roomOf!=S.me){roomOf=S.me;gbPage=0;playing=null;sel=-1;renderRoom()}};
 addEventListener('popstate',()=>showTab(location.hash.slice(1),true));
 
@@ -1527,12 +1549,10 @@ document.addEventListener('click',e=>{
   const r=curRoom(),post=()=>S.posts.find(x=>x.id==view.id);
   if(d.add){if(r.items.length>=60)return;const s=SP(d.add);const it=s.wall?{type:d.add,p:10+Math.random()*60,z:30,flip:Math.random()<.5}:{type:d.add,x:20+Math.random()*45,y:25+Math.random()*45};clampItem(it);r.items.push(it);sel=r.items.length-1;save();return renderRoom()}
   if(d.recolor!=null&&r.items[sel]){const it=r.items[sel];it.type=SP(it.type).base+':'+d.recolor;clampItem(it);save();return renderRoom()}
-  if(d.style!=null){r.char.style=+d.style;save();return renderRoom()}
-  if(d.pants){r.char.pants=d.pants;save();return renderRoom()}
+  if(d.ctab){chTab=d.ctab;return renderRoom()}
+  if(d.ck){if(editing=='char')setChar(d.ck,d.cv);return}
   if(d.wall){r.wall=d.wall;save();return renderRoom()}
   if(d.floor){r.floor=d.floor;save();return renderRoom()}
-  if(d.hair){r.char.hair=d.hair;save();return renderRoom()}
-  if(d.shirt){r.char.shirt=d.shirt;save();return renderRoom()}
   switch(d.act){
     case'join':openGate('join');break;
     case'editMe':openGate('edit');break;
@@ -1598,8 +1618,10 @@ document.addEventListener('click',e=>{
     case'rmFile':draftFiles.splice(+d.i,1);drawDraft();break;
     case'mixGo':mixGo();break;
     case'visit':e.preventDefault();roomOf=d.nick;gbPage=0;playing=null;editing=false;sel=-1;if(!(document.body.dataset.tab=='board'&&innerWidth>=1100))showTab('room');renderRoom();break;
-    case'edit':editing=true;sel=-1;renderRoom();break;
-    case'editDone':r.hello=($('#hello')?.value||'').trim();editing=false;sel=-1;save();renderRoom();break;
+    case'edit':editing='room';sel=-1;renderRoom();break;
+    case'editChar':editing='char';sel=-1;renderRoom();break;
+    case'charRand':if(editing=='char'){r.char=AOJC.rand();save();renderRoom()}break;
+    case'editDone':if($('#hello'))r.hello=$('#hello').value.trim();editing=false;sel=-1;save();renderRoom();break;
     case'flip':if(r.items[sel]){r.items[sel].flip=!r.items[sel].flip;clampItem(r.items[sel]);save();drawRoom()}break;
     case'rmItem':if(r.items[sel]&&r.items[sel].type!='me'){r.items.splice(sel,1);sel=-1;save();renderRoom()}break;
   }
