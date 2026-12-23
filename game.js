@@ -190,7 +190,7 @@ function over(dt,w,r){
   if(!r.in){if(!V3){g.fillStyle='rgba(28,30,78,.2)';g.fillRect(0,0,cv.width,cv.height)}if(!still&&MT.fall)falling()}
   /* 가까워질수록 가장자리가 붉어짐 */
   let near=0;if(G.on&&!G.over&&!w.tag&&w.alive&&G.head<=0&&regOf(G.T.x,G.T.y)==r)near=Math.max(0,1-Math.hypot(G.T.x-w.x,G.T.y-w.y)/8);
-  const hb=near>0||(G.on&&!G.over&&!w.tag&&w.alive&&G.head<=0&&regOf(G.T.x,G.T.y)==r)?Math.max(0,1-Math.max(0,Math.hypot(G.T.x-w.x,G.T.y-w.y)-1)/11):0;heart(hb,dt);
+  const hb=near>0||(G.on&&!G.over&&!w.tag&&w.alive&&G.head<=0&&regOf(G.T.x,G.T.y)==r)?Math.max(0,1-Math.max(0,Math.hypot(G.T.x-w.x,G.T.y-w.y)-1)/11):0;heart(hb,dt);steps(w);
   if(near>0){const q=g.createRadialGradient(cv.width/2,cv.height/2,cv.height*.38,cv.width/2,cv.height/2,cv.width*.62);q.addColorStop(0,'rgba(190,20,20,0)');q.addColorStop(1,`rgba(190,20,20,${near*.55})`);g.fillStyle=q;g.fillRect(0,0,cv.width,cv.height)}
   tickT-=dt;if(near>0&&tickT<=0){tickT=.75-near*.6;G.tk=!G.tk;if(AC&&!mute){tone(G.tk?1350:950,500,.035,'square',.015+near*.13)}}
   if(G.fade>0){G.fade-=dt*5;g.fillStyle=`rgba(10,8,16,${Math.max(0,G.fade)})`;g.fillRect(0,0,cv.width,cv.height)}}
@@ -199,6 +199,11 @@ function over(dt,w,r){
 let hbT=0;
 function thump(at,v){const t=AC.currentTime+at,out=AC.createGain(),f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=420;out.gain.setValueAtTime(.0001,t);out.gain.exponentialRampToValueAtTime(v,t+.012);out.gain.exponentialRampToValueAtTime(.0001,t+.24);f.connect(out).connect(AC.destination);
   for(const[ty,a,b,g]of[['sine',95,44,1],['triangle',150,62,.55]]){const o=AC.createOscillator(),q=AC.createGain();o.type=ty;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+.13);q.gain.value=g;o.connect(q).connect(f);o.start(t);o.stop(t+.26)}}
+/* 발소리: 보고 있는 사람이 1.2칸 달릴 때마다 가볍게 척. 떠다니는 마감요정은 없음 */
+let stepAt=0,stepW=null,stepN=0,stepB=null;
+function steps(w){if(!G.on||!w.alive||w.walk==null||(w.tag&&G.head<=0)){stepW=null;return}if(stepW!=w){stepW=w;stepAt=w.walk;return}if(w.walk-stepAt<1.2)return;stepAt=w.walk;if(!AC||mute)return;step1(++stepN%2,regOf(w.x,w.y).in)}
+function step1(odd,inn){if(!stepB){stepB=AC.createBuffer(1,AC.sampleRate*.09|0,AC.sampleRate);const d=stepB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/AC.sampleRate*62)}
+  const t=AC.currentTime,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g2=AC.createGain();s.buffer=stepB;s.playbackRate.value=.94+Math.random()*.12;f.type='bandpass';f.frequency.value=(inn?1250:2100)*(odd?1:.86);f.Q.value=.8;g2.gain.setValueAtTime(.0001,t);g2.gain.linearRampToValueAtTime(.24,t+.004);g2.gain.linearRampToValueAtTime(.0001,t+.085);s.connect(f).connect(g2).connect(AC.destination);s.start(t)}
 function heart(n,dt){hbT-=dt;if(n<=0){hbT=Math.min(hbT,.1);return}if(hbT>0)return;hbT=1.05-n*.63;if(!AC||mute)return;const v=.03+.34*n*n;thump(0,v);thump(.15-n*.03,v*.72)}
 /* 눈, 꽃잎, 비, 별처럼 맵마다 떠다니는 것 */
 function falling(){const[c,k]=MT.fall,t=now(),Wd=cv.width,Hg=cv.height;g.fillStyle=g.strokeStyle=c;g.lineWidth=1.2*DPR;for(const[a,b,s]of snow){
