@@ -70,7 +70,7 @@ let MINE={n:'나',ch:randChar()};
 const mkP=o=>({alive:true,vx:0,vy:0,fx:0,fy:1,cd:0,r:o.tag?.4:R,think:Math.random()*.3,wp:null,df:new Float32Array(W*H),walk:0,react:.14+Math.random()*.18,goal:-1,chase:0,alt:0,at:0,tx:o.x,ty:o.y,nt:0,c:o.ch.shirt,...o});
 /* people: [{id,n,ch}] 사람들, total: 전체 인원, tagId: 술래 */
 function makePlayers(people,total,tagId){const l=people.map(p=>({...p,bot:false})),nm=[...SAMPLE].sort(()=>Math.random()-.5);for(let i=0;l.length<total;i++)l.push({id:'b'+i,n:nm[i%nm.length],ch:randChar(),bot:true});
-  const tid=tagId==null?l[Math.random()*l.length|0].id:tagId=='bot'?l.find(p=>p.bot).id:tagId,free=[];for(let y=1;y<VH-1;y++)for(let x=1;x<VW-1;x++)if(!solid[I(x,y)])free.push([x,y]);
+  const tid=tagId==null?l[Math.random()*l.length|0].id:tagId=='bot'?l.find(p=>p.bot).id:tagId,df=new Float32Array(W*H);/* 다 같이 맵 가운데에 모여서 시작 */field(I(SP[0]|0,SP[1]|0),df,null,false);const free=[];for(let y=1;y<VH-1;y++)for(let x=1;x<VW-1;x++){const c=I(x,y);if(!solid[c]&&df[c]<14&&!doorAt.has(c))free.push([x,y,df[c]])}free.sort((a,b)=>a[2]-b[2]);free.length=Math.min(free.length,l.length+3);
   return l.map(p=>{const tag=p.id==tid,q=free.splice(Math.random()*free.length|0,1)[0];return{...p,tag,x:q[0]+.5,y:q[1]+.5}})}
 function begin(o){loadMap(o.map);if(V3)V3.clear();LIMIT=o.secs;const ps=o.ps.map(mkP);$('#feed').innerHTML='';Object.assign(G,{left:new Set(),on:true,mode:o.mode,ps,T:ps.find(p=>p.tag),me:ps.find(p=>p.id===o.me)||null,t:o.t??o.secs,head:o.head??HEAD,over:null,fx:[],papers:[],morph:0,fade:0,gid:o.gid||0,dead:0});
   for(const p of ps)p.remote=o.mode=='client'?p!==G.me:o.mode=='host'?!p.bot&&p!==G.me:false;G.watch=G.me||ps.find(p=>!p.tag)||G.T;cam.x=null;for(const k in keys)keys[k]=false;audio();if(V3)V3.warm();ui(false)}
