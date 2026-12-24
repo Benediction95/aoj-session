@@ -10,7 +10,7 @@ const css=`#office{display:none}body[data-tab=room] #office:not([hidden]){displa
 #office textarea{width:100%;min-height:220px}.gpick label{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}.gpick input{width:18px;height:18px;min-height:0;margin:3px 0 0;flex:none}.gpick span{font-size:13px;color:var(--sub)}.gpick b{display:block;font-size:15px;color:var(--ink)}.gbadge{display:inline-block;font-style:normal;font-size:11px;font-weight:700;line-height:1;padding:3px 6px;border-radius:5px;margin-left:5px;vertical-align:1px;border:1px solid var(--pt);color:var(--pt)}.gbadge.owner{background:var(--pt);color:var(--onpt)}`;
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css}));
 const KINDS=['보고','계획','운영','재무','계약','기타'];
-const el=Object.assign(document.createElement('section'),{id:'office',className:'card',hidden:true});$('#side').appendChild(el);
+const el=Object.assign(document.createElement('section'),{id:'office',className:'card',hidden:true});$('#side').insertBefore(el,$('#igSec'));
 let D=null,tok=null,asked=0,open=null,kind='전체',edit=null,del=null,err='',busy=false;
 const inl=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/https?:\/\/[^\s<)]+/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
 function md(t){const L=String(t||'').split('\n'),o=[];let i=0;while(i<L.length){const l=L[i];
