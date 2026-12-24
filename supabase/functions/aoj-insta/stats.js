@@ -42,14 +42,9 @@ export function bestOf(media) {
   const L = reels.length >= 3 ? reels : media.filter((m) => m.likes != null), f = reels.length >= 3 ? score : (m) => m.likes + (m.comments || 0);
   return [...L].sort((a, b) => f(b) - f(a)).slice(0, 3);
 }
-// 다음 월요일 아침 6시(한국 시간)
-export function nextMonday(now) {
-  const k = new Date(now + 9 * 36e5), base = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate()) + 6 * 36e5 - 9 * 36e5;
-  let t = base + ((8 - k.getUTCDay()) % 7) * DAY; if (t <= now) t += 7 * DAY; return t;
-}
-export function checkAdvice(a, nBest) {
-  const s = (v, n) => typeof v === "string" ? v.trim().slice(0, n) : "", L = (v, k) => (Array.isArray(v) ? v : []).map((x) => ({ title: s(x?.title, 80), text: s(x?.text, 400) })).filter((x) => x.title && x.text).slice(0, k);
-  const o = { summary: s(a?.summary, 300), problems: L(a?.problems, 3), fixes: L(a?.fixes, 3), best: (Array.isArray(a?.best) ? a.best : []).map((x) => s(x, 200)).slice(0, nBest) };
-  if (!o.summary || !o.problems.length || !o.fixes.length) throw new Error("조언을 만들지 못했어요.");
-  return o;
+// 비교 계정 하나를 숫자와 잘된 글 몇 개로 줄인다
+export function peerRow(name, d, now) {
+  const media = trimMedia(d.media?.data), s = calc(d.followers_count, d.media_count, media, now);
+  return { name, followers: s.followers, viewsMid: s.viewsMid, reactRate: s.reactRate, gapAvg: s.gapAvg, lastDays: s.lastDays, bio: [...String(d.biography || "").replace(/\s+/g, " ").trim()].slice(0, 150).join(""),
+    top: bestOf(media).concat(media.slice(-4)).filter((m, i, a) => a.indexOf(m) === i).map((m) => ({ kind: m.kind, views: m.views, likes: m.likes, comments: m.comments, text: m.cap })) };
 }
