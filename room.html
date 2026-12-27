@@ -140,7 +140,7 @@ progress{width:100%;height:6px;accent-color:var(--amber)}
 .col .bar{font-size:13px}.col .sm{width:64px}.col #hd{width:264px;position:relative}.col #hi{will-change:transform}
 .col .chd{margin:0}.ch{gap:3px;box-shadow:inset 3px 0 var(--c)}.ch.sel{background:rgba(226,230,255,.06)}.ch input[type=text]{flex:1;min-width:0;padding:1px 6px;font-size:13px;font-weight:600;background:transparent;border-color:transparent;box-shadow:none}.ch input[type=text]:hover,.ch input[type=text]:focus{background:var(--well)}.ch b{padding-left:7px}
 .ch .ow{font-size:12px;color:var(--c)}.ch .ow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:7px}.ch em{font-style:normal;color:#ff8d85;font-weight:700}.ch [data-p]{flex:0 0 62px}.ch input[type=range]{min-width:0}
-.col #dk{display:grid;gap:10px}.lat{font-size:13px;color:var(--dim)}
+.col #dk,.col #dm{display:grid;gap:10px}.col #dk[hidden],.col #dm[hidden],.col #dt[hidden]{display:none}.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.col .by{font-size:11.5px;color:var(--faint)}.col .by a{color:inherit;text-decoration:underline}.lat{font-size:13px;color:var(--dim)}
 @media(max-width:900px){#room{grid-template-columns:1fr;grid-template-rows:auto;height:auto}#main{overflow:visible}#side{border-left:0;border-top:1px solid var(--line)}#msgs{max-height:300px}#tl{touch-action:pan-x pan-y}
  .form{grid-template-columns:1fr}.inst{grid-template-columns:repeat(3,1fr)}.trk{grid-template-columns:20px 1fr auto}.trk .chs{grid-column:2/4}.trk .mts{grid-column:2/4}.trk .x{grid-row:1;grid-column:3}}
 @media(prefers-reduced-motion:reduce){.cur{transition:none}}
@@ -270,6 +270,7 @@ function detectTempo(buf, bpb, compound){
 </script>
 <script src="room-kit.js?v=1"></script>
 <script src="room.js?v=9"></script>
+<script src="keys.js?v=1"></script>
 <script src="collab.js?v=1"></script>
 </body>
 </html>

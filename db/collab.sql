@@ -11,10 +11,10 @@ create table if not exists public.aoj_col_tracks(
   id uuid primary key default gen_random_uuid(), post_id uuid not null references public.aoj_col(post_id) on delete cascade,
   owner text references public.aoj_users(nick) on update cascade on delete set null,
   name text not null, vol numeric not null default 1, pan numeric not null default 0, n bigint generated always as identity);
--- 소리 파일 하나. 조각(clips)이 이 소리의 한 부분을 가리킨다. 자르거나 옮겨도 소리 파일은 그대로다.
+-- 소리 파일 하나. fmt: flac(원본 음질), raw(올린 파일 그대로), midi(건반 연주: 원본은 음표, 듣기용은 소리). 조각(clips)이 이 소리의 한 부분을 가리킨다. 자르거나 옮겨도 소리 파일은 그대로다.
 create table if not exists public.aoj_col_srcs(
   id uuid primary key, post_id uuid not null references public.aoj_col(post_id) on delete cascade, name text not null, dur float8 not null,
-  fmt text not null check (fmt in ('flac', 'raw')), parts int not null check (parts between 1 and 20), lo boolean not null default false,
+  fmt text not null check (fmt in ('flac', 'raw', 'midi')), parts int not null check (parts between 1 and 20), lo boolean not null default false,
   size bigint not null, peaks text not null default '', gone_at timestamptz default now());
 create table if not exists public.aoj_col_clips(
   id uuid primary key, track_id uuid not null references public.aoj_col_tracks(id) on delete cascade, src uuid not null references public.aoj_col_srcs(id) on delete cascade,
