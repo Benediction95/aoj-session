@@ -94,9 +94,11 @@ label.f>*{color:var(--text);width:100%;min-width:0}
 .mt+.mt{margin-top:3px}
 .mt i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#4f7dff,#a07bff 70%,var(--ply) 96%)}
 /* 룸 */
-#room{display:grid;grid-template-columns:minmax(0,1fr) 320px;height:calc(100vh - 55px);height:calc(100dvh - 55px)}
+/* 위쪽 줄 높이가 얼마든 나머지를 꼭 맞게 채워서 페이지 스크롤바가 생기지 않게 */
+@media(min-width:901px){body:has(#room){display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}body:has(#room) #app{flex:1;min-height:0}}
+#room{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:minmax(0,1fr);height:100%}
 #main{display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px;gap:12px;overflow:auto}
-#side{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:rgba(14,15,25,.6)}
+#side{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow-y:auto;background:rgba(14,15,25,.6)}
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .ib{width:44px;height:42px;padding:0;display:grid;place-items:center}.ib svg{width:16px;height:16px;fill:currentColor}
 #time{font:600 25px/1 var(--display);font-variant-numeric:tabular-nums;min-width:118px}
@@ -110,7 +112,7 @@ label.f>*{color:var(--text);width:100%;min-width:0}
 #tl{position:relative;flex:1;min-width:0;overflow:auto;outline-offset:-2px}
 #tl.director{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='24'%3E%3Cpath d='M2 1l16 13-8 .8L6 22z' fill='%2335d07f' stroke='%23000'/%3E%3C/svg%3E") 2 1,default}
 #tl.player{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='24'%3E%3Cpath d='M2 1l16 13-8 .8L6 22z' fill='%23ff4f45' stroke='%23000'/%3E%3C/svg%3E") 2 1,default}
-#inner{position:relative;min-height:100%}
+#inner{position:relative;min-height:100%;overflow:clip}
 #cv{position:sticky;left:0;top:0;display:block}
 .cur{position:absolute;left:0;top:0;z-index:3;pointer-events:none;color:var(--c);transition:transform .06s linear;will-change:transform}
 .cur svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
@@ -125,7 +127,7 @@ label.f>*{color:var(--text);width:100%;min-width:0}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:20;background:#23253c;border-radius:10px;padding:11px 18px;box-shadow:0 12px 30px rgba(0,0,0,.6);max-width:min(92vw,560px)}
 .files{display:grid;gap:6px;font-size:13px}.files a{overflow-wrap:anywhere}
 progress{width:100%;height:6px;accent-color:var(--amber)}
-@media(max-width:900px){#room{grid-template-columns:1fr;height:auto}#main{overflow:visible}#side{border-left:0;border-top:1px solid var(--line)}#msgs{max-height:300px}#tl{touch-action:pan-x pan-y}
+@media(max-width:900px){#room{grid-template-columns:1fr;grid-template-rows:auto;height:auto}#main{overflow:visible}#side{border-left:0;border-top:1px solid var(--line)}#msgs{max-height:300px}#tl{touch-action:pan-x pan-y}
  .form{grid-template-columns:1fr}.inst{grid-template-columns:repeat(3,1fr)}.trk{grid-template-columns:20px 1fr auto}.trk .chs{grid-column:2/4}.trk .mts{grid-column:2/4}.trk .x{grid-row:1;grid-column:3}}
 @media(prefers-reduced-motion:reduce){.cur{transition:none}}
 </style>
@@ -252,6 +254,6 @@ function detectTempo(buf, bpb, compound){
 
 
 </script>
-<script src="room.js?v=6"></script>
+<script src="room.js?v=7"></script>
 </body>
 </html>
