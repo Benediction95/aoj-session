@@ -422,6 +422,16 @@ body[data-tab=board] #contests{display:block;margin-top:0;padding:16px}
 .upbtn{display:inline-block;background:var(--pt);color:#fff;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:600;position:relative}
 .upbtn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
 .upbtn:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:16px 14px;text-align:center;background:var(--soft)}
+.slot .up .drop{margin-top:8px;background:var(--paper)}
+.drop p{margin:0 0 10px}.drop .upbtn{margin:0;color:var(--onpt)}
+.drop.over{border-color:var(--pt);border-style:solid;box-shadow:inset 0 0 0 1px var(--pt)}
+#wList li{flex-wrap:wrap}#wList li>span{min-width:9em}
+.pv{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font-size:13px;color:var(--sub)}
+.form .pv label{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:400;flex:1 1 130px}.form .pv label:first-child{flex:3 1 240px}
+.form .pv input[type=range]{flex:1;min-width:0;width:auto;min-height:24px;padding:0;border:0;background:none;accent-color:var(--pt)}
+.pv output{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (hover:none){.drop{border:0;padding:0;background:none!important;text-align:left}.drop p{display:none}}
 .prow{display:flex;gap:6px;margin-bottom:6px}
 .prow.locked{align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 12px;border:1px dashed var(--line);border-radius:8px;background:var(--soft)}.prow select{flex:1;min-width:0}
 #side{min-width:0}
@@ -559,7 +569,7 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 <li><b>구하는 파트와 페이</b>에서 필요한 파트를 고르고 파트마다 페이를 정해요.</li>
 <li><b>마감기한</b>을 정해요.</li>
 <li><b>참고 링크</b>에 원곡이나 레퍼런스 주소를 넣어요. 유튜브 주소면 글 안에서 바로 재생되고, 공모전 같은 다른 주소면 그 페이지로 이동해요.</li>
-<li>멀티·음원·영상 파일을 첨부하고 <b class="k">의뢰 올리기</b>를 눌러요.</li></ol>
+<li>멀티·음원·영상 파일을 끌어다 놓거나 골라서 첨부하고 <b class="k">의뢰 올리기</b>를 눌러요.</li></ol>
 <h3>신청한 사람 확인하기</h3>
 <ol><li>누가 신청하면 알림이 와요. 내 글의 <b>모집 파트</b> 아래에 신청한 사람의 정보가 나와요.</li>
 <li><b class="k">프로필 보기</b>로 마이룸과 포트폴리오를 보고, <b class="k">채팅하기</b>로 먼저 물어볼 수도 있어요.</li>
@@ -576,7 +586,7 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 <li>구하는 파트 목록에서 내 파트 옆 <b class="k">신청하기</b>를 눌러요. 작성자에게 한마디를 남길 수도 있어요.</li>
 <li>작성자가 내 프로필을 보고 승인하거나 거절해요. 결과는 알림으로 알려드려요. 기다리는 동안 <b class="k">신청 취소</b>도 할 수 있어요.</li>
 <li>승인되면 그 의뢰의 <b>팀 채팅방</b>에 들어가요. 작성자와 다른 참여자와 바로 이야기할 수 있어요.</li>
-<li>첨부된 멀티 파일을 받아 작업하고, <b class="k">음원·영상 파일 올리기</b>로 결과물을 올려요.</li></ol>
+<li>첨부된 멀티 파일을 받아 작업하고, <b class="k">음원·영상 파일 올리기</b>를 누르거나 파일을 끌어다 놓아 결과물을 올려요.</li></ol>
 <p class="gtip">승인된 뒤에 사정이 생기면 완료 전까지 <b class="k">참여 취소</b>를 누를 수 있지만, 취소한 의뢰에는 <b>12시간 동안 다시 신청할 수 없어요.</b> 마감기한은 꼭 지켜주세요. 약속을 어기면 블랙리스트에 오를 수 있어요.</p>
 </div></details>
 
@@ -1362,6 +1372,7 @@ function renderFolio(){const el=$('#folio'),n=roomOf,u=S.users[n];if(!u){el.hidd
 let ANIM=true;
 function renderBoard(){
   const el=$('#board');el.classList.remove('anim');if(ANIM){void el.offsetWidth;el.classList.add('anim')}ANIM=false;
+  if(PV.f&&(view.name!='write'||!draftFiles.includes(PV.f)))pvStop();
   if(view.name=='write'){const E=view.edit?S.posts.find(x=>x.id==view.edit):null;if(view.edit&&(!E||E.author!=S.me||E.done)){view=E?{name:'post',id:E.id}:{name:'list'};return renderBoard()}
     el.innerHTML=`<h2>${E?'의뢰 글 고치기':'의뢰하기'}</h2><form class="form" id="wForm">
     <label>종류</label><div class="seg">${TYPES.map((k,i)=>`<label><input type="radio" name="type" value="${k}" ${(E?E.type==k:!i)?'checked':''}>${k}</label>`).join('')}</div>
@@ -1372,7 +1383,7 @@ function renderBoard(){
     <label for="wDue">마감기한</label><input id="wDue" type="date" ${E&&E.due&&E.due<today()?'':`min="${today()}"`} value="${E?esc(E.due||''):''}">
     <label for="wYt">참고 링크 <small class="note">유튜브 주소는 글에서 바로 재생되고, 공모전 같은 다른 주소는 누르면 그 페이지로 이동해요</small></label><input id="wYt" inputmode="url" placeholder="유튜브·공모전·악보 등 주소 붙여넣기" value="${E?esc(E.yt||''):''}">
     ${E?`<label>지금 붙어 있는 파일 <small class="note">빼도 구글드라이브의 파일은 지워지지 않아요</small></label><ul class="files" id="wOld"></ul>`:''}
-    <label for="wFiles">${E?'멀티·음원·영상 파일 더 첨부하기':'멀티·음원·영상 파일 첨부'} (여러 개 고를 수 있어요)</label><input id="wFiles" type="file" multiple accept="audio/*,video/*,.zip,.pdf">
+    <label for="wFiles">${E?'멀티·음원·영상 파일 더 첨부하기':'멀티·음원·영상 파일 첨부'} (여러 개 고를 수 있어요)</label><div class="drop" data-drop="w"><p>음원 파일을 여기로 끌어다 놓으세요</p><span class="upbtn">파일 고르기<input id="wFiles" type="file" multiple accept="audio/*,video/*,.zip,.pdf"></span></div>
     <div class="bar" style="margin-top:8px"><button type="button" data-act="guideOpen">가이드 만들기</button><span class="note" id="wGuideNote">AOJ Studio가 열려요. 원곡으로 메트로놈·가이드 보이스·악기별 트랙을 만들어 바로 첨부할 수 있어요.</span></div>
     <ul class="files" id="wList"></ul>
     <p class="note">${DRIVE?(E?'저장하면 새로 고른 파일이 구글드라이브의 이 의뢰 폴더에 올라가요.':'의뢰를 올리면 구글드라이브에 이 의뢰의 폴더가 생기고, 첨부 파일이 그 안에 저장돼요.'):'지금은 파일 이름과 크기만 글에 남아요. 구글드라이브를 연결하면 AOJ Session 폴더에 저장됩니다.'}</p>
@@ -1394,7 +1405,7 @@ function renderBoard(){
       else st='<span class="st note">내 파트가 아니에요</span>';
       const F=s.files||[],me=s.taker&&s.taker==S.me;let up='';
       if(s.taker&&(me||own))up=`<div class="up"><b>${esc(s.taker)}님이 올린 작업 파일 ${F.length}</b>${F.length?`<ul class="files">${F.map((f,j)=>`<li>${ftag(f.name)}<span>${flink(f)}</span><small class="note">${size(f.size)} · ${day(f.t)}</small>${me&&!lock?`<button data-act="rmUp" data-i="${i}" data-j="${j}">빼기</button>`:''}</li>`).join('')}</ul>`:`<p class="note">${me&&!lock?'녹음한 파일을 여기에 올려주세요.':'올라온 파일이 없어요.'}</p>`}
-        ${me&&!lock?`<label class="upbtn">음원·영상 파일 올리기<input type="file" multiple accept="audio/*,video/*,.zip" data-up="${i}"></label><p class="note">음원 파일과 영상 파일을 함께, 여러 개 한 번에 고를 수 있어요. ${DRIVE?'올린 파일은 구글드라이브의 이 의뢰 폴더에 저장돼요.':'지금은 파일 이름과 크기만 남고, 구글드라이브를 연결하면 AOJ Session 폴더에 저장됩니다.'}</p>`:''}</div>`;
+        ${me&&!lock?`<div class="drop" data-drop="${i}"><p>녹음한 파일을 여기로 끌어다 놓으세요</p><label class="upbtn">음원·영상 파일 올리기<input type="file" multiple accept="audio/*,video/*,.zip" data-up="${i}"></label></div><p class="note">음원 파일과 영상 파일을 함께, 여러 개 한 번에 고를 수 있어요. ${DRIVE?'올린 파일은 구글드라이브의 이 의뢰 폴더에 저장돼요.':'지금은 파일 이름과 크기만 남고, 구글드라이브를 연결하면 AOJ Session 폴더에 저장됩니다.'}</p>`:''}</div>`;
       if(own&&!lock&&!s.taker&&(s.apps||[]).length)up=`<div class="up apps"><b>신청한 사람 ${s.apps.length}명</b>${s.apps.map(a=>appCard(a,i)).join('')}</div>`;
       return`<li class="slot"><b>${esc(s.role)}</b><span class="pay">${esc(s.pay)}</span>${st}${up}</li>`};
     el.innerHTML=`<div class="post"><div class="bar"><button data-act="list">목록으로</button><span class="sp"></span>${teamOf(p)?teamBtn(p,'main'):''}${own&&!lock?`<button data-act="editPost">글 고치기</button><button data-act="donePost">완료</button><button data-act="delPost">글 지우기</button>`:''}</div>
@@ -1440,7 +1451,25 @@ function mixGo(){const pid=view.id,F=[...document.querySelectorAll('.mixlist inp
   try{gxWin.postMessage({type:'aoj-mix-remote',...gxPending},location.origin)}catch(e){}
   if(n)n.textContent=`제네시스를 새 창에 열었어요. 파일 ${F.length}개(${mb.toFixed(0)}MB)를 받아서 트랙으로 올려요.`}
 addEventListener('message',e=>{if(!gxWin||e.source!==gxWin||e.origin!==location.origin)return;const d=e.data;if(d&&d.type==='aoj-mix-ready'&&gxPending){gxWin.postMessage({type:'aoj-mix-remote',...gxPending},location.origin);gxPending=null}});
-function drawDraft(){const l=$('#wList');if(l)l.innerHTML=draftFiles.map((f,i)=>`<li>${ftag(f.name)}<span>${esc(f.name)}</span><small class="note">${size(f.size)}</small><select class="fkind" data-fkind="${i}" aria-label="파일 종류"><option value="" ${!f.aojKind?'selected':''}>그 밖의 파일</option><option value="guide" ${f.aojKind=='guide'?'selected':''}>가이드 음원</option><option value="multi" ${f.aojKind=='multi'?'selected':''}>멀티·스템</option></select><button type="button" data-act="rmFile" data-i="${i}">빼기</button></li>`).join('')}
+function drawDraft(){const l=$('#wList');if(l)l.innerHTML=draftFiles.map((f,i)=>`<li>${ftag(f.name)}<span>${esc(f.name)}</span><small class="note">${size(f.size)}</small>${canHear(f)?`<button type="button" data-act="pvPlay" data-i="${i}" aria-label="${esc(f.name)} 듣기">듣기</button>`:''}<select class="fkind" data-fkind="${i}" aria-label="파일 종류"><option value="" ${!f.aojKind?'selected':''}>그 밖의 파일</option><option value="guide" ${f.aojKind=='guide'?'selected':''}>가이드 음원</option><option value="multi" ${f.aojKind=='multi'?'selected':''}>멀티·스템</option></select><button type="button" data-act="rmFile" data-i="${i}">빼기</button>${PV.f==f?`<div class="pv"><label>위치<input type="range" id="pvSeek" min="0" max="1000" value="0" aria-label="재생 위치"><output id="pvTime"></output></label><label>볼륨<input type="range" id="pvVol" min="0" max="100" value="${PV.vol}" aria-label="볼륨"><output id="pvPct">${PV.vol}%</output></label></div>`:''}</li>`).join('');pvUi()}
+/* 첨부한 음원 미리 듣기: 올리기 전에 이 기기에서만 들리고, 볼륨은 듣는 소리만 바꾼다 (파일은 그대로) */
+const PV={f:null,url:'',vol:80,a:document.createElement('audio'),gain:null,ctx:null};
+try{const v=localStorage.getItem('aoj-pv-vol');if(v!=null&&+v>=0&&+v<=100)PV.vol=+v}catch(e){}
+PV.a.id='pvAudio';document.body.append(PV.a);
+const canHear=f=>fkind(f.name)=='음원'&&!/\.midi?$/i.test(f.name);
+const mmss=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+/* 아이폰은 audio.volume을 못 바꾸므로 그때만 웹오디오로 소리 크기를 조절 */
+function pvVol(){const v=PV.vol/100;PV.a.volume=v;if(Math.abs(PV.a.volume-v)<.01)return;
+  try{if(!PV.gain){const C=window.AudioContext||window.webkitAudioContext;PV.ctx=new C();PV.gain=PV.ctx.createGain();PV.ctx.createMediaElementSource(PV.a).connect(PV.gain).connect(PV.ctx.destination)}PV.ctx.resume();PV.gain.gain.value=v}catch(e){}}
+function pvStop(){if(!PV.f)return;PV.f=null;PV.a.pause();PV.a.removeAttribute('src');PV.a.load();URL.revokeObjectURL(PV.url);PV.url=''}
+function pvPlay(f){if(!f)return;if(PV.f==f){if(PV.a.paused)PV.a.play().catch(()=>{});else PV.a.pause();return}
+  pvStop();stopVideos();PV.f=f;PV.url=URL.createObjectURL(f);PV.a.src=PV.url;pvVol();drawDraft();PV.a.play().catch(()=>{})}
+function pvUi(){document.querySelectorAll('[data-act="pvPlay"]').forEach(b=>{const f=draftFiles[+b.dataset.i],on=f&&f==PV.f&&!PV.a.paused;b.textContent=on?'멈춤':'듣기';b.setAttribute('aria-label',(f?f.name:'')+(on?' 멈춤':' 듣기'))});
+  const k=$('#pvSeek'),d=PV.a.duration;if(!k)return;if(isFinite(d)&&d>0)k.value=PV.a.currentTime/d*1000;$('#pvTime').textContent=mmss(PV.a.currentTime)+' / '+mmss(d)}
+['play','pause','ended','timeupdate','loadedmetadata'].forEach(n=>PV.a.addEventListener(n,pvUi));
+PV.a.addEventListener('error',()=>{if(!PV.f)return;pvStop();drawDraft();tell('이 파일 형식은 여기서 들을 수 없어요. 첨부는 그대로 돼요.')});
+document.addEventListener('input',e=>{if(e.target.id=='pvVol'){PV.vol=+e.target.value;$('#pvPct').textContent=PV.vol+'%';pvVol();try{localStorage.setItem('aoj-pv-vol',PV.vol)}catch(x){}}
+  if(e.target.id=='pvSeek'&&PV.a.duration>0&&isFinite(PV.a.duration))PV.a.currentTime=e.target.value/1000*PV.a.duration});
 const FKIND={guide:'가이드 음원',multi:'멀티·스템'};
 function filesHtml(F,li){const g=[['guide',F.filter(f=>f.kind=='guide')],['multi',F.filter(f=>f.kind=='multi')],['',F.filter(f=>!FKIND[f.kind])]].filter(x=>x[1].length);
   return g.map(([k,L])=>`${g.length>1||k?`<p class="fhead">${k?FKIND[k]:'그 밖의 첨부'} <small class="note">${L.length}개</small></p>`:''}<ul class="files">${L.map(li).join('')}</ul>`).join('')}
@@ -1541,7 +1570,7 @@ const byId=id=>Object.entries(S.users).find(([,u])=>u.id&&u.id==id);
 function needJoin(){if(S.me)return false;openGate('login');return true}
 const PAGES=['board','done','members','room','info','guide'];
 /* 틀어 둔 영상 멈추기: 저절로 재생되지 않는 새 화면으로 바꿔 끼움. 다른 페이지로 갈 때와 배경음악을 켤 때 씀 */
-function stopVideos(){playing=null;donePlay=null;document.querySelectorAll('.ytbox iframe').forEach(f=>{const n=f.cloneNode();n.src=f.src.replace(/[?&]autoplay=1/,'');f.replaceWith(n)})}
+function stopVideos(){PV.a.pause();playing=null;donePlay=null;document.querySelectorAll('.ytbox iframe').forEach(f=>{const n=f.cloneNode();n.src=f.src.replace(/[?&]autoplay=1/,'');f.replaceWith(n)})}
 const showTab=(t,quiet)=>{if(!PAGES.includes(t))t='board';const ch=document.body.dataset.tab!=t;document.body.dataset.tab=t;if(ch)stopVideos();if(ch&&t!='room'&&editing){if($('#hello'))curRoom().hello=$('#hello').value.trim();editing=false;sel=-1;save();renderRoom()}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab==t));document.querySelectorAll('.nav__links a').forEach(a=>{if(a.dataset.go==t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(!quiet&&location.hash!='#'+t)history.pushState(null,'','#'+t);if(ch)window.scrollTo(0,0);if(t=='room'&&typeof drawRoom=='function')requestAnimationFrame(()=>drawRoom())};
 const goMine=()=>{if(S.me&&roomOf!=S.me){roomOf=S.me;gbPage=0;playing=null;sel=-1;renderRoom()}};
 addEventListener('popstate',()=>showTab(location.hash.slice(1),true));
@@ -1628,7 +1657,8 @@ document.addEventListener('click',e=>{
     case'guideClose':$('#guideWin').close();break;
     case'rmOld':keepOld=keepOld.filter(i=>i!=+d.i);drawOld();break;
     case'editPost':{const p=post();if(!p||p.author!=S.me||p.done)break;draftFiles=[];keepOld=p.files.map((f,i)=>i);draftParts=p.parts.map((x,i)=>({role:x.role,pay:x.pay,keep:i,taker:x.taker||null}));view={name:'write',edit:p.id};renderBoard();window.scrollTo(0,0);break}
-    case'rmFile':draftFiles.splice(+d.i,1);drawDraft();break;
+    case'pvPlay':pvPlay(draftFiles[+d.i]);break;
+    case'rmFile':if(draftFiles[+d.i]==PV.f)pvStop();draftFiles.splice(+d.i,1);drawDraft();break;
     case'mixGo':mixGo();break;
     case'visit':e.preventDefault();roomOf=d.nick;gbPage=0;playing=null;editing=false;sel=-1;if(!(document.body.dataset.tab=='board'&&innerWidth>=1100))showTab('room');renderRoom();break;
     case'edit':editing='room';sel=-1;renderRoom();break;
@@ -1639,11 +1669,28 @@ document.addEventListener('click',e=>{
     case'rmItem':if(r.items[sel]&&r.items[sel].type!='me'){r.items.splice(sel,1);sel=-1;save();renderRoom()}break;
   }
 });
+/* ---------- 파일 붙이기 (고르기·끌어다 놓기) ---------- */
+function addDraft(fs){for(const f of fs){if(/\.zip$/i.test(f.name))f.aojKind='multi'}draftFiles.push(...fs);drawDraft()}
+function upSlot(i,fs){const p=S.posts.find(x=>x.id==view.id),x=p?.parts[i];if(!fs.length||!x||x.taker!=S.me||p.done)return;
+  if(UP)return tell('지금 올리는 파일이 끝난 뒤에 다시 올려주세요.');
+  if(ONLINE){if(DRIVE)sendFiles(view.id,i,fs);else fs.reduce((q,f)=>q.then(()=>rpc('aoj_part_file_name',{p_token:TOKEN,p_id:view.id,p_idx:i,p_name:f.name,p_size:f.size})),Promise.resolve()).then(()=>refresh()).catch(er=>tell(er.message))}
+  else{x.files=(x.files||[]).concat(fs.map(f=>({name:f.name,size:f.size,t:Date.now()})));save();renderBoard();renderInfo()}}
+(()=>{const has=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
+  // 의뢰 쓰기 화면에서는 화면 어디에 놓아도 첨부되고, 의뢰 글에서는 내 파트 칸에 놓아야 올라간다
+  const zone=e=>{if(document.querySelector('dialog[open]'))return null;const z=e.target.closest?.('[data-drop]');return z||(view.name=='write'?document.querySelector('[data-drop="w"]'):null)};
+  const mark=z=>document.querySelectorAll('.drop.over').forEach(x=>{if(x!=z)x.classList.remove('over')});
+  const okFile=(f,pdf)=>/^(audio|video)\//.test(f.type)||fkind(f.name)!='기타'||/\.zip$/i.test(f.name)||pdf&&/\.pdf$/i.test(f.name);
+  addEventListener('dragover',e=>{if(!has(e))return;e.preventDefault();const z=zone(e);e.dataTransfer.dropEffect=z?'copy':'none';mark(z);if(z)z.classList.add('over')});
+  addEventListener('dragleave',e=>{if(!e.relatedTarget)mark(null)});
+  addEventListener('drop',e=>{if(!has(e))return;e.preventDefault();mark(null);const z=zone(e);if(!z)return;const w=z.dataset.drop=='w';
+    const dir=new Set([...e.dataTransfer.items].filter(x=>x.kind=='file').map((x,i)=>x.webkitGetAsEntry?.()?.isDirectory?i:-1)),all=[...e.dataTransfer.files],fs=all.filter((f,i)=>!dir.has(i)&&okFile(f,w)),no=all.length-fs.length;
+    if(no)tell(`${no}개는 넣지 못했어요. 음원·영상·zip${w?'·pdf':''} 파일만 넣을 수 있고, 폴더는 zip으로 묶어서 넣어주세요.`);
+    if(fs.length)w?addDraft(fs):upSlot(+z.dataset.drop,fs)})})();
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
   if(d.pr){const s=draftParts[+d.pr];s.role=t.value;if(!paysFor(s.role).includes(s.pay))s.pay='크래딧';drawParts()}
   if(d.pp)draftParts[+d.pp].pay=t.value;
-  if(d.up!=null){const p=S.posts.find(x=>x.id==view.id),x=p?.parts[+d.up];if(x&&x.taker==S.me){const fs=[...t.files];if(ONLINE){if(DRIVE)sendFiles(view.id,+d.up,fs);else fs.reduce((q,f)=>q.then(()=>rpc('aoj_part_file_name',{p_token:TOKEN,p_id:view.id,p_idx:+d.up,p_name:f.name,p_size:f.size})),Promise.resolve()).then(()=>refresh()).catch(er=>tell(er.message))}else{x.files=(x.files||[]).concat(fs.map(f=>({name:f.name,size:f.size,t:Date.now()})));save();renderBoard();renderInfo()}}}
-  if(t.id=='wFiles'){for(const f of t.files){if(/\.zip$/i.test(f.name))f.aojKind='multi'}draftFiles.push(...t.files);t.value='';drawDraft()}
+  if(d.up!=null){upSlot(+d.up,[...t.files]);t.value=''}
+  if(t.id=='wFiles'){addDraft([...t.files]);t.value=''}
   if(t.dataset&&t.dataset.fkind!=null){const f=draftFiles[+t.dataset.fkind];if(f)f.aojKind=t.value}});
 $('#ntForm').addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();const er=$('#ntErr'),b=$('#ntGo');er.textContent='';b.disabled=true;
   rpc('aoj_notice_save',{p_token:TOKEN,p_id:NT.edit,p_title:$('#ntTitle').value,p_body:$('#ntBody').value}).then(id=>{$('#noticeWin').close();NT.open=id;NT._k='';return loadNotices()}).catch(x=>{er.textContent=x.message}).finally(()=>{b.disabled=false})},true);
