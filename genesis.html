@@ -1792,7 +1792,7 @@ async function fromFiles(files){
  initAudio();say(`Reading ${files.length} files…`);const dec=new OfflineAudioContext(2,1,SR),list=[];
  for(const f of files){try{const b=await dec.decodeAudioData(await f.arrayBuffer());const chs=[];for(let c=0;c<Math.min(2,b.numberOfChannels);c++)chs.push(b.getChannelData(c));list.push({name:f.name,chs})}
   catch(e){toast(`Could not decode ${f.name}`)}}
- if(list.length)await addSources(list);
+ if(list.length){if(EMB)HOST.postMessage({type:'aoj-mix-own'},location.origin);await addSources(list)}
 }
 $('#files').addEventListener('change',e=>{fromFiles(e.target.files);e.target.value=''});
 let dragDepth=0;
@@ -1905,7 +1905,7 @@ $('#applyBtn').onclick=applyToStudio;
 if(EMB){$('#applyBtn').hidden=false;document.body.classList.add('emb');document.documentElement.classList.add('emb');
  const post=()=>HOST.postMessage({type:'aoj-mix-height',h:Math.ceil(document.querySelector('.app').getBoundingClientRect().height)+40},location.origin);
  new ResizeObserver(post).observe(document.querySelector('.app'));post();
- HOST.postMessage({type:'aoj-mix-ready'},location.origin);say('Waiting for tracks from AOJ Studio…')}
+ HOST.postMessage({type:'aoj-mix-ready'},location.origin);say('Add stems or drop audio files to start')}
 else if(HOST){HOST.postMessage({type:'aoj-mix-ready'},location.origin);say('Loading…')}
 else{say('Loading demo…');setTimeout(loadDemo,60)}
 
