@@ -315,7 +315,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
   <!-- 2 -->
   <div class="pane card" data-pane="2">
     <h2>Recording</h2>
-    <p class="lead">녹음은 AOJ Recorder 프로그램으로 해요. 오디오 인터페이스와 바로 이어져서 지연이 거의 없고, 녹음이 끝나면 여기 트랙에 자동으로 들어와요.</p>
+    <p class="lead" id="rcLead">녹음은 AOJ Recorder 프로그램으로 해요. 오디오 인터페이스와 바로 이어져서 지연이 거의 없고, 녹음이 끝나면 여기 트랙에 자동으로 들어와요.</p>
     <div id="rcBox">
       <div class="rcHead"><i></i><b id="rcTitle">AOJ Recorder와 연결되지 않았어요</b><span class="k" id="rcInfo"></span></div>
       <div id="rcOff">
@@ -335,8 +335,8 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
         <p class="note">재생과 녹음 소리는 AOJ Recorder의 장치로 나와요. 입력, 리버브, 웹캠은 프로그램 창에서 고르세요. 구간 다시 녹음은 한 마디 앞에서 시작하고, 고른 구간 안의 소리만 새것으로 바뀌어요.</p>
       </div>
     </div>
-    <details id="noApp"><summary>프로그램 없이 크롬에서 녹음하기</summary>
-    <p class="note">맥이거나 프로그램을 설치할 수 없을 때 쓰세요. 내 소리가 조금 늦게 들려요.</p>
+    <details id="noApp"><summary id="noAppSum">프로그램 없이 크롬에서 녹음하기</summary>
+    <p class="note" id="noAppNote">맥이거나 프로그램을 설치할 수 없을 때 쓰세요. 내 소리가 조금 늦게 들려요.</p>
     <div class="row"><button id="bAllow" class="pri">녹음 장치 허용하기</button><span class="k" id="allowInfo">처음 한 번만 누르면 장치 이름이 보여요.</span></div>
     <h3>악기 소리</h3>
     <div class="row"><label>입력 장치</label><select id="inDev" style="flex:1;min-width:180px"><option value="">기본 장치</option></select></div>
@@ -984,6 +984,12 @@ $('#rcRec').onclick=()=>recAll();$('#rcPunch').onclick=()=>{if(S.region)beginRec
 /* 쉬는 동안 트랙을 고치면 가이드를 미리 다시 보내 둠 */
 setInterval(()=>{if(RC.use()&&RC.phase==='idle'&&!RC.busy&&!drag)RC.sync().catch(()=>{})},2500);
 setInterval(()=>{if(RC.on())$('#rcPunch').disabled=!RC.st.ready||!S.region},300);
+
+/* 맥: AOJ Recorder는 윈도우용이라, 받기 안내 대신 크롬 녹음을 바로 펼쳐요 */
+const MAC=/^Mac/.test(navigator.platform)&&!(navigator.maxTouchPoints>1);
+if(MAC){$('#rcBox').hidden=true;$('#noApp').open=true;$('#noAppSum').textContent='크롬에서 바로 녹음하기';
+  $('#rcLead').textContent='맥에서는 프로그램을 받지 않고 크롬에서 바로 녹음해요. 녹음이 끝나면 여기 트랙에 자동으로 들어와요.';
+  $('#noAppNote').textContent='아래에서 녹음 장치 허용하기를 먼저 누르세요. 컴퓨터로 듣는 내 소리는 조금 늦으니, 오디오 인터페이스가 있다면 거기서 바로 듣는 게 좋아요.'}
 
 /* ---------- 녹음 ---------- */
 const R={on:false,chunks:[],inLat:0,a:0,b:0,punch:false,mr:null,vchunks:[],vT0:null,from:0,stopAt:null,lat:0};
