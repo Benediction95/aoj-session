@@ -71,15 +71,90 @@ jobs:
         with:
           name: AOJ-Recorder
           path: AOJ-Recorder.exe
-      - name: Release
-        if: github.ref == 'refs/heads/main'
-        working-directory: .
-        env:
-          GH_TOKEN: ${{ github.token }}
+  macos:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: recorder
+        shell: bash
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '12.0'
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: recorder
+      # 애플 칩과 인텔 맥에서 모두 켜지는 파일 하나로
+      - name: Build
         run: |
+          set -o pipefail
+          b() { cargo "$@" --release --locked 2>&1 | tee -a build.log; }
+          if ! { b test && b build --target aarch64-apple-darwin && b build --target x86_64-apple-darwin; }; then
+            m=$(grep -E -A12 "^error|panicked|FAILED" build.log | head -60 | tr '\n' ' ' | cut -c1-3500)
+            echo "::error::${m:-$(tail -c 2000 build.log | tr '\n' ' ')}"; exit 1
+          fi
+          lipo -create -output aoj-recorder target/{aarch64,x86_64}-apple-darwin/release/aoj-recorder
+          lipo -info aoj-recorder
+          bash mac/bundle.sh aoj-recorder ../out
+          cp ../out/AOJ-Recorder-Mac.dmg ..
+      # 회원이 하듯 dmg 를 열어 응용 프로그램 폴더에 옮긴 것으로 시험
+      - name: Install from dmg
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/aoj ../AOJ-Recorder-Mac.dmg
+          cp -R "/tmp/aoj/AOJ Recorder.app" /Applications/ && hdiutil detach /tmp/aoj
+          python3 -m venv "$RUNNER_TEMP/py" && "$RUNNER_TEMP/py/bin/pip" install -q websocket-client
+          mkdir -p "$RUNNER_TEMP/s"
+      - name: Smoke test
+        run: |
+          AOJ_FAKE=1 "/Applications/AOJ Recorder.app/Contents/MacOS/aoj-recorder" > "$RUNNER_TEMP/s/fake.log" 2>&1 & p=$!
+          sleep 12
+          kill -0 $p || { echo "::error::exited early: $(tail -c 1500 "$RUNNER_TEMP/s/fake.log" | tr '\n' ' ')"; exit 1; }
+          bad=0; "$RUNNER_TEMP/py/bin/python" ci_test.py 2>&1 | tee t.log; [ "${PIPESTATUS[0]}" = 0 ] || { echo "::error::$(tail -4 t.log | tr '\n' ' ')"; bad=1; }
+          echo "::notice::webview: $(grep dbg "$RUNNER_TEMP/s/fake.log" | head -1)"
+          screencapture -x "$RUNNER_TEMP/s/fake.png" || true
+          kill $p; sleep 2; exit $bad
+      # 진짜 Core Audio: 16채널 가상 장치로 녹음
+      - name: Core Audio test
+        run: |
+          brew install --cask blackhole-16ch >/dev/null || { echo "::error::blackhole"; exit 1; }
+          sudo killall coreaudiod || true; sleep 5
+          for db in "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "/Library/Application Support/com.apple.TCC/TCC.db"; do
+            sudo sqlite3 "$db" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier) VALUES ('kTCCServiceMicrophone','com.aojmusic.recorder',0,2,2,1,'UNUSED');" || echo "::warning::tcc $db"
+          done
+          open -a "AOJ Recorder"; sleep 10
+          screencapture -x "$RUNNER_TEMP/s/real.png" || true
+          bad=0; "$RUNNER_TEMP/py/bin/python" mac/ci_core.py 2>&1 | tee t.log; [ "${PIPESTATUS[0]}" = 0 ] || { echo "::error::$(tail -4 t.log | tr '\n' ' ')"; bad=1; }
+          sleep 1; screencapture -x "$RUNNER_TEMP/s/real2.png" || true
+          killall aoj-recorder; exit $bad
+      - name: Screenshot
+        if: always() && github.ref != 'refs/heads/main'
+        working-directory: .
+        run: |
+          cp AOJ-Recorder-Mac.dmg "$RUNNER_TEMP/s/" || true
+          cd "$RUNNER_TEMP/s" && git init -q -b ci-shot-mac && git add .
+          git -c user.name=ci -c user.email=ci@localhost commit -qm shot
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-shot-mac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AOJ-Recorder-Mac
+          path: AOJ-Recorder-Mac.dmg
+  # 윈도우와 맥이 모두 시험을 통과해야 받기 파일을 바꿔요
+  release:
+    needs: [windows, macos]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: |
           v=$(grep -m1 '^version' recorder/Cargo.toml | cut -d'"' -f2)
           if gh release view "recorder-v$v" >/dev/null 2>&1; then
-            gh release upload "recorder-v$v" AOJ-Recorder.exe --clobber
+            gh release upload "recorder-v$v" AOJ-Recorder.exe AOJ-Recorder-Mac.dmg --clobber
           else
-            gh release create "recorder-v$v" AOJ-Recorder.exe --target "$GITHUB_SHA" --latest --title "AOJ Recorder $v" --notes "AOJ Studio와 함께 쓰는 윈도우용 녹음 프로그램이에요. AOJ-Recorder.exe를 받아서 실행하세요."
+            gh release create "recorder-v$v" AOJ-Recorder.exe AOJ-Recorder-Mac.dmg --target "$GITHUB_SHA" --latest --title "AOJ Recorder $v" --notes "AOJ Studio와 레코딩 룸에서 함께 쓰는 녹음 프로그램이에요. 윈도우는 AOJ-Recorder.exe, 맥은 AOJ-Recorder-Mac.dmg를 받으세요."
           fi

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key><string>AOJ Recorder</string>
+	<key>CFBundleDisplayName</key><string>AOJ Recorder</string>
+	<key>CFBundleIdentifier</key><string>com.aojmusic.recorder</string>
+	<key>CFBundleExecutable</key><string>aoj-recorder</string>
+	<key>CFBundleIconFile</key><string>icon</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>@VERSION@</string>
+	<key>CFBundleVersion</key><string>@VERSION@</string>
+	<key>CFBundleDevelopmentRegion</key><string>ko</string>
+	<key>LSMinimumSystemVersion</key><string>12.0</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.music</string>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSMicrophoneUsageDescription</key><string>오디오 인터페이스와 마이크로 들어오는 연주를 녹음해요.</string>
+	<key>NSCameraUsageDescription</key><string>웹캠 영상을 연주와 함께 녹화해요.</string>
+	<key>NSDocumentsFolderUsageDescription</key><string>레코딩 룸에서 녹음한 파일을 문서 폴더의 AOJ Recorder 폴더에 저장해요.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key><string>com.aojmusic.recorder</string>
+			<key>CFBundleURLSchemes</key><array><string>aoj-recorder</string></array>
+		</dict>
+	</array>
+</dict>
+</plist>

@@ -4,7 +4,7 @@ use crate::reverb::Reverb;
 use crate::rt::STEMS;
 use crate::rt::{self, analyze_latency, process_input, process_output, Guide, InState, OutState};
 use crate::room::{mix_gain, Room, Track, MAX_CH};
-use crate::server::{TAG_AIR, TAG_AUDIO, TAG_FILE, TAG_VIDEO};
+use crate::server::{TAG_AIR, TAG_FILE, TAG_VIDEO};
 use crate::synth::Ev;
 use crate::tone::{self, Synth};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
@@ -89,6 +89,9 @@ struct HostInfo {
     name: String,
     inputs: Vec<DevInfo>,
     outputs: Vec<DevInfo>,
+    /// 컴퓨터의 기본 입력·출력 장치 이름 (처음 켰을 때 고름)
+    #[serde(skip)]
+    def: (String, String),
 }
 
 struct Take {
@@ -98,7 +101,10 @@ struct Take {
     punch: bool,
     t0: f64,
     sr: u32,
-    audio: Vec<f32>,
+    /// 트랙마다의 소리
+    audio: Arc<Vec<Vec<f32>>>,
+    /// 따로 녹음한 입력 번호들 (0부터). 비어 있으면 고른 입력 하나
+    chs: Vec<u8>,
     video: Option<(String, f64, Vec<u8>)>,
     wait_video: Option<Instant>,
     sent: bool,
@@ -156,6 +162,14 @@ struct Engine {
     buf: (u32, u32),
     phase: Phase,
     buffer: Vec<f32>,
+    /// 스튜디오가 따로 녹음해 달라고 한 입력 번호들 (0부터)
+    inputs: Vec<u8>,
+    /// 녹음하는 중인 입력마다의 소리
+    multi: Vec<Vec<f32>>,
+    /// 저절로 다시 연 때 (계속 되풀이하지 않게)
+    reopened: Vec<Instant>,
+    /// 맥에서 마이크 사용이 꺼져 있음
+    mic_off: bool,
     cursor: f64,
     title: String,
     takes: Vec<Take>,
@@ -188,6 +202,10 @@ pub fn run(hub: Arc<Hub>, rx: Receiver<Cmd>, fake: bool) {
         buf: (0, 0),
         phase: Phase::Idle,
         buffer: vec![],
+        inputs: vec![],
+        multi: vec![],
+        reopened: vec![],
+        mic_off: false,
         cursor: 0.0,
         title: String::new(),
         takes: vec![],
@@ -198,6 +216,12 @@ pub fn run(hub: Arc<Hub>, rx: Receiver<Cmd>, fake: bool) {
     };
     e.scan();
     e.scan_midi();
+    #[cfg(target_os = "macos")]
+    if !fake && crate::mac::mic() == crate::mac::Mic::Ask {
+        e.err = "마이크 사용을 묻는 창이 뜨면 허용을 눌러 주세요. 오디오 인터페이스로 녹음하려면 꼭 필요해요.".into();
+        e.state();
+        crate::mac::ask_mic();
+    }
     e.open();
     e.state();
     let mut last_tick = Instant::now();
@@ -215,6 +239,15 @@ pub fn run(hub: Arc<Hub>, rx: Receiver<Cmd>, fake: bool) {
     }
 }
 
+/// 장치의 채널 수. 맥의 기본 설정은 첫 묶음의 채널만 세는 장치가 있어서, 모든 묶음을 더한 값을 씀
+fn channels(d: &cpal::Device, input: bool, def: u16) -> u16 {
+    if !cfg!(target_os = "macos") {
+        return def;
+    }
+    let max = if input { d.supported_input_configs().ok().and_then(|c| c.map(|c| c.channels()).max()) } else { d.supported_output_configs().ok().and_then(|c| c.map(|c| c.channels()).max()) };
+    max.unwrap_or(0).max(def)
+}
+
 fn secs(t: cpal::StreamInstant) -> f64 {
     t.as_nanos() as f64 / 1e9
 }
@@ -224,7 +257,7 @@ impl Engine {
         self.run = Running::None; // ASIO 는 한 번에 한 드라이버만 열 수 있음
         if self.fake {
             let d = |ch| vec![DevInfo { name: "시험 장치".into(), ch }];
-            self.hosts = vec![HostInfo { name: "시험".into(), inputs: d(12), outputs: d(2) }];
+            self.hosts = vec![HostInfo { name: "시험".into(), inputs: d(12), outputs: d(2), def: Default::default() }];
             return;
         }
         self.hosts = cpal::available_hosts()
@@ -235,12 +268,18 @@ impl Engine {
                     let Ok(ds) = h.devices() else { return vec![] };
                     ds.filter_map(|d| {
                         let c = if input { d.default_input_config() } else { d.default_output_config() }.ok()?;
-                        Some(DevInfo { name: d.description().ok()?.name().to_string(), ch: c.channels() })
+                        Some(DevInfo { name: d.description().ok()?.name().to_string(), ch: channels(&d, input, c.channels()) })
                     })
                     .collect()
                 };
                 let (inputs, outputs) = (list(true), list(false));
-                (!inputs.is_empty() && !outputs.is_empty()).then(|| HostInfo { name: format!("{id:?}").to_uppercase(), inputs, outputs })
+                (!inputs.is_empty() && !outputs.is_empty()).then(|| {
+                    let name = format!("{id:?}").to_uppercase();
+                    let n = |d: Option<cpal::Device>| d.and_then(|d| Some(d.description().ok()?.name().to_string())).unwrap_or_default();
+                    // ASIO 는 장치를 살펴보는 것만으로도 드라이버가 열려서 묻지 않음
+                    let def = if name == "ASIO" { Default::default() } else { (n(h.default_input_device()), n(h.default_output_device())) };
+                    HostInfo { name, inputs, outputs, def }
+                })
             })
             .collect();
     }
@@ -251,11 +290,11 @@ impl Engine {
         let Some(h) = find(&self.cfg.host).or_else(|| find("ASIO")).or_else(|| self.hosts.first()) else {
             return false;
         };
-        let name = |list: &[DevInfo], want: &str| -> String {
-            list.iter().find(|d| d.name == want).or(list.first()).map(|d| d.name.clone()).unwrap_or_default()
+        let name = |list: &[DevInfo], want: &str, def: &str| -> String {
+            list.iter().find(|d| d.name == want).or_else(|| list.iter().find(|d| d.name == def)).or(list.first()).map(|d| d.name.clone()).unwrap_or_default()
         };
-        self.cfg.input = name(&h.inputs, &self.cfg.input);
-        self.cfg.output = if h.name == "ASIO" { self.cfg.input.clone() } else { name(&h.outputs, &self.cfg.output) };
+        self.cfg.input = name(&h.inputs, &self.cfg.input, &h.def.0);
+        self.cfg.output = if h.name == "ASIO" { self.cfg.input.clone() } else { name(&h.outputs, &self.cfg.output, &h.def.1) };
         self.cfg.host = h.name.clone();
         true
     }
@@ -295,6 +334,15 @@ impl Engine {
         self.rec = None;
         self.err.clear();
         self.failed.store(false, Release);
+        #[cfg(target_os = "macos")]
+        {
+            self.mic_off = !self.fake && crate::mac::mic() == crate::mac::Mic::Off;
+            if self.mic_off {
+                self.err = "맥이 AOJ Recorder의 마이크 사용을 막고 있어요. 시스템 설정의 개인정보 보호 및 보안, 마이크에서 AOJ Recorder를 켠 다음 프로그램을 다시 열어 주세요.".into();
+                self.caps();
+                return;
+            }
+        }
         if !self.pick() {
             self.err = "쓸 수 있는 소리 장치가 없어요. 오디오 인터페이스를 연결하고 '장치 다시 찾기'를 눌러 주세요.".into();
             return;
@@ -318,7 +366,9 @@ impl Engine {
     fn states(&mut self, sr: u32) -> (InState, OutState) {
         let (mp, mc) = HeapRb::<f32>::new(sr as usize / 4).split();
         let n = self.room.as_ref().map_or(1, |r| r.channels());
-        let (rp, rc) = HeapRb::<f32>::new(sr as usize * 6 * n).split();
+        // 스튜디오에서 입력 여러 개를 따로 녹음할 때도 넉넉하게
+        let multi = if self.room.is_none() { self.in_ch.min(MAX_CH as u16) as usize } else { 0 };
+        let (rp, rc) = HeapRb::<f32>::new((sr as usize * 6 * n).max(sr as usize * 3 * multi)).split();
         self.rec = Some(rc);
         let (ap, ac) = HeapRb::<f32>::new(sr as usize).split();
         let (tp, tc) = HeapRb::<f32>::new(sr as usize).split();
@@ -393,10 +443,10 @@ impl Engine {
             _ => (0, 0),
         };
         let bs = if self.buf.1 > 0 { BufferSize::Fixed(self.cfg.buffer.clamp(self.buf.0.max(1), self.buf.1)) } else { BufferSize::Default };
-        (self.in_ch, self.out_ch) = (ic.channels(), oc.channels());
+        (self.in_ch, self.out_ch) = (channels(&di, true, ic.channels()), channels(&dout, false, oc.channels()));
         let (is, os) = self.states(sr);
-        let icfg = StreamConfig { channels: ic.channels(), sample_rate: sr, buffer_size: bs };
-        let ocfg = StreamConfig { channels: oc.channels(), sample_rate: sr, buffer_size: bs };
+        let icfg = StreamConfig { channels: self.in_ch, sample_rate: sr, buffer_size: bs };
+        let ocfg = StreamConfig { channels: self.out_ch, sample_rate: sr, buffer_size: bs };
         let si = self.input(&di, icfg, ic.sample_format(), is)?;
         let so = self.output(&dout, ocfg, oc.sample_format(), os)?;
         so.play().map_err(s)?;
@@ -513,6 +563,7 @@ impl Engine {
             r.clear();
         }
         self.buffer.clear();
+        self.multi = vec![vec![]; if self.room.is_none() { self.inputs.len() } else { 0 }];
         let c = &self.core;
         c.ci_from.store(k(from), Release);
         c.ci_to.store(k(click_to), Release);
@@ -576,6 +627,7 @@ impl Engine {
             }
             Phase::Latency { .. } => {
                 self.halt();
+                self.caps();
                 self.state();
             }
             _ => {}
@@ -589,15 +641,18 @@ impl Engine {
         let sr = self.sr as f64;
         let id = self.cur_take;
         let t0 = (self.core.rec_t0.load(Acquire) - self.core.corr.load(Acquire)) as f64 / sr;
-        let audio = std::mem::take(&mut self.buffer);
+        let one = std::mem::take(&mut self.buffer);
+        let multi = std::mem::take(&mut self.multi);
+        let (audio, chs) = if self.inputs.is_empty() { (vec![one], vec![]) } else { (multi, self.inputs.clone()) };
+        let len = audio.first().map_or(0, |x| x.len());
         self.halt();
-        let b = if punch { b } else { b.min(t0 + audio.len() as f64 / sr) };
-        if audio.is_empty() || b - a < 0.2 {
+        let b = if punch { b } else { b.min(t0 + len as f64 / sr) };
+        if len == 0 || b - a < 0.2 {
             self.hub.all(&json!({"t":"rec_cancel","take":id}));
-            self.say(if audio.is_empty() { "들어온 소리가 없어요. 입력 장치를 확인해 주세요." } else { "녹음이 너무 짧아요." });
+            self.say(if len == 0 { "들어온 소리가 없어요. 입력 장치를 확인해 주세요." } else { "녹음이 너무 짧아요." });
             return self.state();
         }
-        self.takes.push(Take { id, a, b, punch, t0, sr: self.sr, audio, video: None, wait_video: self.cfg.cam.then(Instant::now), sent: false });
+        self.takes.push(Take { id, a, b, punch, t0, sr: self.sr, audio: Arc::new(audio), chs, video: None, wait_video: self.cfg.cam.then(Instant::now), sent: false });
         self.hub.all(&json!({"t":"rec_end","take":id}));
         self.state();
         self.send_takes();
@@ -608,7 +663,11 @@ impl Engine {
     fn caps(&self) {
         let c = &self.core;
         let Some(r) = &self.room else {
-            c.n_cap.store(0, Release);
+            for (k, ch) in self.inputs.iter().enumerate() {
+                c.cap[k].store(*ch, Relaxed);
+                c.cap_pan[k].store(0, Relaxed);
+            }
+            c.n_cap.store(self.inputs.len() as u32, Release);
             c.syn_on.store(false, Release);
             return c.air_on.store(false, Release);
         };
@@ -632,6 +691,14 @@ impl Engine {
         }
         c.syn_on.store(keys, Release);
         c.n_cap.store(k as u32, Release);
+    }
+
+    /// 스튜디오에서 따로 녹음할 입력들
+    fn set_inputs(&mut self, l: Vec<u8>) {
+        self.inputs = l;
+        if self.room.is_none() {
+            self.caps();
+        }
     }
 
     fn open_room(&mut self, title: &str, tracks: Vec<Track>) {
@@ -714,11 +781,21 @@ impl Engine {
     /// 녹음 그릇에 쌓인 것을 옮김
     fn drain(&mut self) {
         let Some(c) = self.rec.as_mut() else { return };
+        self.buffer.extend(c.pop_iter());
+        // 지연 재기는 늘 고른 입력 하나로 함
+        if matches!(self.phase, Phase::Latency { .. }) || (self.room.is_none() && self.multi.is_empty()) {
+            return;
+        }
         if self.room.is_none() {
-            return self.buffer.extend(c.pop_iter());
+            let n = self.multi.len();
+            let k = self.buffer.len() / n * n;
+            for (i, m) in self.multi.iter_mut().enumerate() {
+                m.extend(self.buffer[..k].iter().skip(i).step_by(n));
+            }
+            self.buffer.drain(..k);
+            return;
         }
         let n = self.core.n_cap.load(Relaxed).max(1) as usize;
-        self.buffer.extend(c.pop_iter());
         let k = self.buffer.len() / n * n;
         if let (Some(r), true) = (self.room.as_mut(), k > 0) {
             let e = r.write(&self.buffer[..k], self.sr);
@@ -794,15 +871,16 @@ impl Engine {
             }
             t.sent = true;
             let v = t.video.as_ref();
-            hub.to_studio(Out::Text(
-                json!({"t":"take","id":t.id,"a":t.a,"b":t.b,"punch":t.punch,"t0":t.t0,"sr":t.sr,"frames":t.audio.len(),
-                    "video": v.map(|v| json!({"mime":v.0,"vt0":v.1,"size":v.2.len()}))})
-                .to_string(),
-            ));
-            for c in t.audio.chunks(1 << 18) {
-                let mut m = vec![TAG_AUDIO, 0, 0, 0];
-                m.extend(c.iter().flat_map(|x| x.to_le_bytes()));
-                hub.to_studio(Out::Bin(m));
+            let mut head = json!({"t":"take","id":t.id,"a":t.a,"b":t.b,"punch":t.punch,"t0":t.t0,"sr":t.sr,"frames":t.audio[0].len(),
+                "video": v.map(|v| json!({"mime":v.0,"vt0":v.1,"size":v.2.len()}))});
+            if !t.chs.is_empty() {
+                head["chs"] = json!(t.chs);
+            }
+            hub.to_studio(Out::Text(head.to_string()));
+            for (ch, x) in t.audio.iter().enumerate() {
+                for from in (0..x.len()).step_by(1 << 18) {
+                    hub.to_studio(Out::Pcm { d: t.audio.clone(), ch, from, to: (from + (1 << 18)).min(x.len()) });
+                }
             }
             if let Some(v) = v {
                 for c in v.2.chunks(1 << 20) {
@@ -832,7 +910,16 @@ impl Engine {
                 let end = b.unwrap_or_else(|| self.core.pos_secs());
                 self.finish(a, end, punch); // 장치가 끊겨도 그때까지 녹음한 것은 살림
             }
-            self.open();
+            // 다른 프로그램과 설정을 두고 다투면 끝없이 다시 열 수 있어서, 10초에 네 번까지만
+            self.reopened.retain(|t| t.elapsed() < Duration::from_secs(10));
+            self.reopened.push(Instant::now());
+            if self.reopened.len() > 4 {
+                self.halt();
+                self.run = Running::None;
+                self.err = "소리 장치 설정이 계속 바뀌고 있어요. 다른 녹음 프로그램을 끄고 '장치 다시 찾기'를 눌러 주세요.".into();
+            } else {
+                self.open();
+            }
             if self.err.is_empty() {
                 self.say("소리 장치 설정이 바뀌어서 다시 열었어요.");
             }
@@ -873,6 +960,7 @@ impl Engine {
             r.clear();
         }
         self.buffer.clear();
+        c.n_cap.store(0, Release);
         c.lt_start.store(from, Release);
         c.rec_first.store(true, Release);
         c.recording.store(true, Release);
@@ -885,6 +973,7 @@ impl Engine {
         let r = analyze_latency(&self.buffer, out0, lt, self.sr as f64);
         self.buffer.clear();
         self.halt();
+        self.caps();
         match r {
             Ok(v) => {
                 let k = self.corr_key();
@@ -932,6 +1021,9 @@ impl Engine {
             }
             Cmd::StudioHello => {
                 self.gone_since = None;
+                if !matches!(self.phase, Phase::Rec { .. } | Phase::Tail { .. }) {
+                    self.set_inputs(vec![]); // 새로 연결한 스튜디오가 다시 알려 줌
+                }
                 // 못 받았다고 볼 수 있는 것(받았다는 답이 없던 것)을 다시 보냄
                 self.takes.iter_mut().for_each(|t| t.sent = false);
                 self.state();
@@ -993,6 +1085,20 @@ impl Engine {
                 self.record(a, num("b").filter(|b| *b > a), v["punch"] == true)
             }
             "latency" => self.latency_test(),
+            "inputs" => {
+                let mut l: Vec<u8> = vec![];
+                for c in v["chs"].as_array().into_iter().flatten().filter_map(|x| x.as_u64()).filter(|c| *c < 64) {
+                    if l.len() < MAX_CH && !l.contains(&(c as u8)) {
+                        l.push(c as u8);
+                    }
+                }
+                self.set_inputs(l);
+                self.state();
+            }
+            #[cfg(target_os = "macos")]
+            "mic_settings" => {
+                let _ = std::process::Command::new("open").arg("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone").spawn();
+            }
             "room_open" => match serde_json::from_value::<Vec<Track>>(v["tracks"].clone()) {
                 Ok(t) => self.open_room(v["title"].as_str().unwrap_or(""), t),
                 Err(_) => self.say("트랙 설정을 읽지 못했어요."),
@@ -1035,7 +1141,9 @@ impl Engine {
                 if let Some(r) = &self.room {
                     #[cfg(windows)]
                     let _ = std::process::Command::new("explorer").arg(&r.dir).spawn();
-                    #[cfg(not(windows))]
+                    #[cfg(target_os = "macos")]
+                    let _ = std::process::Command::new("open").arg(&r.dir).spawn();
+                    #[cfg(not(any(windows, target_os = "macos")))]
                     let _ = &r.dir;
                 }
             }
@@ -1111,6 +1219,7 @@ impl Engine {
             "in_ch":self.in_ch,"out_ch":self.out_ch,"buf_min":self.buf.0,"buf_max":self.buf.1,
             "corr":self.cfg.corr.get(&self.corr_key()).map(|c| *c as f64 / self.sr as f64 * 1000.0),
             "guide":{"title":self.title,"dur":g.frames as f64 / self.sr as f64,"bpm":g.bpm,"bpb":g.bpb,"first":g.first},
+            "multi":MAX_CH,"inputs":self.inputs,"os":std::env::consts::OS,"mic_off":self.mic_off,
             "phase":self.phase_name(),"cursor":self.cursor,"midis":self.midi_names,"room":self.room.as_ref().map(|r| &r.title),"studio":self.hub.has_studio(),"unsent":self.takes.len()
         }));
     }
