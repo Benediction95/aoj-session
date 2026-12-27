@@ -415,10 +415,12 @@ function linkUi(m){const el=$('#link');if(!el||!R)return;let t='',bad=false;
   el.hidden=!t;el.textContent=t;el.classList.toggle('bad',bad)}
 const fmt=t=>{t=Math.max(0,t);return Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0')};
 function dur(){return Math.max(10,A.guide?.dur||60,...(A.room?.takes||[]).map(t=>t.b))}
-function fit(){const tl=$('#tl');if(!tl||!tl.clientWidth)return;V.pps=tl.clientWidth/Math.min(dur(),A.guide?.click?40:1e9);tl.scrollLeft=0;size()}
-function zoom(k,cx){const tl=$('#tl'),r=tl.getBoundingClientRect(),off=cx?cx-r.left:tl.clientWidth/2,t=(tl.scrollLeft+off)/V.pps;V.set=true;V.pps=Math.max(tl.clientWidth/dur(),Math.min(400,V.pps*k));size();tl.scrollLeft=t*V.pps-off;for(const n in curs)curs[n].x!=null&&cursor(curs[n])}
+const view=()=>Math.min(dur(),A.guide?.click?40:1e9);
+function fit(){const tl=$('#tl');if(!tl||!tl.clientWidth)return;V.pps=tl.clientWidth/view();tl.scrollLeft=0;size()}
+function zoom(k,cx){const tl=$('#tl'),r=tl.getBoundingClientRect(),off=cx?cx-r.left:tl.clientWidth/2,t=(tl.scrollLeft+off)/V.pps;const min=tl.clientWidth/dur();V.pps=Math.max(min,Math.min(400,V.pps*k));V.set=V.pps>min||view()<dur();if(V.set){size();tl.scrollLeft=t*V.pps-off}else fit();for(const n in curs)curs[n].x!=null&&cursor(curs[n])}
 const LH=54,RH=26,nT=()=>A.guide?.tracks?.length||0;
-function size(){const tl=$('#tl');if(!tl)return;$('#inner').style.width=dur()*V.pps+'px';$('#inner').style.height=Math.max(tl.clientHeight-2,RH+(nT()+(A.room?.takes.length||0)+1)*LH)+'px';dirty()}
+/* 안쪽 크기는 보이는 칸의 픽셀 크기로 정하지 않음. 그러면 스크롤바가 생겼다 사라지기를 되풀이해 화면이 떨림 */
+function size(){const tl=$('#tl');if(!tl)return;if(!V.set&&tl.clientWidth)V.pps=tl.clientWidth/view();$('#inner').style.width=V.set?dur()*V.pps+'px':dur()/view()*100+'%';$('#inner').style.height=RH+(nT()+(A.room?.takes.length||0)+1)*LH+'px';dirty()}
 /* 왼쪽 트랙 이름표: 크기, 음소거, 솔로. 테이크는 들림과 지우기 */
 function heads(){const h=$('#hi');if(!h||!R)return;const c=ctl(),T=A.guide?.tracks||[],K=A.room?.takes||[],st=A.st,rec=st&&(st.phase=='rec'||st.phase=='tail'),key=[c,rec,A.guide?.click,T.map(t=>t.id+t.name),K.map(t=>t.id+(t.on?'+':'-'))].join();
   if(V.hk!==key||!h.children.length){V.hk=key;h.innerHTML=`<div style="height:${RH}px"></div>`+T.map(t=>`<div class="hr" data-t="${t.id}"><div class="hn"><b title="${esc(t.name)}">${esc(t.name)}</b>${c?`<button data-k="m" aria-label="${esc(t.name)} 음소거" title="음소거">M</button><button data-k="s" aria-label="${esc(t.name)} 솔로" title="솔로">S</button>${A.guide.click?'':`<button data-rm="${t.id}" title="트랙 빼기" ${rec?'disabled':''}>빼기</button>`}`:''}</div>${c?`<input type="range" min="0" max="1.4" step="0.02" aria-label="${esc(t.name)} 크기">`:''}</div>`).join('')
