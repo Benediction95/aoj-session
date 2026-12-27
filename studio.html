@@ -209,9 +209,10 @@ body.recording .th.lme{--c:var(--red)!important;background:rgba(255,79,69,.2)}bo
 .item .sw{width:10px;height:10px;border-radius:3px;flex:none;box-shadow:0 0 8px currentColor}
 .item .t{flex:1;min-width:120px}
 .item small{color:var(--dim)}
-.subform{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.subform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .subform textarea{grid-column:1/-1;min-height:70px;resize:vertical}
 .subform label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)}
+.subform label>*{width:100%;min-width:0}
 
 /* 미리보기 */
 #pvCard{position:sticky;top:78px}
