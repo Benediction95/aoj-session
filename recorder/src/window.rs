@@ -47,6 +47,7 @@ pub fn run(hub: Arc<Hub>, tx: Sender<Cmd>, rx: Receiver<Cmd>, fake: bool, busy: 
     let proxy = ev.create_proxy();
     let window = WindowBuilder::new()
         .with_title("AOJ Recorder")
+        .with_theme(Some(tao::window::Theme::Dark))
         .with_inner_size(LogicalSize::new(980.0, 720.0))
         .with_min_inner_size(LogicalSize::new(720.0, 560.0))
         .with_window_icon(Icon::from_rgba(include_bytes!("../icon64.rgba").to_vec(), 64, 64).ok())
