@@ -110,7 +110,7 @@ jobs:
           AOJ_FAKE=1 "/Applications/AOJ Recorder.app/Contents/MacOS/aoj-recorder" > "$RUNNER_TEMP/s/fake.log" 2>&1 & p=$!
           sleep 12
           kill -0 $p || { echo "::error::exited early: $(tail -c 1500 "$RUNNER_TEMP/s/fake.log" | tr '\n' ' ')"; exit 1; }
-          bad=0; "$RUNNER_TEMP/py/bin/python" ci_test.py 2>&1 | tee t.log; [ "${PIPESTATUS[0]}" = 0 ] || { echo "::error::$(tail -4 t.log | tr '\n' ' ')"; bad=1; }
+          bad=0; "$RUNNER_TEMP/py/bin/python" ci_test.py 2>&1 | tee t.log || { echo "::error::$(tail -4 t.log | tr '\n' ' ')"; bad=1; }
           echo "::notice::webview: $(grep dbg "$RUNNER_TEMP/s/fake.log" | head -1)"
           screencapture -x "$RUNNER_TEMP/s/fake.png" || true
           kill $p; sleep 2; exit $bad
@@ -124,7 +124,7 @@ jobs:
           done
           open -a "AOJ Recorder"; sleep 10
           screencapture -x "$RUNNER_TEMP/s/real.png" || true
-          bad=0; "$RUNNER_TEMP/py/bin/python" mac/ci_core.py 2>&1 | tee t.log; [ "${PIPESTATUS[0]}" = 0 ] || { echo "::error::$(tail -4 t.log | tr '\n' ' ')"; bad=1; }
+          bad=0; "$RUNNER_TEMP/py/bin/python" mac/ci_core.py 2>&1 | tee t.log || { echo "::error::$(tail -4 t.log | tr '\n' ' ')"; bad=1; }
           sleep 1; screencapture -x "$RUNNER_TEMP/s/real2.png" || true
           killall aoj-recorder; exit $bad
       - name: Screenshot

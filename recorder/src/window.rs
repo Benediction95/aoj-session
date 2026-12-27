@@ -25,7 +25,7 @@ const NO_VIEW: &str = "AOJ Recorder - 화면을 열 수 없어요";
 const FAKE_CAM: &str = r#"(()=>{const real=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
 const c=document.createElement('canvas');c.width=1280;c.height=720;const g=c.getContext('2d');let n=0;
 setInterval(()=>{for(let i=0;i<60;i++){g.fillStyle=`hsl(${(n*7+i*31)%360} 70% 50%)`;g.fillRect((i*97+n*13)%1280,(i*53+n*7)%720,160,90)}n++},33);
-const f=async()=>c.captureStream(30);if(real)navigator.mediaDevices.getUserMedia=f;
+const f=async()=>c.captureStream(30);if(real)MediaDevices.prototype.getUserMedia=f;
 addEventListener('load',()=>ipc.postMessage(JSON.stringify({t:'dbg',secure:isSecureContext,camera:real,mp4:MediaRecorder.isTypeSupported('video/mp4;codecs=avc1')})))})()"#;
 
 /// 스튜디오의 "프로그램 열기" 버튼이 쓰는 주소(aoj-recorder:)를 이 사용자 계정에 등록 (맥은 Info.plist 가 대신함)
