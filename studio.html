@@ -393,7 +393,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
     <h3>파일 받기</h3>
     <div class="row"><button id="bWavMix">섞은 소리 받기 (wav)</button><button id="bWavMe">내 악기만 받기 (wav)</button></div>
     <div class="row"><button class="pri" id="bZip">트랙 전부 묶어서 받기 (zip)</button></div>
-    <p class="note mixnote">위 트랙에 올라간 소리를 자르고 옮긴 그대로, 트랙마다 파일 하나씩 묶어서 받아요. 모두 24비트, 48000Hz wav이고 0초부터 같은 길이라서 다른 프로그램에 그대로 올리면 위치가 딱 맞아요. M으로 꺼 둔 트랙도 빠짐없이 들어가고, 트랙 크기는 그대로 들어가요. 가이드 보이스는 파트를 만들었을 때만 들어가요.</p>
+    <p class="note mixnote">위 트랙에 올라간 소리를 자르고 옮긴 그대로, 트랙마다 파일 하나씩 묶어서 받아요. 모두 24비트, 48000Hz wav이고 길이가 같아요. DAW 빠르기를 파일 이름에 적힌 BPM으로, 박자를 이 곡과 같게 맞추고 1마디 맨 앞에 올리면 곡이 2마디부터 마디 선에 맞게 시작해요. 그 앞은 맞추려고 넣은 빈 시간이에요. M으로 꺼 둔 트랙도 빠짐없이 들어가고, 트랙 크기는 그대로 들어가요. 가이드 보이스는 파트를 만들었을 때만 들어가요.</p>
     <div class="stepfoot inl"><span class="sp2"></span><button class="pri next" data-next="4">다음: Edit Video</button></div>
 
     </div>
@@ -1230,9 +1230,10 @@ function encodeWAV(buf){const chs=[buf.getChannelData(0),buf.getChannelData(1)],
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 const baseName=()=>(S.bkName||'AOJ Studio').replace(/\.[^.]+$/,'').replace(/[^\w가-힣 .-]/g,'').trim()||'AOJ Studio';
 /* ---------- 트랙 묶음 받기 (24비트 48000Hz) ---------- */
-function encodeWAV24(buf){const C=buf.numberOfChannels,n=buf.length,chs=[...Array(C)].map((_,c)=>buf.getChannelData(c)),bytes=n*C*3,ab=new ArrayBuffer(44+bytes),v=new DataView(ab),u=new Uint8Array(ab),ws=(o,t)=>{for(let i=0;i<t.length;i++)u[o+i]=t.charCodeAt(i)};
+/* lead: 맨 앞에 넣을 무음 길이 (샘플) */
+function encodeWAV24(buf,lead=0){const C=buf.numberOfChannels,n=buf.length,chs=[...Array(C)].map((_,c)=>buf.getChannelData(c)),bytes=(lead+n)*C*3,ab=new ArrayBuffer(44+bytes),v=new DataView(ab),u=new Uint8Array(ab),ws=(o,t)=>{for(let i=0;i<t.length;i++)u[o+i]=t.charCodeAt(i)};
   ws(0,'RIFF');v.setUint32(4,36+bytes,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,C,true);v.setUint32(24,buf.sampleRate,true);v.setUint32(28,buf.sampleRate*C*3,true);v.setUint16(32,C*3,true);v.setUint16(34,24,true);ws(36,'data');v.setUint32(40,bytes,true);
-  let o=44;for(let i=0;i<n;i++)for(let c=0;c<C;c++){let x=Math.round(Math.max(-1,Math.min(1,chs[c][i]))*8388607);if(x<0)x+=16777216;u[o]=x&255;u[o+1]=(x>>8)&255;u[o+2]=(x>>16)&255;o+=3}return u}
+  let o=44+lead*C*3;for(let i=0;i<n;i++)for(let c=0;c<C;c++){let x=Math.round(Math.max(-1,Math.min(1,chs[c][i]))*8388607);if(x<0)x+=16777216;u[o]=x&255;u[o+1]=(x>>8)&255;u[o+2]=(x>>16)&255;o+=3}return u}
 const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
 function makeZip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&65535,dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&65535;
@@ -1243,6 +1244,8 @@ function makeZip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;co
   const cs=cen.reduce((a,b)=>a+b.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
   return new Blob([...parts,...cen,e.buffer],{type:'application/zip'})}
 function bundleEnd(){let e=contentEnd();for(const c of S.clips||[])e=Math.max(e,c.at+c.len);for(const x of S.sections||[])e=Math.max(e,barT(x.b));return e+.5}
+/* DAW 마디 선에 맞추기: 곡의 1마디가 DAW 2마디 첫 박에 오도록 모든 트랙 앞에 넣을 무음 (샘플) */
+function bundleLead(sr){const b=barSec();return Math.round((Math.max(1,Math.floor(S.first/b)+1)*b-S.first)*sr)}
 async function renderTrack(len,fill){const oc=new OfflineAudioContext(2,len,48000);await fill(oc);return oc.startRendering()}
 function clipsInto(oc,buf,gain){const g=oc.createGain();g.gain.value=gain;g.connect(oc.destination);for(const c of S.clips){if(c.off>=buf.duration)continue;const s=oc.createBufferSource();s.buffer=buf;s.connect(g);s.start(c.at,c.off,Math.min(c.len,buf.duration-c.off))}}
 function trackList(end){const L=[];
@@ -1254,19 +1257,19 @@ function trackList(end){const L=[];
   else if(S.bkSrc)L.push({label:'음원',muted:S.tr.bk.mute,fill:oc=>clipsInto(oc,S.bkSrc,dbToG(S.vol.bk))});
   if(compBuf)L.push({label:'내 악기',muted:S.tr.me.mute,fill:oc=>{const g=oc.createGain();g.gain.value=dbToG(S.vol.me);g.connect(oc.destination);const s=oc.createBufferSource();s.buffer=compBuf;s.connect(g);s.start(0)}});
   return L}
-async function makeBounce(L,len){const on=L.filter(t=>!t.muted);if(!on.length)return null;busy(true,'바운스 만드는 중…');await nextFrame();
+async function makeBounce(L,len,lead){const on=L.filter(t=>!t.muted);if(!on.length)return null;busy(true,'바운스 만드는 중…');await nextFrame();
   const b=await renderTrack(len,async oc=>{for(const t of on)await t.fill(oc)});let pk=0;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>pk)pk=a}}
-  if(pk>.977){const g=.977/pk;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=g}}return encodeWAV24(b)}
+  if(pk>.977){const g=.977/pk;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=g}}return encodeWAV24(b,lead)}
 async function bundleTracks(toHost){
   if(!ctx||(!S.backing&&!compBuf&&!S.stems)){toast('먼저 음원을 넣거나 녹음해 주세요.');return}
-  if(T.playing)stop();const end=bundleEnd(),len=Math.ceil(end*48000),files=[],base=baseName(),L=trackList(end);let no=1;
-  for(const t of L){busy(true,`트랙 파일 만드는 중… ${t.label}`);await nextFrame();const b=await renderTrack(len,t.fill);files.push({name:`${String(no++).padStart(2,'0')} ${t.label}.wav`,data:encodeWAV24(b)})}
+  if(T.playing)stop();const end=bundleEnd(),len=Math.ceil(end*48000),lead=bundleLead(48000),files=[],base=baseName()+` ${S.bpm}BPM`,L=trackList(end);let no=1;
+  for(const t of L){busy(true,`트랙 파일 만드는 중… ${t.label}`);await nextFrame();const b=await renderTrack(len,t.fill);files.push({name:`${String(no++).padStart(2,'0')} ${t.label}.wav`,data:encodeWAV24(b,lead)})}
   if(!files.length){busy(false);toast('받을 트랙이 없어요.');return}
   const noGv=!S.sections.length;
-  if(toHost){const bounce=await makeBounce(L,len);busy(true,'zip 파일로 묶는 중…');await nextFrame();const zip=makeZip(files);busy(false);
+  if(toHost){const bounce=await makeBounce(L,len,lead);busy(true,'zip 파일로 묶는 중…');await nextFrame();const zip=makeZip(files);busy(false);
     const out=[];if(bounce)out.push({name:base+' 가이드 바운스 24bit 48kHz.wav',blob:new Blob([bounce],{type:'audio/wav'}),kind:'guide'});out.push({name:base+' 멀티 24bit 48kHz.zip',blob:zip,kind:'multi'});
     try{toHost.postMessage({type:'aoj-guide-files',files:out},location.origin);toast(`${bounce?'바운스는 가이드 음원으로, ':''}트랙 ${files.length}개 zip은 멀티·스템으로 의뢰 글에 붙였어요. AOJ Music Production 창으로 돌아가 확인하세요.`,6500)}catch(e){toast('AOJ Music Production 창을 찾지 못했어요. 그 창이 열려 있는지 확인해 주세요.',6000)}return}
-  busy(true,'zip 파일로 묶는 중…');await nextFrame();save(makeZip(files),base+' 트랙 24bit 48kHz.zip');busy(false);toast(`트랙 ${files.length}개를 zip 하나로 받았어요.${noGv?' 파트를 만들지 않아서 가이드 보이스는 빠졌어요.':''}`,4500)}
+  busy(true,'zip 파일로 묶는 중…');await nextFrame();save(makeZip(files),base+' 트랙 24bit 48kHz.zip');busy(false);toast(`트랙 ${files.length}개를 zip 하나로 받았어요. DAW 빠르기를 ${S.bpm} BPM으로 맞추고 1마디 맨 앞에 올리세요.${noGv?' 파트를 만들지 않아서 가이드 보이스는 빠졌어요.':''}`,6500)}
 (()=>{const host=(window.opener&&!window.opener.closed)?window.opener:(window.parent!==window?window.parent:null);if(!host)return;
   const b=document.createElement('button');b.id='bAttach';b.className='pri';b.textContent='의뢰 글에 첨부하기';b.style.marginLeft='auto';const bk=document.querySelector('a.back');bk.before(b);
   b.onclick=()=>{if(host.closed){toast('AOJ Music Production 창이 닫혀 있어요.');return}bundleTracks(host).catch(e=>{console.error(e);busy(false);toast('트랙 파일을 만들지 못했어요.')})};
