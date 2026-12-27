@@ -207,6 +207,7 @@ body[data-tab=members] .ib.pwr{display:inline-flex}body[data-tab=members] .mem l
 @media(min-width:1181px) and (max-width:1279px){#theme>button{font-size:0;gap:0;width:38px;height:38px;min-height:0;padding:0;justify-content:center}.nav__links{gap:12px}}
 .tagGo{background:#3d2157;border-color:#d23148;color:#fff;font-weight:700}.tagGo:hover{background:#d23148}
 .askpart{display:block;font-size:18px;margin:2px 0 6px}
+.appick{display:grid;gap:6px;margin-top:10px}.appick label{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.appick input{width:20px;height:20px;flex:none;accent-color:var(--pt)}.appick small{display:block}
 .askwarn{display:block;margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--bg);font-size:14px}
 .reflink .rli{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:var(--pt);color:var(--onpt);font-weight:700;flex:none}
 .reflink b{display:block}.reflink small{display:block;color:var(--sub);font-size:12px;overflow-wrap:anywhere}
@@ -364,6 +365,7 @@ body[data-tab=board] #contests{display:block;margin-top:0;padding:16px}
 
 <style>
 .bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.pgrp{display:inline-flex;gap:6px;flex-wrap:wrap}.pgrp+.pgrp{border-left:2px solid var(--line);padding-left:8px;margin-left:2px}#jRoles{flex-direction:column;align-items:stretch;gap:8px}#jRoles .pgrp+.pgrp{border-left:0;padding:8px 0 0;margin:0;border-top:1px solid var(--line)}
 .chip{padding:4px 12px;min-height:34px;border-radius:999px;font-size:14px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .sp{flex:1}
@@ -779,7 +781,13 @@ dialog h2{margin:0 0 6px;font-size:17px}
 
 <script src="char.js?v=3"></script>
 <script>
-const PARTS=['아티스트','제작자','작곡가','편곡가','믹싱·마스터링','보컬','보컬튠','기타','드럼','베이스','건반','영상편집자'];
+/* 파트는 네 묶음으로 나눠서 보여줌 */
+const PGROUPS=[['제작자','아티스트','작곡가','편곡가'],['코러스','건반','기타','베이스','드럼'],['보컬튠','믹싱','마스터링'],['영상 편집자']],PARTS=PGROUPS.flat();
+/* 예전 파트 이름을 새 이름으로 (db/part-groups.sql 과 같은 규칙) */
+const OLDPART={'보컬':['아티스트'],'믹싱·마스터링':['믹싱','마스터링'],'영상편집자':['영상 편집자']};
+const newRoles=a=>[...new Set((a||[]).flatMap(k=>OLDPART[k]||[k]))],newPart=k=>OLDPART[k]?.length==1?OLDPART[k][0]:k;
+const partOpts=v=>(PARTS.includes(v)?'':`<option selected>${v}</option><hr>`)+PGROUPS.map(g=>g.map(k=>`<option ${k==v?'selected':''}>${k}</option>`).join('')).join('<hr>');
+const partChips=f=>PGROUPS.map(g=>`<span class="pgrp">${g.map(f).join('')}</span>`).join('');
 const INST=['기타','드럼','베이스','건반'],PAYS=['크래딧',...Array.from({length:9},(_,i)=>(i+1)*5+'만원')];
 const KEY='aoj-session-v1';
 const $=s=>document.querySelector(s);
@@ -1060,8 +1068,8 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 function samplePosts(){const h=36e5,now=Date.now(),d=n=>new Date(now+n*864e5).toISOString().slice(0,10),P=o=>Object.assign({id:uid(),sample:1,files:[],comments:[],yt:''},o),s=(role,pay,taker)=>({role,pay,taker:taker||null});
   return[
   P({type:'Single',title:'발라드 한 곡 밴드 녹음 세션 구합니다',body:'템포 72, 4분 정도 되는 발라드입니다.\n가이드와 클릭 들어간 멀티 드려요. 드럼은 브러시 느낌이면 더 좋습니다.',due:d(14),author:'건반요정',t:now-3*h,parts:[s('드럼','15만원','드럼치는곰'),s('베이스','15만원'),s('기타','10만원')],files:[{name:'ballad_guide.wav',size:41200000},{name:'click_72.wav',size:38800000}],comments:[{author:'드럼치는곰',text:'드럼 참여했습니다. 이번 주 안에 보내드릴게요.',t:now-2*h}]}),
-  P({type:'Album',title:'5인조 밴드 라이브 실황 믹싱',body:'멀티 24채널, 4곡입니다. 현장감 살리는 방향으로 부탁드려요.',due:d(25),author:'드럼치는곰',t:now-5*h,parts:[s('믹싱·마스터링','40만원')],files:[{name:'live_multitrack.zip',size:1840000000}]}),
-  P({type:'EP',title:'가스펠 코러스 3성부와 건반 반주',body:'후렴 두 번, 브리지 한 번입니다. 악보와 가이드 있어요.',due:d(10),author:'드럼치는곰',t:now-26*h,parts:[s('보컬','10만원'),s('건반','크래딧')],files:[{name:'chorus_score.pdf',size:820000}]}),
+  P({type:'Album',title:'5인조 밴드 라이브 실황 믹싱',body:'멀티 24채널, 4곡입니다. 현장감 살리는 방향으로 부탁드려요.',due:d(25),author:'드럼치는곰',t:now-5*h,parts:[s('믹싱','40만원')],files:[{name:'live_multitrack.zip',size:1840000000}]}),
+  P({type:'EP',title:'가스펠 코러스 3성부와 건반 반주',body:'후렴 두 번, 브리지 한 번입니다. 악보와 가이드 있어요.',due:d(10),author:'드럼치는곰',t:now-26*h,parts:[s('코러스','10만원'),s('건반','크래딧')],files:[{name:'chorus_score.pdf',size:820000}]}),
   P({type:'Single',title:'예배 오프닝 연주곡 1분 30초 작곡',body:'밝고 힘 있는 분위기, 밴드 편성으로 써주세요.',due:d(30),author:'베이스형',t:now-30*h,parts:[s('작곡가','협의')]}),
   P({type:'Cover',title:'어쿠스틱 팝 기타 스트로크와 솔로 8마디',body:'미디엄 템포 팝입니다. 스트로크는 두 번 겹쳐서 부탁드려요.',due:d(-2),author:'건반요정',t:now-200*h,parts:[s('기타','10만원')]})]}
 const SEX={'드럼치는곰':'남','건반요정':'여','베이스형':'남'};
@@ -1101,9 +1109,9 @@ async function rpc(fn,args){let r;try{r=await fetch(SB.url+'/rest/v1/rpc/'+fn,{m
 function setToken(t){TOKEN=t;roomSent='';FLAGS={admin:false,must:false};if(t)setTimeout(loadFlags,0);if(t)setTimeout(()=>window.aojHello&&aojHello(),0);try{t?localStorage.setItem('aoj-token',t):localStorage.removeItem('aoj-token')}catch(e){}}
 const roomJson=()=>{const r=Object.assign({},S.users[S.me].room);delete r.guest;return JSON.stringify(r)};
 function applySnap(sn){setTimeout(guestUI,0);const keep=S.me&&S.me==sn.me&&(editing||roomTimer)?S.users[S.me]?.room:null,U=sn.users||{};
-  Object.values(U).forEach(u=>{u.room=Object.assign(newRoom(),u.room||{});if(!Array.isArray(u.room.items)||!u.room.items.length)u.room.items=[{type:'me',x:42,y:44}];u.room.guest=u.room.guest||[];u.roles=u.roles||[];u.links=u.links||[];u.folio=u.folio||[]});
+  Object.values(U).forEach(u=>{u.room=Object.assign(newRoom(),u.room||{});if(!Array.isArray(u.room.items)||!u.room.items.length)u.room.items=[{type:'me',x:42,y:44}];u.room.guest=u.room.guest||[];u.roles=newRoles(u.roles);u.links=u.links||[];u.folio=u.folio||[]});
   if(keep&&U[sn.me])U[sn.me].room=Object.assign(keep,{guest:U[sn.me].room.guest});
-  S={me:sn.me&&U[sn.me]?sn.me:null,users:U,posts:(sn.posts||[]).map(p=>{p.parts=p.parts||[];p.files=p.files||[];p.comments=p.comments||[];p.result=p.result||[];return p}),chats:{},teams:sn.teams||{},teamRead:sn.teamRead||{},chatRead:sn.chatRead||{},voice:sn.voice||{},v:99};
+  S={me:sn.me&&U[sn.me]?sn.me:null,users:U,posts:(sn.posts||[]).map(p=>{p.parts=p.parts||[];p.parts.forEach(x=>{x.role=newPart(x.role)});p.files=p.files||[];p.comments=p.comments||[];p.result=p.result||[];return p}),chats:{},teams:sn.teams||{},teamRead:sn.teamRead||{},chatRead:sn.chatRead||{},voice:sn.voice||{},v:99};
   if(S.me)for(const[o,m]of Object.entries(sn.chats||{}))S.chats[chatKey(o)]=m;
   if(!S.me&&TOKEN)setToken(null);
   if(S.me&&!roomSent)roomSent=roomJson()}
@@ -1171,8 +1179,8 @@ function askConfirm(t,m,ok){return new Promise(res=>{const d=$('#askWin');$('#as
   const fin=v=>{d.close();$('#askYes').onclick=$('#askNo').onclick=null;d.oncancel=null;res(v)};$('#askYes').onclick=()=>fin(true);$('#askNo').onclick=()=>fin(false);d.oncancel=e=>{e.preventDefault();fin(false)};d.showModal();setTimeout(()=>$('#askYes').focus(),30)})}
 async function loadPending(){if(!ONLINE||!TOKEN||!FLAGS.mgr)return;try{const L=await rpc('aoj_pending_list',{p_token:TOKEN});if(L.length>PENDN)ping(null,'가입 승인 요청',L.length+'명이 승인을 기다리고 있어요. 회원 메뉴에서 확인하세요.');PENDN=L.length;const k=JSON.stringify(L);if(k!==PEND._k){PEND=L;PEND._k=k;renderMembers()}}catch(e){}}
 function pendHtml(){if(!FLAGS.mgr||!ONLINE||!PEND.length)return'';return`<section class="pend" aria-label="가입 승인 대기"><h3>가입 승인 대기 ${PEND.length}명</h3><ul style="list-style:none;margin:0;padding:0">${PEND.map(u=>`<li><div class="pw"><b>${esc(u.nick)} <small>(${esc(u.id)})</small></b><span>${u.kind?(u.kind=='artist'?'아티스트':'연주자')+' · ':''}${esc((u.roles||[]).join(', '))} · ${esc(u.sex||'-')} · ${esc(u.pay||'협의')}${u.video?' · 영상 장비':''}${u.bio?' · '+esc(u.bio):''} · ${day(u.t)} 신청</span>${(u.links||[]).filter(f=>f&&/^https?:/i.test(f.url)).map(f=>`<span><a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.label||'링크')}: ${esc(f.url.replace(/^https?:\/\/(www\.)?/,''))}</a></span>`).join('')}</div>${PEND.del==u.nick?`<span class="note">거절하면 가입 신청이 지워져요.</span><button type="button" data-act="pendNo2">아니요</button><button type="button" data-act="pendNoYes" data-nick="${esc(u.nick)}">거절하기</button>`:`<button type="button" data-act="pendNo" data-nick="${esc(u.nick)}">거절</button><button type="button" class="main" data-act="pendOk" data-nick="${esc(u.nick)}">승인</button>`}</li>`).join('')}</ul></section>`}
-/* 가입할 때 아티스트·보컬은 인스타그램이나 유튜브 주소가 있어야 함. 서버(db/signup-sns.sql)에서도 같은 것을 확인함 */
-const snsNeed=(kind,roles)=>kind=='artist'||roles.includes('아티스트')||roles.includes('보컬');
+/* 가입할 때 아티스트는 인스타그램이나 유튜브 주소가 있어야 함. 서버(db/signup-sns.sql)에서도 같은 것을 확인함 */
+const snsNeed=(kind,roles)=>kind=='artist'||roles.includes('아티스트');
 function instaUrl(v){v=String(v).trim();const h=/^@?([\w.]{1,30})$/.exec(v);if(h&&!/^(www\.)?instagram\.com$/i.test(v))return'https://www.instagram.com/'+h[1]+'/';
   const u=fixUrl(v);if(!u)return'';const x=new URL(u),m=/^\/([\w.]{1,30})\/?$/.exec(x.pathname);return/^(www\.|m\.)?instagram\.com$/.test(x.hostname)&&m&&!/^(p|reel|reels|tv|explore|stories|accounts)$/i.test(m[1])?'https://www.instagram.com/'+m[1]+'/':''}
 function ytUrl(v){v=String(v).trim();if(/^@[^\s\/?#]{1,60}$/.test(v))v='https://www.youtube.com/'+v;const u=fixUrl(v);if(!u)return'';const x=new URL(u);x.protocol='https:';x.searchParams.delete('si');return/^((www\.|m\.)?youtube\.com|youtu\.be)$/.test(x.hostname)&&x.pathname.length>1&&x.href.length<=300?x.href:''}
@@ -1187,10 +1195,10 @@ function drawReset(){const b=$('#rsBox');if(!RS)return;
   b.innerHTML=RS.done?`<h2 id="rsTitle" style="margin:0 0 6px">초기화했어요</h2><p class="note" style="margin:0">아래 아이디와 임시 비밀번호를 <b>${esc(RS.nick)}</b> 님에게 전해주세요. 로그인하면 바로 새 비밀번호를 정하게 돼요.</p><dl class="rsbox"><dt>아이디</dt><dd>${esc(RS.id)}</dd><dt>임시 비밀번호</dt><dd>${esc(RS.pw)}</dd></dl><p class="note" style="margin:0 0 12px">이 창을 닫으면 임시 비밀번호는 다시 볼 수 없어요. 잊어버리면 한 번 더 초기화하면 돼요.</p><div class="bar"><span class="sp"></span><button type="button" data-act="rsCopy">복사하기</button><button class="main" type="button" data-act="rsClose">닫기</button></div>`
   :`<h2 id="rsTitle" style="margin:0 0 6px">${esc(RS.nick)} 님 비밀번호를 초기화할까요?</h2><p class="note" style="margin:0 0 12px">지금 쓰던 비밀번호로는 더 이상 로그인할 수 없고, 접속 중이면 로그아웃돼요. 먼저 본인이 맞는지 꼭 확인해주세요. (평소 연락하던 카톡 등)</p><p class="err" role="alert">${esc(RS.err||'')}</p><div class="bar"><span class="sp"></span><button type="button" data-act="rsClose">취소</button><button class="main" type="button" data-act="rsGo" ${RS.busy?'disabled':''}>${RS.busy?'초기화하는 중…':'초기화하기'}</button></div>`}
 /* 신청한 사람 카드: 의뢰를 올린 사람에게만 보임 */
-function appCard(a,i){const u=S.users[a.nick]||{},done=S.posts.filter(p=>p.done&&p.parts.some(x=>x.taker==a.nick)),now=S.posts.filter(p=>!p.done&&p.parts.some(x=>x.taker==a.nick)).length,F=(u.folio||[]).filter(f=>f&&f.url).slice(0,3),K=(u.links||[]).filter(f=>f&&/^https?:/i.test(f.url)).slice(0,4),n=esc(a.nick);
+function appCard(a,i,p){const also=p.parts.filter((x,j)=>j!=i&&(x.taker==a.nick||(x.apps||[]).some(y=>y.nick==a.nick))).map(x=>x.role+(x.taker==a.nick?' (승인함)':'')),off=!(S.users[a.nick]?.roles||[]).includes(p.parts[i].role);const u=S.users[a.nick]||{},done=S.posts.filter(p=>p.done&&p.parts.some(x=>x.taker==a.nick)),now=S.posts.filter(p=>!p.done&&p.parts.some(x=>x.taker==a.nick)).length,F=(u.folio||[]).filter(f=>f&&f.url).slice(0,3),K=(u.links||[]).filter(f=>f&&/^https?:/i.test(f.url)).slice(0,4),n=esc(a.nick);
   return`<article class="app"><div class="apph"><b>${dot(a.nick)}${n}</b><small class="note">${STN[stOf(a.nick)]} · ${day(a.t)} 신청</small></div>
    ${a.msg?`<p class="appm">${esc(a.msg)}</p>`:''}
-   <dl class="me"><dt>파트</dt><dd>${esc((u.roles||[]).join(', ')||'-')}</dd><dt>희망 페이</dt><dd>${esc(u.pay||'협의')}</dd><dt>성별</dt><dd>${esc(u.sex||'-')}</dd><dt>영상 촬영</dt><dd>${u.video?'장비 있음':'장비 없음'}</dd><dt>완료한 의뢰</dt><dd>${done.length}개${now?` · 지금 맡은 의뢰 ${now}개`:''}</dd>${u.bio?`<dt>소개</dt><dd>${esc(u.bio)}</dd>`:''}${F.length?`<dt>포트폴리오</dt><dd>${F.map((f,j)=>`<a href="${esc(/^https?:/i.test(f.url)?f.url:'#')}" target="_blank" rel="noopener noreferrer">${esc(f.title||'작업물 '+(j+1))}</a>`).join('<br>')}</dd>`:''}${K.length?`<dt>링크</dt><dd>${K.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.label||'링크')}</a>`).join(' · ')}</dd>`:''}</dl>
+   <dl class="me"><dt>파트</dt><dd>${esc((u.roles||[]).join(', ')||'-')}${off?`<br><small class="note">프로필에 없는 파트예요: ${esc(p.parts[i].role)}</small>`:''}</dd>${also.length?`<dt>함께 신청</dt><dd>${esc(also.join(', '))}</dd>`:''}<dt>희망 페이</dt><dd>${esc(u.pay||'협의')}</dd><dt>성별</dt><dd>${esc(u.sex||'-')}</dd><dt>영상 촬영</dt><dd>${u.video?'장비 있음':'장비 없음'}</dd><dt>완료한 의뢰</dt><dd>${done.length}개${now?` · 지금 맡은 의뢰 ${now}개`:''}</dd>${u.bio?`<dt>소개</dt><dd>${esc(u.bio)}</dd>`:''}${F.length?`<dt>포트폴리오</dt><dd>${F.map((f,j)=>`<a href="${esc(/^https?:/i.test(f.url)?f.url:'#')}" target="_blank" rel="noopener noreferrer">${esc(f.title||'작업물 '+(j+1))}</a>`).join('<br>')}</dd>`:''}${K.length?`<dt>링크</dt><dd>${K.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.label||'링크')}</a>`).join(' · ')}</dd>`:''}</dl>
    <div class="bar"><button data-act="visit" data-nick="${n}">프로필 보기</button><button data-act="chat" data-nick="${n}">채팅하기</button><span class="sp"></span><button data-act="appNo" data-i="${i}" data-nick="${n}">거절</button><button class="main" data-act="appOk" data-i="${i}" data-nick="${n}">승인</button></div></article>`}
 /* 새 신청, 승인, 거절 알림. 접속하지 않은 동안 바뀐 것도 다음에 들어오면 알려줌 */
 function notifyApps(){if(!S.me||!ONLINE)return;const K='aoj-apps-'+S.me,cur={};let old=null;try{old=JSON.parse(localStorage.getItem(K))}catch(e){}
@@ -1213,7 +1221,7 @@ function renderInfo(){const el=$('#info');if(!S.me){el.innerHTML='<p class="note
 
 const favs=()=>S.me?(S.users[S.me].favs=S.users[S.me].favs||[]):[];
 function renderMembers(){const F=favs(),SR={on:0,away:1,off:2},sr=n=>n==S.me?-1:SR[stOf(n)]??2,rank=n=>F.includes(n)?F.indexOf(n):1e6,all=Object.keys(S.users).sort((a,b)=>sr(a)-sr(b)||rank(a)-rank(b)||a.localeCompare(b,'ko')),cnt=k=>k=='전체'?all.length:all.filter(n=>(S.users[n].roles||[]).includes(k)).length,names=memPart=='전체'?all:all.filter(n=>(S.users[n].roles||[]).includes(memPart));
-  $('#members').innerHTML=`<h2>회원 ${all.length}</h2>${pendHtml()}<div class="bar mbar">${['전체',...PARTS].map(k=>`<button class="chip" data-mpart="${k}" aria-pressed="${memPart==k}">${k} <small>${cnt(k)}</small></button>`).join('')}</div>${names.length?'':`<p class="note">${esc(memPart)} 파트 회원이 아직 없어요.</p>`}<ul class="mem">${names.map(n=>{const u=S.users[n],me=n==S.me,f=F.includes(n);return`<li aria-current="${n==roomOf}"><button class="mwho" data-act="visit" data-nick="${esc(n)}"><b>${dot(n)}${f?'<i class="star">★</i>':''}${esc(n)}${me?' (나)':''}${gradeTag(u)}</b><span>${esc((u.roles||[]).join(', ')||'파트 없음')} · ${esc(u.sex||'-')} · ${STN[stOf(n)]}${u.video?' · <em class="vid">영상 촬영 가능</em>':''}</span></button>
+  $('#members').innerHTML=`<h2>회원 ${all.length}</h2>${pendHtml()}<div class="bar mbar">${(f=>`<span class="pgrp">${f('전체')}</span>`+partChips(f))(k=>`<button class="chip" data-mpart="${k}" aria-pressed="${memPart==k}">${k} <small>${cnt(k)}</small></button>`)}</div>${names.length?'':`<p class="note">${esc(memPart)} 파트 회원이 아직 없어요.</p>`}<ul class="mem">${names.map(n=>{const u=S.users[n],me=n==S.me,f=F.includes(n);return`<li aria-current="${n==roomOf}"><button class="mwho" data-act="visit" data-nick="${esc(n)}"><b>${dot(n)}${f?'<i class="star">★</i>':''}${esc(n)}${me?' (나)':''}${gradeTag(u)}</b><span>${esc((u.roles||[]).join(', ')||'파트 없음')} · ${esc(u.sex||'-')} · ${STN[stOf(n)]}${u.video?' · <em class="vid">영상 촬영 가능</em>':''}</span></button>
     ${me||!S.me?'':`<button class="ib ${f?'on':''}" data-act="fav" data-nick="${esc(n)}" aria-pressed="${f}" aria-label="${esc(n)} 즐겨찾기">${f?'★':'☆'}</button>${FLAGS.admin&&ONLINE?`<button class="ib pwr" data-act="pwReset" data-nick="${esc(n)}">비밀번호 초기화</button><button class="ib pwr" data-grade-nick="${esc(n)}">등급 바꾸기</button>`:''}<button class="ib chatbtn" data-act="chat" data-nick="${esc(n)}">채팅하기${chatUnread(n)?` <i class="badge" aria-label="안 읽은 메시지 ${chatUnread(n)}개">${chatUnread(n)}</i>`:''}</button>`}</li>`}).join('')}</ul>`}
 const chatKey=n=>[S.me,n].sort().join('|');
 let memPart='전체';
@@ -1414,12 +1422,11 @@ function renderBoard(){
       else if(own)st=`<span class="st">모집 중${s.appn?` · 신청 ${s.appn}명`:''}</span>`;
       else if(s.my=='wait')st=`<span class="st"><b>신청했어요</b> 작성자가 확인하고 있어요</span><button data-act="unapply" data-i="${i}">신청 취소</button>`;
       else if(s.my=='no')st='<span class="st note">이번에는 함께하지 못하게 됐어요</span>';
-      else if(R.includes(s.role))st=`<span class="st">모집 중${s.appn?` · 신청 ${s.appn}명`:''}</span><button class="main" data-act="take" data-i="${i}">신청하기</button>`;
-      else st='<span class="st note">내 파트가 아니에요</span>';
+      else st=`<span class="st">모집 중${s.appn?` · 신청 ${s.appn}명`:''}</span><button ${R.includes(s.role)?'class="main" ':''}data-act="take" data-i="${i}">신청하기</button>`;
       const F=s.files||[],me=s.taker&&s.taker==S.me;let up='';
       if(s.taker&&(me||own))up=`<div class="up"><b>${esc(s.taker)}님이 올린 작업 파일 ${F.length}</b>${F.length?`<ul class="files">${F.map((f,j)=>`<li>${ftag(f.name)}<span>${flink(f)}</span><small class="note">${size(f.size)} · ${day(f.t)}</small>${me&&!lock?`<button data-act="rmUp" data-i="${i}" data-j="${j}">빼기</button>`:''}</li>`).join('')}</ul>`:`<p class="note">${me&&!lock?'녹음한 파일을 여기에 올려주세요.':'올라온 파일이 없어요.'}</p>`}
         ${me&&!lock?`<div data-drop="${i}"><div class="drop"><p>녹음한 파일을 여기로 끌어다 놓으세요</p><label class="upbtn">음원·영상 파일 올리기<input type="file" multiple accept="audio/*,video/*,.zip" data-up="${i}"></label></div></div><p class="note">음원 파일과 영상 파일을 함께, 여러 개 한 번에 고를 수 있어요. ${DRIVE?'올린 파일은 구글드라이브의 이 의뢰 폴더에 저장돼요.':'지금은 파일 이름과 크기만 남고, 구글드라이브를 연결하면 AOJ Session 폴더에 저장됩니다.'}</p>`:''}</div>`;
-      if(own&&!lock&&!s.taker&&(s.apps||[]).length)up=`<div class="up apps"><b>신청한 사람 ${s.apps.length}명</b>${s.apps.map(a=>appCard(a,i)).join('')}</div>`;
+      if(own&&!lock&&!s.taker&&(s.apps||[]).length)up=`<div class="up apps"><b>신청한 사람 ${s.apps.length}명</b>${s.apps.map(a=>appCard(a,i,p)).join('')}</div>`;
       return`<li class="slot"><b>${esc(s.role)}</b><span class="pay">${esc(s.pay)}</span>${st}${up}</li>`};
     el.innerHTML=`<div class="post"><div class="bar"><button data-act="list">목록으로</button><span class="sp"></span>${teamOf(p)?teamBtn(p,'main'):''}${own&&!lock?`<button data-act="editPost">글 고치기</button><button data-act="donePost">완료</button><button data-act="delPost">글 지우기</button>`:''}</div>
     ${lock?`<p class="donebar"><b>완료된 의뢰예요.</b> ${day(p.done)}에 작성자가 완료해서 참여자와 파일이 그대로 고정됐어요. 더는 바꿀 수 없습니다.</p>`:''}
@@ -1443,10 +1450,10 @@ function renderBoard(){
   const R=myRoles(),rows=S.posts.filter(p=>(filt.part=='전체'||p.parts.some(s=>s.role==filt.part))&&(!filt.mine||p.parts.some(s=>R.includes(s.role)&&!s.taker&&!past(p)&&!p.done))).sort((a,b)=>b.t-a.t);
   el.innerHTML=`<div class="bar"><h2 style="margin:0">세션콜</h2><span class="sp"></span>${FLAGS.admin&&ONLINE?'<button data-act="ntNew">공지 쓰기</button>':''}<button class="main" data-act="write">세션콜 올리기</button></div>
   ${noticesHtml()}
-  <div class="bar">${['전체',...PARTS].map(k=>`<button class="chip" data-part="${k}" aria-pressed="${filt.part==k}">${k}</button>`).join('')}<button class="chip" data-mine="1" aria-pressed="${filt.mine}">내 파트 모집 중만</button></div>
+  <div class="bar">${(f=>`<span class="pgrp">${f('전체')}</span>`+partChips(f))(k=>`<button class="chip" data-part="${k}" aria-pressed="${filt.part==k}">${k}</button>`)}<span class="pgrp"><button class="chip" data-mine="1" aria-pressed="${filt.mine}">내 파트 모집 중만</button></span></div>
   ${listHtml(rows,'이 조건에 맞는 세션콜이 아직 없어요. 첫 세션콜을 올려보세요.')}`;
 }
-function drawParts(){const el=$('#wParts');if(!el)return;el.innerHTML=draftParts.map((s,i)=>s.taker?`<div class="prow locked"><span><b>${esc(s.role)}</b> · ${esc(s.pay)}</span><span class="note">${esc(s.taker)}님 참여 중이라 그대로 둬요</span></div>`:`<div class="prow"><select data-pr="${i}" aria-label="파트">${PARTS.map(k=>`<option ${k==s.role?'selected':''}>${k}</option>`).join('')}</select>
+function drawParts(){const el=$('#wParts');if(!el)return;el.innerHTML=draftParts.map((s,i)=>s.taker?`<div class="prow locked"><span><b>${esc(s.role)}</b> · ${esc(s.pay)}</span><span class="note">${esc(s.taker)}님 참여 중이라 그대로 둬요</span></div>`:`<div class="prow"><select data-pr="${i}" aria-label="파트">${partOpts(s.role)}</select>
   <select data-pp="${i}" aria-label="페이">${paysFor(s.role).map(k=>`<option ${k==s.pay?'selected':''}>${k}</option>`).join('')}</select>${draftParts.length>1?`<button type="button" data-act="rmPart" data-i="${i}">빼기</button>`:''}</div>`).join('')+`<button type="button" data-act="addPart">파트 더 추가</button>`}
 let keepOld=[];
 function drawOld(){const l=$('#wOld'),E=view.edit&&S.posts.find(x=>x.id==view.edit);if(!l||!E)return;const F=keepOld.map(i=>[E.files[i],i]).filter(x=>x[0]);l.innerHTML=F.length?F.map(([f,i])=>`<li>${ftag(f.name)}<span>${esc(f.name)}</span><small class="note">${size(f.size)}</small><button type="button" data-act="rmOld" data-i="${i}">빼기</button></li>`).join(''):'<li class="note">붙어 있는 파일이 없어요.</li>'}
@@ -1586,7 +1593,7 @@ cv.addEventListener('keydown',e=>{if(!editing||sel<0)return;const it=curRoom().i
   if(w)it[m[0]]+=m[1];else{it.x+=m[0];it.y+=m[1]}clampItem(it);drawRoom();save()});
 
 /* ---------- 들어가는 창 ---------- */
-function drawJRoles(){$('#jRoles').innerHTML=PARTS.map(k=>`<button type="button" class="chip" data-jrole="${k}" aria-pressed="${jr.includes(k)}">${k}</button>`).join('');jSnsUI()}
+function drawJRoles(){$('#jRoles').innerHTML=partChips(k=>`<button type="button" class="chip" data-jrole="${k}" aria-pressed="${jr.includes(k)}">${k}</button>`);jSnsUI()}
 const pledgeOk=()=>(gateMode=='edit'&&!!S.users[S.me]?.pledged)||[...document.querySelectorAll('#jPledge .pl')].every(x=>x.checked);
 function pledgeCheck(){const b=$('#jGo'),ok=gateMode=='login'||pledgeOk();b.disabled=!ok;b.setAttribute('aria-disabled',String(!ok));b.title=ok?'':'서약 세 가지에 모두 체크해 주세요'}
 document.addEventListener('change',e=>{if(e.target.closest('#jPledge'))pledgeCheck();if(e.target.closest('#jKind'))jKindUI()});
@@ -1653,8 +1660,11 @@ document.addEventListener('click',e=>{
     case'rmPart':if(!draftParts[+d.i]?.taker){draftParts.splice(+d.i,1);drawParts()}break;
     case'list':view={name:'list'};renderBoard();break;
     case'open':donePlay=null;view={name:'post',id:d.id};showTab('board');renderBoard();window.scrollTo(0,0);break;
-    case'take':{const p=post(),i=+d.i,x=p?.parts[i];if(!p||!x)break;askConfirm('이 파트에 신청할까요?',`<b class="askpart">${esc(x.role)} · ${esc(x.pay)}</b>의뢰: ${esc(p.title)}<label for="apMsg" style="display:block;margin:12px 0 4px">작성자에게 한마디 (선택)</label><textarea id="apMsg" maxlength="200" rows="3" style="width:100%" placeholder="경력이나 장비, 가능한 일정을 적어 보세요"></textarea><span class="askwarn">작성자가 내 프로필을 보고 승인하면 참여가 확정돼요. 승인된 뒤에 취소하면 이 의뢰에는 12시간 동안 다시 신청할 수 없어요.</span>`,'신청하기').then(y=>{if(!y)return;const m=$('#apMsg').value;
-        if(ONLINE)return act('aoj_part_apply',{p_id:p.id,p_idx:i,p_msg:m},()=>tell('신청했어요. 작성자가 확인하면 알려드릴게요.'));if(!x.taker&&!past(p)&&p.author!=S.me&&myRoles().includes(x.role)){x.my='wait';x.appn=(x.appn||0)+1;save();tell('체험판이라 실제로 전달되지는 않아요.')}renderBoard();renderInfo()});break}
+    case'take':{const p=post(),i=+d.i;if(!p?.parts[i]||needJoin())break;const R=myRoles(),L=p.parts.map((x,j)=>[x,j]).filter(([x])=>!x.taker&&x.my!='wait'&&x.my!='no');if(!L.some(q=>q[1]==i))break;
+      askConfirm(L.length>1?'어떤 파트에 신청할까요?':'이 파트에 신청할까요?',`의뢰: ${esc(p.title)}${L.length>1?'<br><small class="note">여러 파트를 함께 골라도 돼요.</small>':''}<div class="appick">${L.map(([x,j])=>`<label><input type="checkbox" value="${j}" ${j==i?'checked':''}><span><b>${esc(x.role)}</b> · ${esc(x.pay)}${R.includes(x.role)?'':'<small class="note">내 프로필에 없는 파트</small>'}</span></label>`).join('')}</div><label for="apMsg" style="display:block;margin:12px 0 4px">작성자에게 한마디 (선택)</label><textarea id="apMsg" maxlength="200" rows="3" style="width:100%" placeholder="경력이나 장비, 가능한 일정을 적어 보세요"></textarea><span class="askwarn">작성자가 내 프로필을 보고 파트마다 승인하면 참여가 확정돼요. 승인된 뒤에 취소하면 이 의뢰에는 12시간 동안 다시 신청할 수 없어요.</span>`,'신청하기').then(async y=>{if(!y)return;const m=$('#apMsg').value,P=[...document.querySelectorAll('#askM .appick input:checked')].map(c=>+c.value);if(!P.length)return tell('신청할 파트를 하나 이상 골라주세요.');
+        if(ONLINE){const ok=[],no=[];for(const j of P){try{await rpc('aoj_part_apply',{p_token:TOKEN,p_id:p.id,p_idx:j,p_msg:m});ok.push(p.parts[j].role)}catch(e){no.push(p.parts[j].role+': '+e.message)}}
+          await refresh().catch(()=>{});return tell((ok.length?ok.join(', ')+' 파트에 신청했어요. 작성자가 확인하면 알려드릴게요.':'')+(no.length?(ok.length?' ':'')+'신청하지 못한 파트가 있어요. '+no.join(' '):''))}
+        if(!past(p)&&p.author!=S.me){P.forEach(j=>{const x=p.parts[j];if(x.taker)return;x.my='wait';x.appn=(x.appn||0)+1});save();tell('체험판이라 실제로 전달되지는 않아요.')}renderBoard();renderInfo()});break}
     case'unapply':{const p=post(),i=+d.i,x=p?.parts[i];if(!x)break;if(ONLINE){act('aoj_part_unapply',{p_id:p.id,p_idx:i},()=>tell('신청을 취소했어요.'));break}delete x.my;x.appn=Math.max(0,(x.appn||1)-1);save();renderBoard();renderInfo();break}
     case'appOk':case'appNo':{const ok=d.act=='appOk',p=post(),i=+d.i,x=p?.parts[i],n=d.nick;if(!x)break;const others=(x.apps||[]).length-1;askConfirm(ok?`${n}님을 승인할까요?`:`${n}님의 신청을 거절할까요?`,`<b class="askpart">${esc(x.role)} · ${esc(x.pay)}</b>${ok?`승인하면 이 파트를 맡고 팀 채팅방에 들어와요.${others>0?` 다른 신청 ${others}개는 저절로 마감돼요.`:''}`:'거절하면 이 파트에는 다시 신청할 수 없어요.'}`,ok?'승인하기':'거절하기').then(y=>{if(y)act('aoj_part_decide',{p_id:p.id,p_idx:i,p_nick:n,p_ok:ok},()=>tell(ok?n+'님이 이 파트를 맡게 됐어요.':'거절했어요.'))});break}
     case'untake':if(!d.ok){const p=post(),s=p?.parts[+d.i];if(!p||!s)break;const mine=s.taker==S.me;askConfirm(mine?'참여를 취소할까요?':'이 파트를 다시 모집할까요?',mine?`<b class="askpart">${esc(s.role)} · ${esc(s.pay)}</b>올린 파일도 함께 지워져요.<span class="askwarn">취소하면 이 의뢰에는 12시간 동안 다시 신청할 수 없어요.</span>`:`<b class="askpart">${esc(s.role)} · ${esc(s.taker)}님</b>참여자를 빼고 이 파트를 다시 모집해요. 올린 파일도 함께 지워져요.`,mine?'참여 취소':'다시 모집').then(y=>{if(y){t.dataset.ok='1';t.click();delete t.dataset.ok}});break}
@@ -1778,7 +1788,7 @@ document.addEventListener('submit',e=>{
     const kind=ed?(S.users[S.me]?.kind||'player'):(document.querySelector('#jKind input:checked')||{}).value;if(!ed&&!kind)return err('아티스트인지 연주자인지 골라주세요.');
     if(!jr.length&&kind!='artist')return err('파트를 하나 이상 골라주세요.');
     let insta='',ytb='';if(!ed&&snsNeed(kind,jr)){const a=$('#jInsta').value.trim(),b=$('#jYt').value.trim();
-      if(!a&&!b){$('#jInsta').focus();return err('아티스트와 보컬은 인스타그램이나 유튜브 주소를 하나 이상 적어주세요.')}
+      if(!a&&!b){$('#jInsta').focus();return err('아티스트는 인스타그램이나 유튜브 주소를 하나 이상 적어주세요.')}
       insta=a&&instaUrl(a);if(a&&!insta){$('#jInsta').focus();return err('인스타그램 주소를 다시 확인해 주세요. 게시물 말고 계정 주소나 @계정 이름을 적어주세요.')}
       ytb=b&&ytUrl(b);if(b&&!ytb){$('#jYt').focus();return err('유튜브 주소를 다시 확인해 주세요. 채널이나 영상 주소를 그대로 붙여넣으면 됩니다.')}}
     const sex=e.target.sex.value;if(!sex)return err('성별을 골라주세요.');
