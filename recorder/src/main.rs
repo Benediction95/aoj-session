@@ -8,7 +8,9 @@ mod server;
 mod synth;
 mod tone;
 mod wav;
-#[cfg(windows)]
+#[cfg(target_os = "macos")]
+mod mac;
+#[cfg(any(windows, target_os = "macos"))]
 mod window;
 
 use crossbeam_channel::unbounded;
@@ -18,11 +20,11 @@ fn main() {
     let hub = hub::Hub::new();
     let (tx, rx) = unbounded();
     let served = server::spawn(hub.clone(), tx.clone(), fake);
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     {
         window::run(hub, tx, rx, fake, served.is_err());
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         let _ = tx;
         served.expect("port in use");

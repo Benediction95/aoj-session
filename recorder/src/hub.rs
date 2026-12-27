@@ -7,6 +7,8 @@ use std::sync::Arc;
 pub enum Out {
     Text(String),
     Bin(Vec<u8>),
+    /// 녹음한 소리 한 조각 (ch 번째 트랙의 from 부터 to 까지). 보낼 때 바로 바이트로 바꿔서 메모리를 아껴요
+    Pcm { d: Arc<Vec<Vec<f32>>>, ch: usize, from: usize, to: usize },
 }
 
 /// 화면이나 스튜디오에서 엔진으로 가는 명령

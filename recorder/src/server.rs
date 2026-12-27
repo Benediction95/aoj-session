@@ -165,6 +165,12 @@ fn flush_out(ws: &mut WebSocket<TcpStream>, orx: &crossbeam_channel::Receiver<Ou
         ws.send(match o {
             Out::Text(s) => Message::text(s),
             Out::Bin(b) => Message::binary(b),
+            Out::Pcm { d, ch, from, to } => {
+                let mut m = Vec::with_capacity(4 + (to - from) * 4);
+                m.extend([TAG_AUDIO, ch as u8, 0, 0]);
+                m.extend(d[ch][from..to].iter().flat_map(|x| x.to_le_bytes()));
+                Message::binary(m)
+            }
         })
         .ok()?;
     }

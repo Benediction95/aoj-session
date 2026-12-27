@@ -1,23 +1,25 @@
-"""윈도우에서 켜 둔 프로그램(AOJ_FAKE=1)에 스튜디오처럼 붙어서 녹음, 웹캠, 위치를 확인해요."""
+"""윈도우나 맥에서 켜 둔 프로그램(AOJ_FAKE=1)에 스튜디오처럼 붙어서 녹음, 웹캠, 위치를 확인해요."""
 import json, math, struct, sys, time
 import websocket
 
 ws = websocket.create_connection("ws://127.0.0.1:47800", origin="http://localhost:1", timeout=20)
 send = lambda **o: ws.send(json.dumps(o))
-state, takes, cur, audio, video = {}, [], None, b"", b""
+state, takes, cur, audio, video, more, lvs = {}, [], None, b"", b"", {}, []
 
 def pump(until, limit):
-    global state, cur, audio, video
+    global state, cur, audio, video, more, lvs
     end = time.time() + limit
     while time.time() < end:
         op, d = ws.recv_data()
         if op == 2:
-            if d[0] == 3: audio += d[4:]
+            if d[0] == 3 and d[1] == 0: audio += d[4:]
+            if d[0] == 3 and d[1] > 0: more[d[1]] = more.get(d[1], b"") + d[4:]
             if d[0] == 4: video += d[4:]
         elif op == 1:
             m = json.loads(d)
             if m["t"] == "state": state = m
-            if m["t"] == "take": cur, audio, video = m, b"", b""
+            if m["t"] == "tick": lvs = m["lvs"]
+            if m["t"] == "take": cur, audio, video, more = m, b"", b"", {}
             if m["t"] == "take_end":
                 takes.append((cur, audio, video)); send(t="take_ok", id=m["id"])
         if until(): return
@@ -41,6 +43,21 @@ off = max(abs(a[round((t - m["t0"]) * sr)] - tone[round(t * sr)]) for t in (2.6,
 print(f"::notice::take ok: corr={state['corr']} error={off:.6f} video={m['video']} bytes={len(v)}")
 assert off < 1e-3, "녹음 위치가 어긋남"
 assert m["video"] and len(v) == m["video"]["size"] > 10000, "웹캠 영상이 없음"
+
+# ---------- 스튜디오에서 드럼처럼 입력 여러 개를 따로 ----------
+assert "chs" not in m, "입력 하나일 때는 예전과 같아야 함"
+send(t="set", cfg={"cam": False}); send(t="inputs", chs=[0, 4, 9, 11]); pump(lambda: state.get("inputs") == [0, 4, 9, 11], 5)
+send(t="latency"); pump(lambda: state.get("phase") == "latency", 5); pump(lambda: state.get("phase") == "idle", 10)
+assert abs(state["corr"]) < 200, "여러 입력일 때 지연 재기"
+takes.clear(); send(t="record", a=1.0, b=3.0, punch=True); pump(lambda: len(lvs) == 4 and lvs[3] > 0.05, 15); pump(lambda: takes, 20)
+m, a, v = takes[0]
+assert m["chs"] == [0, 4, 9, 11] and sorted(more) == [1, 2, 3], (m, sorted(more))
+errs = []
+for k, c in enumerate(m["chs"]):
+    raw = a if k == 0 else more[k]; x = struct.unpack("<%df" % (len(raw) // 4), raw); assert len(x) == m["frames"]
+    errs.append(max(abs(x[round((t - m["t0"]) * sr)] - tone[round(t * sr)] * (1 - c * 0.05)) for t in (1.1, 1.7, 2.3, 2.9)))
+print(f"::notice::multi ok: errors={[round(e, 6) for e in errs]}")
+assert max(errs) < 1e-3, "입력이 섞였거나 위치가 어긋남"
 
 # ---------- 레코딩 룸: 드럼처럼 여러 채널 + 미디 건반 ----------
 ws.close(); time.sleep(1)
