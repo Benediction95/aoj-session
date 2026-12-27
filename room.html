@@ -126,6 +126,11 @@ label.f>*{color:var(--text);width:100%;min-width:0}
 #link{font-size:13px;padding:9px 14px;border-radius:9px;background:rgba(122,162,255,.1)}#link.bad{background:rgba(255,79,69,.13)}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:20;background:#23253c;border-radius:10px;padding:11px 18px;box-shadow:0 12px 30px rgba(0,0,0,.6);max-width:min(92vw,560px)}
 .files{display:grid;gap:6px;font-size:13px}.files a{overflow-wrap:anywhere}
+/* 가져오기 창 */
+#gP{width:min(560px,92vw);max-height:86vh;overflow:auto;border:0;border-radius:var(--r);background:var(--panel-solid);color:var(--text);padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 0 1px var(--line2)}#gP[open]{display:grid;gap:16px}#gP::backdrop{background:rgba(5,6,12,.65)}
+#gL{display:grid;gap:14px;max-height:44vh;overflow:auto}#gL fieldset{border:0;margin:0;padding:0;min-width:0}#gL legend{font-weight:700;padding:0 0 8px;line-height:24px;width:100%;display:flex;justify-content:space-between;align-items:center}#gL [data-all]{padding:1px 9px;font-size:12px}
+#gL label{display:flex;align-items:center;gap:4px;padding:8px 2px;border-top:1px solid var(--line);cursor:pointer}#gL label:hover{background:rgba(226,230,255,.04)}#gL label span{flex:1;min-width:0;overflow-wrap:anywhere}
+.dz{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px;padding:14px;border:1px dashed var(--line2);border-radius:var(--r-sm)}.dz .dim{flex:1 1 200px}#room.drop #tw,#room.drop .dz{outline:2px solid var(--amber);outline-offset:-2px}
 progress{width:100%;height:6px;accent-color:var(--amber)}
 @media(max-width:900px){#room{grid-template-columns:1fr;grid-template-rows:auto;height:auto}#main{overflow:visible}#side{border-left:0;border-top:1px solid var(--line)}#msgs{max-height:300px}#tl{touch-action:pan-x pan-y}
  .form{grid-template-columns:1fr}.inst{grid-template-columns:repeat(3,1fr)}.trk{grid-template-columns:20px 1fr auto}.trk .chs{grid-column:2/4}.trk .mts{grid-column:2/4}.trk .x{grid-row:1;grid-column:3}}
@@ -254,6 +259,6 @@ function detectTempo(buf, bpb, compound){
 
 
 </script>
-<script src="room.js?v=7"></script>
+<script src="room.js?v=8"></script>
 </body>
 </html>
