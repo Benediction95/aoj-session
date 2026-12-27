@@ -1178,7 +1178,7 @@ const RC={ws:null,st:null,phase:'idle',pos:0,at:0,sig:'',sent:false,busy:false,w
   /* 가이드가 바뀌었는지 보는 값 */
   mark(){return JSON.stringify([this.st.sr,S.bpm,S.first,S.bpb,S.bkName,S.songDirty,S.clips,S.sections,S.tr,S.stems?S.stemTr:0,S.vol,S.guideOn,S.takes.map(t=>[t.id,t.a,t.b,t.rawT0,t.fi,t.fo,t.tk]),S.mt.map(m=>[m.id,m.mute,m.vol,S.mt.length>1&&m.arm]),S.backing?S.backing.length:0,S.lat])},
   async sync(){
-    if(!this.on())throw new Error('연결되지 않았어요');if(this.busy)return this.busy;const sig=this.mark();if(sig===this.sig)return;
+    if(!this.on())throw new Error('연결되지 않았어요');/* 보내던 것이 있으면 그사이 바뀐 것까지 다시 보내요 */if(this.busy){await this.busy.catch(()=>{});return this.sync()}const sig=this.mark();if(sig===this.sig)return;
     this.busy=(async()=>{ensureCtx();const sr=this.st.sr,end=Math.max(bundleEnd(),S.backing?0:S.blankDur),len=Math.ceil(end*sr),L=trackList(end);$('#rcInfo').textContent='가이드 보내는 중';
       const oc=new OfflineAudioContext(2,len,sr);const own=S.mt.length>1&&compBuf?S.mt.filter(m=>MTB[m.id]&&!mtMute(m)):null;
       for(const t of L)if(!t.muted&&!(own?t.mt:t.label===TRK.me))await t.fill(oc);
