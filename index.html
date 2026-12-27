@@ -15,7 +15,7 @@
 <meta property="og:description" content="에이오제이 뮤직(AOJ Music)은 아티스트와 악기·보컬 세션 연주자가 의뢰를 주고받는 곳입니다. 작곡·편곡, 믹싱·마스터링, 보컬튠, 영상 편집까지 함께할 사람을 찾아보세요.">
 <meta property="og:url" content="https://aojmusic.com/">
 <meta property="og:image" content="https://aojmusic.com/assets/logo-full.png">
-<meta name="claude:search" content="AOJ Music Production은 악기·보컬 세션 연주자들이 서로 의뢰를 주고받는 게시판 체험판입니다. 로그인이나 회원가입을 하고 들어와, 가운데 구인 의뢰 게시판에서 내 파트에 참여하거나 파트별 페이와 마감기한을 정해 의뢰를 올리고 유튜브 주소와 멀티 파일을 붙이며, 오른쪽에서는 옛 미니홈피처럼 도트 그림 미니룸을 악기·가구·조명·식물 같은 수백 가지 꾸미기로 꾸밉니다. 홈페이지는 깔끔한 요즘 화면이고 천천히 흐르는 그라데이션 바탕에 테마 5가지를 고를 수 있고, 미니룸만 쿼터뷰 도트 그림입니다. 의뢰 글을 쓸 때 가이드 만들기 창에서 클릭·가이드 음원을 만들어 바로 첨부할 수 있습니다.">
+<meta name="claude:search" content="AOJ Music Production은 악기·보컬 세션 연주자들이 서로 의뢰를 주고받는 게시판 체험판입니다. 로그인이나 회원가입을 하고 들어와, 가운데 세션콜 게시판에서 내 파트에 참여하거나 파트별 페이와 마감기한을 정해 의뢰를 올리고 유튜브 주소와 멀티 파일을 붙이며, 오른쪽에서는 옛 미니홈피처럼 도트 그림 미니룸을 악기·가구·조명·식물 같은 수백 가지 꾸미기로 꾸밉니다. 홈페이지는 깔끔한 요즘 화면이고 천천히 흐르는 그라데이션 바탕에 테마 5가지를 고를 수 있고, 미니룸만 쿼터뷰 도트 그림입니다. 의뢰 글을 쓸 때 가이드 만들기 창에서 클릭·가이드 음원을 만들어 바로 첨부할 수 있습니다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard/dist/web/static/pretendard.css">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png">
@@ -297,7 +297,7 @@ dialog::backdrop{animation:fade .2s}
 <header class="hero">
   <div class="nav">
     <a class="logo rise d1" href="#board" data-home="1" aria-label="AOJ Music Production 처음으로"><img class="tile" src="assets/logo-mark.png" alt="" width="34" height="34"><span class="lt">AOJ Music Production</span></a>
-    <ul class="nav__links"><li class="rise d2"><a href="#board" data-go="board">의뢰 게시판</a></li><li class="rise d2"><a href="#done" data-go="done">완료 게시판</a></li><li class="rise d3"><a href="#members" data-go="members">회원</a></li><li class="rise d4"><a href="#room" data-go="room">마이룸</a></li><li class="rise d5"><a href="#info" data-go="info">내 정보</a></li><li class="rise d5"><a href="#guide" data-go="guide">이용 가이드</a></li></ul>
+    <ul class="nav__links"><li class="rise d2"><a href="#board" data-go="board">세션콜</a></li><li class="rise d2"><a href="#done" data-go="done">완료 게시판</a></li><li class="rise d3"><a href="#members" data-go="members">회원</a></li><li class="rise d4"><a href="#room" data-go="room">마이룸</a></li><li class="rise d5"><a href="#info" data-go="info">내 정보</a></li><li class="rise d5"><a href="#guide" data-go="guide">이용 가이드</a></li></ul>
     <div class="nav__right rise d6"><a class="glowLink" id="navRec" href="room.html">레코딩 룸</a><a class="glowLink studioLink" href="studio.html">AOJ Studio</a><div class="inbox" id="inbox" hidden><button type="button" id="inboxBtn" aria-haspopup="true" aria-expanded="false" aria-label="메시지"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg><i class="badge" id="inboxN" hidden></i></button><div class="inlist" id="inboxList" hidden></div></div><div class="bgm" id="bgm"><button type="button" id="bgmBtn" aria-expanded="false" aria-label="배경음악"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M9 3.5v11.1A3.6 3.6 0 1 0 11 18V8.2l8-1.7v6.1A3.6 3.6 0 1 0 21 16V1z"/><path class="sl" d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><div class="bgmp" id="bgmPop" hidden><b id="bgmT"></b><small id="bgmS"></small><label>소리 크기<input type="range" id="bgmV" min="0" max="1" step="0.01"></label><div class="bar"><button type="button" id="bgmN">다음 곡</button><button type="button" id="bgmOn">끄기</button></div></div></div><div class="theme" id="theme"><button type="button" id="themeBtn" aria-haspopup="true" aria-expanded="false"><i id="themeDot"></i>테마</button><ul id="themeList" hidden></ul></div><span class="who" id="who"></span></div>
   </div>
 </header>
@@ -565,15 +565,15 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 <li><b class="k">홈 화면에 추가</b> → <b class="k">추가</b>를 눌러요. (<b class="k">앱 설치</b>라고 나오면 그걸 눌러도 돼요.)</li></ol>
 </div></details>
 
-<details><summary><span class="gi">2</span>의뢰 올리기</summary><div class="gb">
-<ol><li>위쪽 메뉴에서 <b class="k">의뢰 게시판</b>으로 가서 <b class="k">의뢰하기</b>를 눌러요.</li>
+<details><summary><span class="gi">2</span>세션콜 올리기</summary><div class="gb">
+<ol><li>위쪽 메뉴에서 <b class="k">세션콜</b>로 가서 <b class="k">세션콜 올리기</b>를 눌러요.</li>
 <li><b>종류</b>를 골라요. (커버 · 싱글 · EP · 앨범)</li>
 <li><b>제목</b>과 <b>내용</b>을 써요. 곡 분위기, 원하는 느낌을 자세히 쓸수록 좋아요.</li>
 <li>곡의 <b>Key</b>와 <b>BPM</b>을 적어요. 아직 모르면 비워 둬도 돼요.</li>
 <li><b>구하는 파트와 페이</b>에서 필요한 파트를 고르고 파트마다 페이를 정해요.</li>
 <li><b>마감기한</b>을 정해요.</li>
 <li><b>참고 링크</b>에 원곡이나 레퍼런스 주소를 넣어요. 유튜브 주소면 글 안에서 바로 재생되고, 공모전 같은 다른 주소면 그 페이지로 이동해요.</li>
-<li>가이드 음원 칸과 멀티·스템 파일 칸에 파일을 끌어다 놓거나 골라서 넣고 <b class="k">의뢰 올리기</b>를 눌러요.</li></ol>
+<li>가이드 음원 칸과 멀티·스템 파일 칸에 파일을 끌어다 놓거나 골라서 넣고 <b class="k">세션콜 올리기</b>를 눌러요.</li></ol>
 <h3>신청한 사람 확인하기</h3>
 <ol><li>누가 신청하면 알림이 와요. 내 글의 <b>모집 파트</b> 아래에 신청한 사람의 정보가 나와요.</li>
 <li><b class="k">프로필 보기</b>로 마이룸과 포트폴리오를 보고, <b class="k">채팅하기</b>로 먼저 물어볼 수도 있어요.</li>
@@ -585,8 +585,8 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 <li>완성 영상의 유튜브나 인스타그램 릴스 주소를 넣고 <b class="k">완료 게시판에 올리기</b>를 누르면, 완료 게시판에 썸네일로 올라가요.</li></ol>
 </div></details>
 
-<details><summary><span class="gi">3</span>의뢰에 참여 신청하기</summary><div class="gb">
-<ol><li>의뢰 게시판에서 마음에 드는 글을 눌러요. 위쪽 파트 버튼으로 내 파트만 골라 볼 수도 있어요.</li>
+<details><summary><span class="gi">3</span>세션콜에 참여 신청하기</summary><div class="gb">
+<ol><li>세션콜에서 마음에 드는 글을 눌러요. 위쪽 파트 버튼으로 내 파트만 골라 볼 수도 있어요.</li>
 <li>구하는 파트 목록에서 내 파트 옆 <b class="k">신청하기</b>를 눌러요. 작성자에게 한마디를 남길 수도 있어요.</li>
 <li>작성자가 내 프로필을 보고 승인하거나 거절해요. 결과는 알림으로 알려드려요. 기다리는 동안 <b class="k">신청 취소</b>도 할 수 있어요.</li>
 <li>승인되면 그 의뢰의 <b>팀 채팅방</b>에 들어가요. 작성자와 다른 참여자와 바로 이야기할 수 있어요.</li>
@@ -703,7 +703,7 @@ body[data-tab=board] .inRoom,body:not([data-tab=board]) .inHome{display:none!imp
 <div id="toast" role="status" hidden></div>
 <div id="upbox" role="status" hidden></div>
 <nav class="tabs" aria-label="화면 바꾸기">
-  <button data-tab="board" aria-pressed="true">의뢰</button>
+  <button data-tab="board" aria-pressed="true">세션콜</button>
   <button data-tab="done" aria-pressed="false">완료</button>
   <button data-tab="members" aria-pressed="false">회원</button>
   <button data-tab="room" aria-pressed="false">마이룸</button>
@@ -1379,7 +1379,7 @@ function renderBoard(){
   const el=$('#board');el.classList.remove('anim');if(ANIM){void el.offsetWidth;el.classList.add('anim')}ANIM=false;
   if(PV.f&&!(view.name=='write'&&draftFiles.includes(PV.f)||view.name=='post'&&PV.f.aojPost==view.id))pvStop();if(GL.post&&(view.name!='post'||view.id!=GL.post))glClear();
   if(view.name=='write'){const E=view.edit?S.posts.find(x=>x.id==view.edit):null;if(view.edit&&(!E||E.author!=S.me||E.done)){view=E?{name:'post',id:E.id}:{name:'list'};return renderBoard()}
-    el.innerHTML=`<h2>${E?'의뢰 글 고치기':'의뢰하기'}</h2><form class="form" id="wForm">
+    el.innerHTML=`<h2>${E?'세션콜 고치기':'세션콜 올리기'}</h2><form class="form" id="wForm">
     <label>종류</label><div class="seg">${TYPES.map((k,i)=>`<label><input type="radio" name="type" value="${k}" ${(E?E.type==k:!i)?'checked':''}>${k}</label>`).join('')}</div>
     <label for="wTitle">제목</label><input id="wTitle" maxlength="60" required value="${E?esc(E.title):''}">
     <label for="wBody">내용</label><textarea id="wBody" rows="6" maxlength="2000" required placeholder="곡 분위기, 템포, 원하는 연주를 적어주세요">${E?esc(E.body):''}</textarea>
@@ -1398,7 +1398,7 @@ function renderBoard(){
     <div class="bar" style="margin-top:8px"><button type="button" data-act="guideOpen">가이드 만들기</button><span class="note" id="wGuideNote">AOJ Studio가 열려요. 원곡으로 메트로놈·가이드 보이스·악기별 트랙을 만들어 바로 첨부할 수 있어요.</span></div>
     <p class="note">${DRIVE?(E?'저장하면 새로 고른 파일이 구글드라이브의 이 의뢰 폴더에 올라가요.':'의뢰를 올리면 구글드라이브에 이 의뢰의 폴더가 생기고, 첨부 파일이 그 안에 저장돼요.'):'지금은 파일 이름과 크기만 글에 남아요. 구글드라이브를 연결하면 AOJ Session 폴더에 저장됩니다.'}</p>
     <p class="err" id="wErr" role="alert"></p>
-    <div class="bar"><span class="sp"></span>${E?`<button type="button" data-act="open" data-id="${E.id}">취소</button><button class="main">고친 내용 저장</button>`:`<button type="button" data-act="list">취소</button><button class="main">의뢰 올리기</button>`}</div></form>`;
+    <div class="bar"><span class="sp"></span>${E?`<button type="button" data-act="open" data-id="${E.id}">취소</button><button class="main">고친 내용 저장</button>`:`<button type="button" data-act="list">취소</button><button class="main">세션콜 올리기</button>`}</div></form>`;
     drawParts();drawDraft();drawOld();return;
   }
   if(view.name=='post'){
@@ -1438,10 +1438,10 @@ function renderBoard(){
     pvUi();return;
   }
   const R=myRoles(),rows=S.posts.filter(p=>(filt.part=='전체'||p.parts.some(s=>s.role==filt.part))&&(!filt.mine||p.parts.some(s=>R.includes(s.role)&&!s.taker&&!past(p)&&!p.done))).sort((a,b)=>b.t-a.t);
-  el.innerHTML=`<div class="bar"><h2 style="margin:0">구인 의뢰 게시판</h2><span class="sp"></span>${FLAGS.admin&&ONLINE?'<button data-act="ntNew">공지 쓰기</button>':''}<button class="main" data-act="write">의뢰하기</button></div>
+  el.innerHTML=`<div class="bar"><h2 style="margin:0">세션콜</h2><span class="sp"></span>${FLAGS.admin&&ONLINE?'<button data-act="ntNew">공지 쓰기</button>':''}<button class="main" data-act="write">세션콜 올리기</button></div>
   ${noticesHtml()}
   <div class="bar">${['전체',...PARTS].map(k=>`<button class="chip" data-part="${k}" aria-pressed="${filt.part==k}">${k}</button>`).join('')}<button class="chip" data-mine="1" aria-pressed="${filt.mine}">내 파트 모집 중만</button></div>
-  ${listHtml(rows,'이 조건에 맞는 의뢰가 아직 없어요. 첫 의뢰를 올려보세요.')}`;
+  ${listHtml(rows,'이 조건에 맞는 세션콜이 아직 없어요. 첫 세션콜을 올려보세요.')}`;
 }
 function drawParts(){const el=$('#wParts');if(!el)return;el.innerHTML=draftParts.map((s,i)=>s.taker?`<div class="prow locked"><span><b>${esc(s.role)}</b> · ${esc(s.pay)}</span><span class="note">${esc(s.taker)}님 참여 중이라 그대로 둬요</span></div>`:`<div class="prow"><select data-pr="${i}" aria-label="파트">${PARTS.map(k=>`<option ${k==s.role?'selected':''}>${k}</option>`).join('')}</select>
   <select data-pp="${i}" aria-label="페이">${paysFor(s.role).map(k=>`<option ${k==s.pay?'selected':''}>${k}</option>`).join('')}</select>${draftParts.length>1?`<button type="button" data-act="rmPart" data-i="${i}">빼기</button>`:''}</div>`).join('')+`<button type="button" data-act="addPart">파트 더 추가</button>`}
