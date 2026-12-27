@@ -297,7 +297,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
     </div>
     <div id="sepBox" class="sub" hidden>
       <h3>악기별로 나누기</h3>
-      <p class="k" style="margin:0 0 8px">인공지능이 원곡을 보컬, 드럼, 베이스, 기타, 건반, 그 밖의 소리 6가지로 나눠서 위 트랙에 따로 띄워요. 내 악기 트랙의 M을 눌러 빼고 녹음하면 돼요.</p>
+      <p class="k" style="margin:0 0 8px">인공지능이 원곡을 드럼(Drum), 베이스(Bass), 건반(Key), 기타(Guitar), 보컬(Vocal), 그 밖의 소리(Other) 6가지로 나눠서 위 트랙에 따로 띄워요. 내가 칠 악기 트랙의 M을 눌러 빼고 녹음하면 돼요.</p>
       <div class="row"><button class="pri" id="bSep">6가지로 나누기</button><button id="bUnsep" hidden>나누기 전 음원으로 되돌리기</button></div>
       <div class="prog" id="sepProg"><i></i></div>
       <p class="k" id="sepInfo">처음 한 번은 인공지능 모델을 받아요. 그래픽 카드를 쓸 수 있으면 약 285MB, 아니면 약 136MB예요. 다음부터는 바로 시작돼요.</p>
@@ -393,7 +393,7 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
     <h3>파일 받기</h3>
     <div class="row"><button id="bWavMix">섞은 소리 받기 (wav)</button><button id="bWavMe">내 악기만 받기 (wav)</button></div>
     <div class="row"><button class="pri" id="bZip">트랙 전부 묶어서 받기 (zip)</button></div>
-    <p class="note mixnote">위 트랙에 올라간 소리를 자르고 옮긴 그대로, 트랙마다 파일 하나씩 묶어서 받아요. 모두 24비트, 48000Hz wav이고 길이가 같아요. DAW 빠르기를 파일 이름에 적힌 BPM으로, 박자를 이 곡과 같게 맞추고 1마디 맨 앞에 올리면 예비 마디 한 마디 뒤에 곡의 1마디가 마디 선에 맞게 시작해요. M으로 꺼 둔 트랙도 빠짐없이 들어가고, 트랙 크기는 그대로 들어가요. 가이드 보이스는 파트를 만들었을 때만 들어가요.</p>
+    <p class="note mixnote">위 트랙에 올라간 소리를 자르고 옮긴 그대로, 트랙마다 파일 하나씩 묶어서 받아요. 모두 24비트, 48000Hz wav이고 길이가 같아요. DAW 빠르기를 파일 이름에 적힌 BPM으로, 박자를 이 곡과 같게 맞추고 1마디 맨 앞에 올리면 예비 마디 한 마디 뒤에 곡의 1마디가 마디 선에 맞게 시작해요. M으로 꺼 둔 트랙도 빠짐없이 들어가고, 트랙 크기는 그대로 들어가요. 가이드 보이스는 파트를 만들었을 때만 들어가요. 파일 이름은 Drum, Bass, Key, Guitar, Vocal, Other, Click, Guide Voice 순서의 영어이고, 나누지 않은 음원은 Song, 내 녹음은 My Inst예요.</p>
     <div class="stepfoot inl"><span class="sp2"></span><button class="pri next" data-next="4">다음: Edit Video</button></div>
 
     </div>
@@ -959,8 +959,8 @@ const RC={ws:null,st:null,phase:'idle',pos:0,at:0,sig:'',sent:false,busy:false,w
   async sync(){
     if(!this.on())throw new Error('연결되지 않았어요');if(this.busy)return this.busy;const sig=this.mark();if(sig===this.sig)return;
     this.busy=(async()=>{ensureCtx();const sr=this.st.sr,end=Math.max(bundleEnd(),S.backing?0:S.blankDur),len=Math.ceil(end*sr),L=trackList(end);$('#rcInfo').textContent='가이드 보내는 중';
-      const oc=new OfflineAudioContext(2,len,sr);for(const t of L)if(!t.muted&&t.label!=='내 악기')await t.fill(oc);
-      const mt=L.find(t=>t.label==='내 악기'&&!t.muted);let me=null;if(mt){const mc=new OfflineAudioContext(1,len,sr);await mt.fill(mc);me=(await mc.startRendering()).getChannelData(0)}
+      const oc=new OfflineAudioContext(2,len,sr);for(const t of L)if(!t.muted&&t.label!==TRK.me)await t.fill(oc);
+      const mt=L.find(t=>t.label===TRK.me&&!t.muted);let me=null;if(mt){const mc=new OfflineAudioContext(1,len,sr);await mt.fill(mc);me=(await mc.startRendering()).getChannelData(0)}
       if(S.guideOn&&S.stems)for(const k of STEMS6)if(S.stems[k]&&trOf('st:'+k).mute)clipsInto(oc,S.stems[k],.35);
       const b=await oc.startRendering(),l=b.getChannelData(0),rr=b.getChannelData(1);let pk=0;for(let i=0;i<len;i++){const m=me?me[i]:0;pk=Math.max(pk,Math.abs(l[i]),Math.abs(rr[i]),Math.abs(l[i]+m),Math.abs(rr[i]+m))}const g=pk>.97?.97/pk:1;
       const title=S.bkName?baseName():'메트로놈',done=new Promise((res,rej)=>{this.wait={res,rej,tag:title}});done.catch(()=>{});
@@ -1092,13 +1092,15 @@ function pvLoop(){
 /* ---------- 시간 줄 ---------- */
 const tl=$('#tl'),tc=tl.getContext('2d');
 S.v0=0;S.pps=10;
+const TRK={bk:'Song',me:'My Inst',metro:'Click',gv:'Guide Voice'};
 let AUD=[],RUL=24,SECY,SECH,METY,METH,GVY,GVH,L1,LH,L2,SUBY,TH;let LANES=[];
 function relayout(){const z=S.vz||1;SECY=RUL;SECH=Math.round(28*Math.min(z,1.3));METY=SECY+SECH;METH=Math.round(30*Math.min(z,1.4));GVY=METY+METH;GVH=Math.round(30*Math.min(z,1.4));L1=GVY+GVH;const sh=Math.max(24,Math.round(36*z));AUD=S.stems?STEMS6.map((k,i)=>({k,y:L1+i*sh,h:sh})):[{k:null,y:L1,h:Math.round(58*z)}];LH=AUD.reduce((a,l)=>a+l.h,0);L2=L1+LH;const MEH=Math.round(58*z);SUBY=L2+MEH+4;TH=SUBY+24;
-  LANES=[{id:'ruler',y:0,h:RUL,name:''},{id:'sec',y:SECY,h:SECH,name:'파트 구분',c:'#c9a7ff'},{id:'metro',y:METY,h:METH,name:'메트로놈',c:'#e2e5f5',mute:1,vol:1},{id:'gv',y:GVY,h:GVH,name:'가이드 보이스',c:'#b48cff',mute:1,vol:1},...(S.stems?AUD.map(l=>({id:'st:'+l.k,y:l.y,h:l.h,name:STEM6_NAME[l.k],c:STEM6_COL[l.k],mute:1,vol:1})):[{id:'bk',y:L1,h:LH,name:'음원',c:'#7d8796',mute:1,vol:1}]),{id:'me',y:L2,h:MEH+4,name:'내 악기',c:'#7aa2ff',mute:1,vol:1},{id:'sub',y:SUBY,h:TH-SUBY,name:'자막',c:'#93b3ff'}];
+  LANES=[{id:'ruler',y:0,h:RUL,name:''},{id:'sec',y:SECY,h:SECH,name:'파트 구분',c:'#c9a7ff'},{id:'metro',y:METY,h:METH,name:TRK.metro,c:'#e2e5f5',mute:1,vol:1},{id:'gv',y:GVY,h:GVH,name:TRK.gv,c:'#b48cff',mute:1,vol:1},...(S.stems?AUD.map(l=>({id:'st:'+l.k,y:l.y,h:l.h,name:STEM6_NAME[l.k],c:STEM6_COL[l.k],mute:1,vol:1})):[{id:'bk',y:L1,h:LH,name:TRK.bk,c:'#7d8796',mute:1,vol:1}]),{id:'me',y:L2,h:MEH+4,name:TRK.me,c:'#7aa2ff',mute:1,vol:1},{id:'sub',y:SUBY,h:TH-SUBY,name:'자막',c:'#93b3ff'}];
   if(typeof tl!=='undefined'&&tl)tl.style.height=TH+'px';if(typeof renderHeads==='function'&&document.getElementById('tlHeads'))renderHeads()}
 relayout();
-const STEMS6=['vocals','drums','bass','guitar','piano','other'];
-const STEM6_NAME={vocals:'보컬',drums:'드럼',bass:'베이스',guitar:'기타',piano:'건반',other:'그 밖의 소리'};
+/* 화면과 받는 파일의 트랙 순서와 이름. 한글 파일 이름은 다른 프로그램에서 깨질 수 있어 영어로 써요 */
+const STEMS6=['drums','bass','piano','guitar','vocals','other'];
+const STEM6_NAME={drums:'Drum',bass:'Bass',piano:'Key',guitar:'Guitar',vocals:'Vocal',other:'Other'};
 const STEM6_COL={vocals:'#ff9ab1',drums:'#ff9a6b',bass:'#c9a7ff',guitar:'#7fd8a6',piano:'#93b3ff',other:'#8f92ad'};
 const MODEL_ORDER=['drums','bass','other','vocals','guitar','piano'];
 const SEC_NAMES=['Intro','Verse','Pre Chorus','Chorus','Bridge','Interlude','Instrumental','Solo','Tag','Ending','Outro','Hits','Build','Break','Drums In','All In'];
@@ -1253,13 +1255,13 @@ async function renderTrack(len,fill){const oc=new OfflineAudioContext(2,len,4800
 function clipsInto(oc,buf,gain,off=0){const g=oc.createGain();g.gain.value=gain;g.connect(oc.destination);for(const c of S.clips){if(c.off>=buf.duration)continue;const s=oc.createBufferSource();s.buffer=buf;s.connect(g);s.start(c.at+off,c.off,Math.min(c.len,buf.duration-c.off))}}
 /* off: 곡의 0초를 이만큼(초) 뒤에 둠. 0보다 크면 메트로놈이 예비 마디부터 쳐요 */
 function trackList(end,off=0){const L=[];
-  if(S.bpm){const sub=S.tr.metro.sub||1,st=beatSec()/sub;L.push({label:'메트로놈',muted:S.tr.metro.mute,fill:oc=>{const g=oc.createGain();g.gain.value=S.tr.metro.vol;g.connect(oc.destination);
-    for(let k=off>0?-S.bpb*sub:0;;k++){const t=S.first+k*st+off;if(t>=end+off)break;if(t<-.001)continue;const t1=Math.max(0,t),onB=k%sub===0,acc=onB&&(k/sub)%S.bpb===0,lv=onB?1:.45,o=oc.createOscillator(),e=oc.createGain();o.frequency.value=acc?1760:lv<1?900:1100;e.gain.setValueAtTime(0,t1);e.gain.linearRampToValueAtTime((acc?.5:.3)*lv,t1+.001);e.gain.exponentialRampToValueAtTime(.0001,t1+.05);o.connect(e);e.connect(g);o.start(t1);o.stop(t1+.06)}}})}
-  if(S.sections.length)L.push({label:'가이드 보이스',muted:S.tr.gv.mute,fill:oc=>{const g=oc.createGain();g.gain.value=S.tr.gv.vol;g.connect(oc.destination);
-    for(const e of guidePlan()){const v=e.v?gvVoice('n',e.v):gvVoice('c',e.n);if(!v)continue;const s=oc.createBufferSource();s.buffer=v.buf;let rate=1;if(e.fit){rate=Math.max(1,Math.min(1.15,v.buf.duration/(beatSec()*.92)))}s.playbackRate.value=rate;s.connect(g);s.start(Math.max(0,e.t+off-v.pre/rate))}}});
   if(S.stems){for(const k of STEMS6){const t=trOf('st:'+k);if(!S.stems[k])continue;L.push({label:STEM6_NAME[k],muted:t.mute,fill:oc=>clipsInto(oc,S.stems[k],t.vol||1,off)})}}
-  else if(S.bkSrc)L.push({label:'음원',muted:S.tr.bk.mute,fill:oc=>clipsInto(oc,S.bkSrc,dbToG(S.vol.bk),off)});
-  if(compBuf)L.push({label:'내 악기',muted:S.tr.me.mute,fill:oc=>{const g=oc.createGain();g.gain.value=dbToG(S.vol.me);g.connect(oc.destination);const s=oc.createBufferSource();s.buffer=compBuf;s.connect(g);s.start(off)}});
+  else if(S.bkSrc)L.push({label:TRK.bk,muted:S.tr.bk.mute,fill:oc=>clipsInto(oc,S.bkSrc,dbToG(S.vol.bk),off)});
+  if(S.bpm){const sub=S.tr.metro.sub||1,st=beatSec()/sub;L.push({label:TRK.metro,muted:S.tr.metro.mute,fill:oc=>{const g=oc.createGain();g.gain.value=S.tr.metro.vol;g.connect(oc.destination);
+    for(let k=off>0?-S.bpb*sub:0;;k++){const t=S.first+k*st+off;if(t>=end+off)break;if(t<-.001)continue;const t1=Math.max(0,t),onB=k%sub===0,acc=onB&&(k/sub)%S.bpb===0,lv=onB?1:.45,o=oc.createOscillator(),e=oc.createGain();o.frequency.value=acc?1760:lv<1?900:1100;e.gain.setValueAtTime(0,t1);e.gain.linearRampToValueAtTime((acc?.5:.3)*lv,t1+.001);e.gain.exponentialRampToValueAtTime(.0001,t1+.05);o.connect(e);e.connect(g);o.start(t1);o.stop(t1+.06)}}})}
+  if(S.sections.length)L.push({label:TRK.gv,muted:S.tr.gv.mute,fill:oc=>{const g=oc.createGain();g.gain.value=S.tr.gv.vol;g.connect(oc.destination);
+    for(const e of guidePlan()){const v=e.v?gvVoice('n',e.v):gvVoice('c',e.n);if(!v)continue;const s=oc.createBufferSource();s.buffer=v.buf;let rate=1;if(e.fit){rate=Math.max(1,Math.min(1.15,v.buf.duration/(beatSec()*.92)))}s.playbackRate.value=rate;s.connect(g);s.start(Math.max(0,e.t+off-v.pre/rate))}}});
+  if(compBuf)L.push({label:TRK.me,muted:S.tr.me.mute,fill:oc=>{const g=oc.createGain();g.gain.value=dbToG(S.vol.me);g.connect(oc.destination);const s=oc.createBufferSource();s.buffer=compBuf;s.connect(g);s.start(off)}});
   return L}
 async function makeBounce(L,len){const on=L.filter(t=>!t.muted);if(!on.length)return null;busy(true,'바운스 만드는 중…');await nextFrame();
   const b=await renderTrack(len,async oc=>{for(const t of on)await t.fill(oc)});let pk=0;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>pk)pk=a}}
@@ -1271,9 +1273,9 @@ async function bundleTracks(toHost){
   if(!files.length){busy(false);toast('받을 트랙이 없어요.');return}
   const noGv=!S.sections.length;
   if(toHost){const bounce=await makeBounce(L,len);busy(true,'zip 파일로 묶는 중…');await nextFrame();const zip=makeZip(files);busy(false);
-    const out=[];if(bounce)out.push({name:base+' 가이드 바운스 24bit 48kHz.wav',blob:new Blob([bounce],{type:'audio/wav'}),kind:'guide'});out.push({name:base+' 멀티 24bit 48kHz.zip',blob:zip,kind:'multi'});
+    const out=[];if(bounce)out.push({name:base+' Guide Bounce 24bit 48kHz.wav',blob:new Blob([bounce],{type:'audio/wav'}),kind:'guide'});out.push({name:base+' Multi 24bit 48kHz.zip',blob:zip,kind:'multi'});
     try{toHost.postMessage({type:'aoj-guide-files',files:out},location.origin);toast(`${bounce?'바운스는 가이드 음원으로, ':''}트랙 ${files.length}개 zip은 멀티·스템으로 의뢰 글에 붙였어요. AOJ Music Production 창으로 돌아가 확인하세요.`,6500)}catch(e){toast('AOJ Music Production 창을 찾지 못했어요. 그 창이 열려 있는지 확인해 주세요.',6000)}return}
-  busy(true,'zip 파일로 묶는 중…');await nextFrame();save(makeZip(files),base+' 트랙 24bit 48kHz.zip');busy(false);toast(`트랙 ${files.length}개를 zip 하나로 받았어요. DAW 빠르기를 ${S.bpm} BPM으로 맞추고 1마디 맨 앞에 올리세요.${noGv?' 파트를 만들지 않아서 가이드 보이스는 빠졌어요.':''}`,6500)}
+  busy(true,'zip 파일로 묶는 중…');await nextFrame();save(makeZip(files),base+' Tracks 24bit 48kHz.zip');busy(false);toast(`트랙 ${files.length}개를 zip 하나로 받았어요. DAW 빠르기를 ${S.bpm} BPM으로 맞추고 1마디 맨 앞에 올리세요.${noGv?' 파트를 만들지 않아서 가이드 보이스는 빠졌어요.':''}`,6500)}
 (()=>{const host=(window.opener&&!window.opener.closed)?window.opener:(window.parent!==window?window.parent:null);if(!host)return;
   const b=document.createElement('button');b.id='bAttach';b.className='pri';b.textContent='의뢰 글에 첨부하기';b.style.marginLeft='auto';const bk=document.querySelector('a.back');bk.before(b);
   b.onclick=()=>{if(host.closed){toast('AOJ Music Production 창이 닫혀 있어요.');return}bundleTracks(host).catch(e=>{console.error(e);busy(false);toast('트랙 파일을 만들지 못했어요.')})};
@@ -1359,7 +1361,7 @@ const GX={ready:false,sent:false,frame:null};
 function mixOpen(){const f=$('#gxFrame');if(f.getAttribute('src')==='about:blank'){f.src='genesis.html';$('#mixInfo').textContent='제네시스를 여는 중…'}else if(GX.ready&&!GX.sent)mixSend()}
 async function mixSend(){if(!GX.ready){toast('제네시스가 아직 열리는 중이에요. 잠시 뒤 다시 눌러 주세요.');return}
   if(!ctx||(!S.backing&&!compBuf&&!S.stems)){$('#mixInfo').textContent='먼저 1단계에서 음원을 넣거나 2단계에서 녹음해 주세요.';return}
-  if(T.playing)stop();const end=bundleEnd(),SRm=44100,len=Math.ceil(end*SRm),L=trackList(end).filter(t=>t.label!=='메트로놈'&&t.label!=='가이드 보이스'),tracks=[],tr=[];
+  if(T.playing)stop();const end=bundleEnd(),SRm=44100,len=Math.ceil(end*SRm),L=trackList(end).filter(t=>t.label!==TRK.metro&&t.label!==TRK.gv),tracks=[],tr=[];
   for(const t of L){busy(true,`제네시스로 보낼 트랙 만드는 중… ${t.label}`);await nextFrame();const oc=new OfflineAudioContext(2,len,SRm);await t.fill(oc);const b=await oc.startRendering();
     const chs=[b.getChannelData(0).slice(),b.getChannelData(1).slice()];tracks.push({name:t.label,chs});tr.push(chs[0].buffer,chs[1].buffer)}
   busy(false);if(!tracks.length){$('#mixInfo').textContent='보낼 트랙이 없어요.';return}
@@ -1376,8 +1378,8 @@ addEventListener('message',e=>{const f=$('#gxFrame');if(!f||e.source!==f.content
   else if(d.type==='aoj-mix-master'&&d.L&&d.R){ensureCtx();const b=ctx.createBuffer(2,d.L.length,d.sr||48000);b.copyToChannel(d.L,0);b.copyToChannel(d.R,1);S.mastered=b;mixShow(d);toast('마스터를 스튜디오에 적용했어요.',3500)}});
 /* ---------- 악보 (가이드 아멘 리드시트) ---------- */
 const SHT={ready:false,open:false,last:null,timer:null};
-const SHT_ID={'bk':'음원','me':'내 악기'};
-function sheetTracks(){const L=[];if(S.stems)STEMS6.forEach(k=>{if(S.stems[k])L.push({id:'st:'+k,name:STEM6_NAME[k],type:'audio'})});else if(S.bkSrc)L.push({id:'bk',name:'음원',type:'backing'});if(compBuf)L.push({id:'me',name:'내 악기',type:'audio'});return L}
+const SHT_ID={bk:TRK.bk,me:TRK.me};
+function sheetTracks(){const L=[];if(S.stems)STEMS6.forEach(k=>{if(S.stems[k])L.push({id:'st:'+k,name:STEM6_NAME[k],type:'audio'})});else if(S.bkSrc)L.push({id:'bk',name:TRK.bk,type:'backing'});if(compBuf)L.push({id:'me',name:TRK.me,type:'audio'});return L}
 function keyFifthsOf(k){if(!k)return 0;const t=k.m==='M'?k.t:(k.t+3)%12;return({0:0,7:1,2:2,9:3,4:4,11:5,6:6,5:-1,10:-2,3:-3,8:-4,1:-5})[t]??0}
 function sheetPayload(){const bs=barSec(),end=contentEnd();
   return{type:'aoj-sheet-open',bpm:S.bpm,bpb:S.bpb,title:S.bkName?baseName():'',keyFifths:keyFifthsOf(S.key),sheet:S.sheet||null,
@@ -1400,8 +1402,8 @@ addEventListener('message',async e=>{const f=$('#sheetFrame');if(!f||e.source!==
       for(let i=0;i<out.length;i++)out[i]=(L[s0+i]+Rr[s0+i])*.5;f.contentWindow.postMessage({type:'aoj-sheet-audio-data',id:d.id,sr,data:out},location.origin,[out.buffer])}
     catch(err){console.error(err);f.contentWindow.postMessage({type:'aoj-sheet-audio-data',id:d.id,data:null},location.origin)}}});
 $('#bZip').onclick=()=>bundleTracks().catch(e=>{console.error(e);busy(false);toast('트랙 파일을 만들지 못했어요. 곡이 너무 길면 메모리가 모자랄 수 있어요.')});
-$('#bWavMix').onclick=async()=>{if(!ctx||(!S.backing&&!compBuf)){toast('먼저 음원을 넣거나 녹음해 주세요.');return}busy(true,'소리를 섞는 중…');await nextFrame();const b=await renderMix(0,contentEnd(),false);save(encodeWAV(b),baseName()+' 커버.wav');busy(false)};
-$('#bWavMe').onclick=async()=>{if(!compBuf){toast('먼저 녹음해 주세요.');return}busy(true,'내 악기 소리를 만드는 중…');await nextFrame();const b=await renderMix(0,contentEnd(),true);save(encodeWAV(b),baseName()+' 내 악기.wav');busy(false)};
+$('#bWavMix').onclick=async()=>{if(!ctx||(!S.backing&&!compBuf)){toast('먼저 음원을 넣거나 녹음해 주세요.');return}busy(true,'소리를 섞는 중…');await nextFrame();const b=await renderMix(0,contentEnd(),false);save(encodeWAV(b),baseName()+' Cover.wav');busy(false)};
+$('#bWavMe').onclick=async()=>{if(!compBuf){toast('먼저 녹음해 주세요.');return}busy(true,'내 악기 소리를 만드는 중…');await nextFrame();const b=await renderMix(0,contentEnd(),true);save(encodeWAV(b),baseName()+' My Inst.wav');busy(false)};
 
 /* ---------- 자막 ---------- */
 let subEdit=null;
