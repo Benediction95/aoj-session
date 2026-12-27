@@ -3,7 +3,7 @@
 'use strict';
 const SB={url:'https://xjteuuudirzoweqchjwb.supabase.co',key:'sb_publishable_jdWYGxzr0wYhAh6rHbAXcg_EdU_EFrV'};
 const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};
-const APP_URL='https://github.com/Benediction95/aoj-session/releases/latest/download/AOJ-Recorder.exe';
+const MAC=/^Mac/.test(navigator.platform)&&!(navigator.maxTouchPoints>1),APP_URL='https://github.com/Benediction95/aoj-session/releases/latest/download/'+(MAC?'AOJ-Recorder-Mac.dmg':'AOJ-Recorder.exe');
 const ROLE={director:'디렉터',player:'연주자',viewer:'관전'},$=q=>document.querySelector(q),sleep=t=>new Promise(r=>setTimeout(r,t));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mem={get(k,d){try{return JSON.parse(localStorage.getItem('aoj-room-'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('aoj-room-'+k,JSON.stringify(v))}catch(e){}}};
@@ -358,7 +358,7 @@ const W={s:null,
   draw(force){const st=HUB.raw,box=$('#wz');if(!box||!st)return;const a=document.activeElement;if(!force&&a&&box.contains(a)&&/INPUT|SELECT/.test(a.tagName)&&a.id!='wH')return;
     const c=st.cfg,h=st.hosts.find(x=>x.name==c.host)||st.hosts[0]||{inputs:[],outputs:[]},o=(L,v)=>L.map(x=>`<option ${x==v?'selected':''}>${esc(x)}</option>`).join(''),s=this.s,bad=s&&this.bad(),num=(v,i,j)=>`<select data-ch="${i},${j}" aria-label="입력 번호">${Array.from({length:Math.max(st.in_ch,v)},(_,k)=>`<option value="${k+1}" ${k+1==v?'selected':''}>입력 ${k+1}</option>`).join('')}</select>`;
     box.innerHTML=`<div class="card"><h2>1. 소리 장치</h2><div class="form">
-      <label class="f">연결 방식<select id="wH">${st.hosts.map(x=>`<option value="${esc(x.name)}" ${x.name==c.host?'selected':''}>${esc(x.name=='ASIO'?'ASIO (지연이 가장 짧아요)':x.name=='WASAPI'?'윈도우 기본':x.name)}</option>`).join('')}</select></label>
+      <label class="f">연결 방식<select id="wH">${st.hosts.map(x=>`<option value="${esc(x.name)}" ${x.name==c.host?'selected':''}>${esc(x.name=='ASIO'?'ASIO (지연이 가장 짧아요)':x.name=='WASAPI'?'윈도우 기본':x.name=='COREAUDIO'?'맥 기본 (Core Audio)':x.name)}</option>`).join('')}</select></label>
       <label class="f">인터페이스 입력<select id="wI">${o(h.inputs.map(x=>x.name),c.input)}</select></label>
       <label class="f">듣는 곳<select id="wO">${o(h.outputs.map(x=>x.name),c.output)}</select></label>
       <label class="f">내 연주 소리<select id="wM"><option value="0">인터페이스에서 바로 듣기</option><option value="1" ${c.monitor==1?'selected':''}>울림만 더해서 듣기</option><option value="2" ${c.monitor==2?'selected':''}>프로그램으로 듣기</option></select></label></div>
@@ -383,7 +383,7 @@ const W={s:null,
     else if(q.add){let c=Math.max(0,...s.tracks.flatMap(t=>t.ch));s.tracks.push({name:'트랙 '+(s.tracks.length+1),ch:q.add==1?[c+1]:[c+1,c+2]});this.apply()}
     else if(b.id=='wGo')this.go(b)},
   async go(b){b.disabled=true;b.textContent='준비하는 중';try{this.save();await HUB.audio();HUB.in=true;ui();HUB.msg(HUB.raw);HUB.send({t:'air',on:true});beat();sigLoop();HUB.send({t:'state'});await restoreGuide()}catch(e){console.warn(e);HUB.in=false;tell('들어가지 못했어요. '+(e.message||''));wizard()}}};
-async function wizard(){/* 세팅하는 동안에는 아직 방에 없는 것으로 보이게 */rpc('aoj_rec_beat',{p_room:R.id,p_after:R.last,p_leave:true}).catch(()=>{});$('#app').innerHTML=`<div class="page set"><div><h1>연주자 입력 세팅</h1><p class="dim" style="margin-top:6px">세팅은 내 계정에 저장돼요. 다른 컴퓨터에서 로그인해도 그대로 나와요.</p></div><div id="wz" style="display:grid;gap:16px"><div class="card"><h2>AOJ Recorder 연결</h2><p class="dim">녹음은 이 컴퓨터의 AOJ Recorder가 해요. 프로그램을 켠 다음 연결하세요. 크롬이 이 기기의 앱에 연결해도 되는지 물으면 허용을 눌러 주세요.</p><div class="row"><button class="pri big" id="wC">연결하기</button><a href="${APP_URL}">AOJ Recorder 받기 (윈도우)</a></div></div></div></div>`;
+async function wizard(){/* 세팅하는 동안에는 아직 방에 없는 것으로 보이게 */rpc('aoj_rec_beat',{p_room:R.id,p_after:R.last,p_leave:true}).catch(()=>{});$('#app').innerHTML=`<div class="page set"><div><h1>연주자 입력 세팅</h1><p class="dim" style="margin-top:6px">세팅은 내 계정에 저장돼요. 다른 컴퓨터에서 로그인해도 그대로 나와요.</p></div><div id="wz" style="display:grid;gap:16px"><div class="card"><h2>AOJ Recorder 연결</h2><p class="dim">녹음은 이 컴퓨터의 AOJ Recorder가 해요. 프로그램을 켠 다음 연결하세요. 크롬이 이 기기의 앱에 연결해도 되는지 물으면 허용을 눌러 주세요.</p><div class="row"><button class="pri big" id="wC">연결하기</button><a href="${APP_URL}">AOJ Recorder 받기 (${MAC?'맥':'윈도우'})</a></div>${MAC?'<p class="dim">맥에서 처음 열 때는 AOJ Recorder를 응용 프로그램 폴더로 옮겨 한 번 연 다음, 시스템 설정의 개인정보 보호 및 보안 맨 아래쪽에서 "그래도 열기"를 누르세요. 마이크 사용을 물으면 허용을 눌러 주세요. 연결은 크롬에서 해 주세요.</p>':''}</div></div></div>`;
   const box=$('#wz');box.onclick=box.onchange=e=>{if(e.target.id=='wC')return e.type=='click'&&join1();if(HUB.raw)W.ev(e)};
   const join1=async()=>{const b=$('#wC');b.disabled=true;b.textContent='연결하는 중';try{await HUB.connect();if(!R)return;const[x,y]=HUB.raw.ver.split('.').map(Number);if(x==0&&y<4){HUB.close();throw new Error('ver')}const v=PR.d.dev,c=HUB.raw.cfg,h=v&&HUB.raw.hosts.find(x=>x.name==v.host),has=(L,n)=>L.some(x=>x.name==n);
       if(h&&has(h.inputs,v.input)&&has(h.outputs,v.output)&&(c.host!=v.host||c.input!=v.input||c.output!=v.output))HUB.send({t:'set',cfg:{host:v.host,input:v.input,output:v.output}});if(v)HUB.send({t:'set',cfg:{...(v.tone!=null?{tone:v.tone}:{}),...(v.midi&&HUB.raw.midis.includes(v.midi)?{midi:v.midi}:{})}});

@@ -303,8 +303,8 @@ body.docked #main{padding-bottom:86px}body.docked #toast{bottom:80px}
 <div id="recDock" role="toolbar" aria-label="녹음 막대" hidden>
   <div class="dkPop" id="dkpIn" role="group" aria-label="입력" hidden>
     <h3>입력</h3>
-    <div class="row"><button id="bAllow" class="pri">녹음 장치 허용하기</button><span class="k" id="allowInfo">처음 한 번만 누르면 장치 이름이 보여요.</span></div>
-    <div class="row"><label>입력 장치</label><select id="inDev" style="flex:1;min-width:180px"><option value="">기본 장치</option></select></div>
+    <div class="row rcHide"><button id="bAllow" class="pri">녹음 장치 허용하기</button><span class="k" id="allowInfo">처음 한 번만 누르면 장치 이름이 보여요.</span></div>
+    <div class="row rcHide"><label>입력 장치</label><select id="inDev" style="flex:1;min-width:180px"><option value="">기본 장치</option></select></div>
     <div class="row"><label>입력 번호</label><select id="inCh"></select><span class="k" id="inChT"></span></div>
     <div id="multiBox" hidden>
       <div class="row"><b id="miCount" style="flex-basis:100%"></b><button id="miDrum">드럼 이름 넣기</button><button id="miAll">모두 켜기</button><button id="miNone">모두 끄기</button></div>
@@ -312,10 +312,10 @@ body.docked #main{padding-bottom:86px}body.docked #toast{bottom:80px}
       <div id="miList"></div>
       <p class="note">켠 입력이 한 번에 녹음되고, 트랙 받기와 Mixing에서 입력마다 따로 나와요. 이름은 파일 이름이 되니 영어로 적어 주세요. 위 트랙 화면에는 모두 섞은 소리 하나로 보여요.</p>
     </div>
-    <div class="row"><label>내 소리 듣기</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="monitor"> 컴퓨터에서 내 소리 같이 듣기</label><span class="k">(장비에서 바로 듣고 있다면 끄세요)</span></div>
-    <div class="row"><label>녹음 늦음 보정</label><input type="range" id="lat" min="-100" max="250" value="0" style="flex:1;min-width:140px"><span class="k" id="latV" style="font-family:var(--mono);min-width:150px"></span></div>
-    <p class="note">녹음이 음원보다 늦게 들리면 보정 값을 올리세요. 이미 녹음한 것에도 바로 적용돼요.</p>
-    <div class="row"><label>시작 전 박자</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="countIn" checked> 한 마디 세고 시작</label></div>
+    <div class="row rcHide"><label>내 소리 듣기</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="monitor"> 컴퓨터에서 내 소리 같이 듣기</label><span class="k">(장비에서 바로 듣고 있다면 끄세요)</span></div>
+    <div class="row rcHide"><label>녹음 늦음 보정</label><input type="range" id="lat" min="-100" max="250" value="0" style="flex:1;min-width:140px"><span class="k" id="latV" style="font-family:var(--mono);min-width:150px"></span></div>
+    <p class="note rcHide">녹음이 음원보다 늦게 들리면 보정 값을 올리세요. 이미 녹음한 것에도 바로 적용돼요.</p>
+    <div class="row rcHide"><label>시작 전 박자</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="countIn" checked> 한 마디 세고 시작</label></div>
   </div>
   <div class="dkPop" id="dkpRv" role="group" aria-label="리버브" hidden>
     <h3>리버브</h3>
@@ -400,11 +400,18 @@ body.docked #main{padding-bottom:86px}body.docked #toast{bottom:80px}
       <div class="rcHead"><i></i><b id="rcTitle">AOJ Recorder와 연결되지 않았어요</b><span class="k" id="rcInfo"></span></div>
       <div id="rcOff">
         <ol class="rcSteps">
-          <li>처음이라면 프로그램을 받아서 실행하세요. <a href="https://github.com/Benediction95/aoj-session/releases/latest/download/AOJ-Recorder.exe">AOJ Recorder 받기 (윈도우)</a></li>
+          <li>처음이라면 프로그램을 받아서 실행하세요. <a id="rcGet" href="https://github.com/Benediction95/aoj-session/releases/latest/download/AOJ-Recorder.exe">AOJ Recorder 받기 (윈도우)</a></li>
           <li>이미 받았다면 <button id="rcLaunch">프로그램 열기</button></li>
           <li>프로그램이 켜져 있으면 <button class="pri" id="rcConnect">연결하기</button></li>
         </ol>
-        <p class="note">처음 연결할 때 크롬이 내 컴퓨터의 프로그램에 연결해도 되는지 물어보면 허용을 눌러 주세요. 처음 실행할 때 윈도우가 "PC 보호" 창을 띄우면 추가 정보를 누르고 실행을 고르면 돼요.</p>
+        <p class="note" id="rcWin">처음 연결할 때 크롬이 내 컴퓨터의 프로그램에 연결해도 되는지 물어보면 허용을 눌러 주세요. 처음 실행할 때 윈도우가 "PC 보호" 창을 띄우면 추가 정보를 누르고 실행을 고르면 돼요.</p>
+        <details id="rcMac" hidden><summary>맥에서 처음 여는 법</summary><ol class="note" style="padding-left:34px">
+          <li>받은 파일을 열고 AOJ Recorder를 옆의 Applications 폴더로 끌어다 놓으세요.</li>
+          <li>응용 프로그램 폴더에서 AOJ Recorder를 여세요. 맥이 열 수 없다고 하면 "완료"를 누르세요.</li>
+          <li>시스템 설정의 개인정보 보호 및 보안 맨 아래쪽에서 AOJ Recorder 옆의 "그래도 열기"를 누르고, 다시 묻는 창에서도 열기를 누르세요.</li>
+          <li>마이크 사용을 물으면 "허용"을 누르세요. 오디오 인터페이스로 녹음하는 데 꼭 필요해요.</li>
+          <li>AOJ Recorder 창에서 입력 장치와 출력 장치를 모두 오디오 인터페이스로 고른 다음, 여기서 연결하기를 누르세요. 크롬이 이 컴퓨터의 앱에 연결해도 되는지 물으면 허용을 눌러 주세요. 사파리에서는 연결되지 않아요.</li>
+        </ol></details>
       </div>
       <div id="rcOn" hidden>
         <div class="row">
@@ -412,7 +419,7 @@ body.docked #main{padding-bottom:86px}body.docked #toast{bottom:80px}
           <button class="big" id="rcPunch" disabled>고른 구간만 다시 녹음</button>
           <button class="big" id="rcStop" hidden>녹음 끝</button>
         </div>
-        <p class="note">재생과 녹음 소리는 AOJ Recorder의 장치로 나와요. 입력, 리버브, 웹캠은 프로그램 창에서 고르세요. 구간 다시 녹음은 한 마디 앞에서 시작하고, 고른 구간 안의 소리만 새것으로 바뀌어요.</p>
+        <p class="note">재생과 녹음 소리는 AOJ Recorder의 장치로 나와요. <span id="rcHow">입력, 리버브, 웹캠은 프로그램 창에서 고르세요.</span> 구간 다시 녹음은 한 마디 앞에서 시작하고, 고른 구간 안의 소리만 새것으로 바뀌어요.</p>
       </div>
     </div>
     <details id="noApp"><summary id="noAppSum">프로그램 없이 크롬에서 녹음하기</summary>
@@ -1028,7 +1035,7 @@ async function openInput(){
   ensureCtx();
   if(inStream)inStream.getTracks().forEach(t=>t.stop());
   inStream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:S.inDev?{exact:S.inDev}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:32},latency:0}});
-  MI.n=Math.max(1,Math.min(32,inStream.getAudioTracks()[0].getSettings().channelCount||2));const nIn=Math.max(2,MI.n);
+  MI.n=RC.webN=Math.max(1,Math.min(32,inStream.getAudioTracks()[0].getSettings().channelCount||2));const nIn=Math.max(2,MI.n);
   if(inSrc)try{inSrc.disconnect()}catch(e){}
   inSrc=ctx.createMediaStreamSource(inStream);
   if(!workletOk){
@@ -1074,9 +1081,9 @@ const miOn=()=>[...Array(MI.n).keys()].filter(i=>miGet(i).on);
 const miSave=()=>{try{localStorage.setItem('aoj-multi',JSON.stringify(MI.ch))}catch(e){}};
 /* 파일 이름이 되므로 영어·숫자만, 같은 이름은 번호를 붙여요 */
 function miNames(on){const used=new Set();return on.map(i=>{const b=(miGet(i).name||'').replace(/[^\w .-]/g,'').trim()||'Input '+(i+1);let n=b,k=2;while(used.has(n.toLowerCase()))n=b+' '+k++;used.add(n.toLowerCase());return n})}
-function miRender(){if(S.inCh!=='multi')return;const live=!!inStream&&MI.n>0,ff=/Firefox\//.test(navigator.userAgent),w=$('#miWarn');
+function miRender(){if(S.inCh!=='multi')return;const live=(RC.multi()||!!inStream)&&MI.n>0,ff=/Firefox\//.test(navigator.userAgent),w=$('#miWarn');
   $('#miCount').textContent=live?`입력 ${MI.n}개 중 ${miOn().length}개 녹음`:'';['#miDrum','#miAll','#miNone'].forEach(q=>$(q).hidden=!live);
-  w.hidden=live&&MI.n>2;w.textContent=!live?'"녹음 장치 허용하기"를 누르면 입력 목록이 나와요.':ff?`이 장치에서 받을 수 있는 입력은 ${MI.n}개예요. 입력이 더 있는 오디오 인터페이스라면 위에서 입력 장치를 바꿔 보세요.`:MAC?'맥에서 크롬은 입력을 2개까지만 받아요. 3개 이상을 한 번에 녹음하려면 파이어폭스로 AOJ Studio를 열어 주세요. 하나씩 겹쳐 녹음하려면 "트랙 추가"를 쓰세요.':'이 인터넷 창은 이 장치의 입력을 2개까지만 받아요. 입력이 더 있다면 파이어폭스로 AOJ Studio를 열어 보세요.';
+  w.hidden=live&&MI.n>2;w.textContent=!live?'"녹음 장치 허용하기"를 누르면 입력 목록이 나와요.':RC.multi()?`이 장치의 입력은 ${MI.n}개예요. 입력이 더 있는 오디오 인터페이스라면 AOJ Recorder 창에서 입력 장치를 바꿔 보세요.`:ff?`이 장치에서 받을 수 있는 입력은 ${MI.n}개예요. 입력이 더 있는 오디오 인터페이스라면 위에서 입력 장치를 바꿔 보세요.`:MAC?'맥에서 크롬은 입력을 2개까지만 받아요. 3개 이상을 한 번에 녹음하려면 위 Recording 화면에서 맥용 AOJ Recorder를 받아 연결하세요. 하나씩 겹쳐 녹음하려면 "트랙 추가"를 쓰세요.':'이 인터넷 창은 이 장치의 입력을 2개까지만 받아요. 입력이 더 있다면 파이어폭스로 AOJ Studio를 열어 보세요.';
   $('#miList').innerHTML=live?[...Array(MI.n).keys()].map(i=>{const c=miGet(i);return`<div class="mi${c.on?'':' off'}" data-mi="${i}"><input type="checkbox" aria-label="입력 ${i+1}번 녹음" ${c.on?'checked':''}><b>${i+1}</b><input type="text" maxlength="24" aria-label="입력 ${i+1}번 이름" value="${esc(c.name)}"><i><u></u></i></div>`}).join(''):''}
 function miMeter(lv){if(S.inCh!=='multi')return;const now=performance.now();$$('#miList .mi').forEach((el,i)=>{const h=MI.hold[i]||(MI.hold[i]={v:0,t:-1e9}),v=lv[i]||0;if(v>=.99)h.t=now;h.v=Math.max(v,h.v*.85);el.querySelector('u').style.width=Math.max(0,Math.min(100,(20*Math.log10(h.v||1e-6)+60)/60*100))+'%';el.classList.toggle('clip',now-h.t<3000)})}
 $('#miList').onchange=e=>{const el=e.target.closest('[data-mi]');if(!el||R.on){miRender();return}const c=miGet(+el.dataset.mi);if(e.target.type==='checkbox')c.on=e.target.checked;else c.name=e.target.value.trim();miSave();pickCh();miRender()};
@@ -1117,6 +1124,14 @@ $('#lat').oninput=e=>{S.lat=+e.target.value;showLat();buildComp();draw()};
 const RC={ws:null,st:null,phase:'idle',pos:0,at:0,sig:'',sent:false,busy:false,wait:null,rx:null,done:new Set(),
   on(){return !!(this.ws&&this.ws.readyState===1&&this.st)},
   use(){return S.step===2&&this.on()},
+  /* 새 AOJ Recorder(0.5.0부터)는 트랙마다 고른 입력을 한 번에 따로 녹음해요. 입력 번호는 여기 트랙에서 고른 것을 써요 */
+  multi(){return !!(this.on()&&this.st.multi)},
+  plans:{},
+  inputs(){const n=this.multi()?Math.min(this.st.multi,this.st.in_ch||0):inStream?this.webN||0:0;if(n===MI.n)return;MI.n=n;inSync();renderHeads()},
+  /* 고른 입력을 프로그램에 알려 둬서, 쉬는 동안에도 입력 크기가 보이게 */
+  syncIn(){if(!this.multi()||this.phase!=='idle'||!this.st.ready)return;const p=recPlan(MI.n);if(!p.err&&p.pick.join()!==(this.st.inputs||[]).join())this.send({t:'inputs',chs:p.pick})},
+  levels(m){const lv=[],on=this.st.inputs||[];if(!this.multi()||m.lvs?.length!==on.length)return;on.forEach((c,k)=>lv[c]=m.lvs[k]);miMeter(lv);meter(Math.max(0,...m.lvs));
+    if(m.phase==='rec'&&R.remote&&R.plan)R.live.push([m.pos,R.plan.map(q=>Math.max(0,...(q.ch||[]).map(c=>lv[c]||0)))])},
   moving(){return this.on()&&(this.phase==='play'||this.phase==='rec')},
   send(o){if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(o))},
   known(v){try{if(v)localStorage.setItem('aoj-recorder','1');return localStorage.getItem('aoj-recorder')==='1'}catch(e){return false}},
@@ -1129,7 +1144,7 @@ const RC={ws:null,st:null,phase:'idle',pos:0,at:0,sig:'',sent:false,busy:false,w
     w.onclose=()=>{if(this.ws!==w)return;this.lost();if(!ok)this.fail(quiet)};
     w.onmessage=e=>typeof e.data==='string'?this.msg(JSON.parse(e.data)):this.bin(e.data)},
   fail(quiet){this.ui();if(!quiet)toast('AOJ Recorder를 찾지 못했어요. 프로그램이 켜져 있는지, 크롬이 연결을 막지 않았는지 확인해 주세요.',5000)},
-  lost(){this.ws=null;this.st=null;this.rx=null;this.setPhase('idle');if(this.wait){this.wait.rej(new Error('연결이 끊겼어요'));this.wait=null}this.ui()},
+  lost(){this.ws=null;this.st=null;this.rx=null;this.setPhase('idle');if(this.wait){this.wait.rej(new Error('연결이 끊겼어요'));this.wait=null}this.inputs();this.ui()},
   setPhase(p){const was=this.phase;this.phase=p;if(was===p)return;
     const rec=p==='rec'||p==='tail';if(rec!==!!(R.on&&R.remote)){if(rec){R.on=true;R.remote=true;R.stopAt=null}else{R.on=false;R.remote=false}document.body.classList.toggle('recording',rec);$('#bRec').classList.toggle('on',rec)}
     if(this.moving()&&T.playing)stop(true);
@@ -1137,32 +1152,40 @@ const RC={ws:null,st:null,phase:'idle',pos:0,at:0,sig:'',sent:false,busy:false,w
     if((was==='play'||was==='rec')&&this.st){S.ph=Math.max(0,this.st.cursor);draw()}
     this.ui()},
   msg(m){
-    if(m.t==='tick'){this.pos=m.pos;this.at=performance.now();return}
-    if(m.t==='state'){const first=!this.st;this.st=m;if(m.phase!=='idle'){this.pos=m.cursor;this.at=performance.now()}this.setPhase(m.phase);
+    if(m.t==='tick'){this.pos=m.pos;this.at=performance.now();if(this.st)this.levels(m);return}
+    if(m.t==='rec'&&this.multi()){/* 프로그램 창에서 시작한 녹음도 지금 켜 둔 트랙으로 */const p=recPlan(MI.n);if(!p.err)R.plan=p.plan;R.a=m.a;R.b=m.b??Infinity;R.live=[];this.plans[m.take]=R.plan;return}
+    if(m.t==='state'){const first=!this.st;this.st=m;this.inputs();if(m.phase!=='idle'){this.pos=m.cursor;this.at=performance.now()}this.setPhase(m.phase);
       if(this.wait&&m.guide.title===this.wait.tag){this.wait.res();this.wait=null}
       if(first&&S.step===2)this.sync().catch(()=>{});this.ui()}
     else if(m.t==='toast')toast(m.msg,4000);
     else if(m.t==='replaced'){toast('다른 스튜디오 창이 AOJ Recorder를 쓰기 시작했어요.',4000);const w=this.ws;this.lost();w&&w.close()}
-    else if(m.t==='take')this.rx={m,a:new Float32Array(m.frames),n:0,v:[],vn:0};
+    else if(m.t==='take')this.rx={m,a:(m.chs||[0]).map(()=>new Float32Array(m.frames)),n:(m.chs||[0]).map(()=>0),v:[]};
     else if(m.t==='take_end')this.take().catch(e=>{console.error(e);toast('녹음을 받지 못했어요. 연결을 끊었다가 다시 연결하면 다시 보내요.',5000)})},
-  bin(b){const tag=new Uint8Array(b,0,1)[0],r=this.rx;if(!r)return;
-    if(tag===3){const f=new Float32Array(b,4);if(r.n+f.length<=r.a.length){r.a.set(f,r.n);r.n+=f.length}}
+  bin(b){const[tag,k]=new Uint8Array(b,0,2),r=this.rx;if(!r)return;
+    if(tag===3){const f=new Float32Array(b,4),a=r.a[k];if(a&&r.n[k]+f.length<=a.length){a.set(f,r.n[k]);r.n[k]+=f.length}}
     else if(tag===4)r.v.push(b.slice(4))},
-  async take(){const r=this.rx;this.rx=null;if(!r||r.n!==r.m.frames)throw new Error('take');const m=r.m,key=[m.id,m.t0,m.frames].join();
-    if(!this.done.has(key)){ensureCtx();let raw=r.a;
-      if(m.sr!==ctx.sampleRate){const oc=new OfflineAudioContext(1,Math.ceil(raw.length*ctx.sampleRate/m.sr),ctx.sampleRate),b=oc.createBuffer(1,raw.length,m.sr);b.copyToChannel(raw,0);const s=oc.createBufferSource();s.buffer=b;s.connect(oc.destination);s.start();raw=(await oc.startRendering()).getChannelData(0).slice()}
+  async take(){const r=this.rx;this.rx=null;if(!r||r.n.some(n=>n!==r.m.frames))throw new Error('take');const m=r.m,key=[m.id,m.t0,m.frames].join();
+    if(!this.done.has(key)){ensureCtx();const got={},chs=m.chs||[0];
+      for(let k=0;k<chs.length;k++){let raw=r.a[k];
+        if(m.sr!==ctx.sampleRate){const oc=new OfflineAudioContext(1,Math.ceil(raw.length*ctx.sampleRate/m.sr),ctx.sampleRate),b=oc.createBuffer(1,raw.length,m.sr);b.copyToChannel(raw,0);const s=oc.createBufferSource();s.buffer=b;s.connect(oc.destination);s.start();raw=(await oc.startRendering()).getChannelData(0).slice()}
+        got[chs[k]]=raw;r.a[k]=null}
+      /* 새로고침 등으로 어느 트랙에 녹음하던 것인지 모르면, 받은 입력을 모두 첫 트랙에 넣어요 */
+      let plan=m.chs?this.plans[m.id]:[{tk:R.plan?.[0]?.tk||'me',ch:[0],names:null}];if(!plan||plan.some(q=>q.ch.some(c=>!got[c])))plan=[{tk:'me',ch:chs,names:chs.length>1?miNames(chs):null}];
       const vb=m.video?new Blob(r.v,{type:m.video.mime}):null;
-      const t={id:++takeSeq,tk:mtGet(R.plan?.[0]?.tk)?R.plan[0].tk:'me',a:m.a,b:m.b,raw,rawT0:m.t0,exact:true,punch:m.punch,video:vb,vurl:vb?URL.createObjectURL(vb):null,vT0:m.video?m.video.vt0:null,color:COLORS[(takeSeq-1)%COLORS.length]};
-      if(t.vurl)prepVideo(t);addTake(t);this.done.add(key);buildComp();renderTakes();S.ph=m.a;draw();
-      toast(m.punch?'고른 구간을 새로 바꿨어요. 재생해서 들어 보세요.':'녹음이 트랙에 들어왔어요.')}
+      addPlanTakes(plan,got,{a:m.a,b:m.b,rawT0:m.t0,exact:true,punch:m.punch,video:vb,vT0:m.video?m.video.vt0:null});this.done.add(key);
+      toast(m.punch?'고른 구간을 새로 바꿨어요. 재생해서 들어 보세요.':plan.length>1||chs.length>1?`입력 ${chs.length}개를 따로 녹음했어요.`:'녹음이 트랙에 들어왔어요.')}
     this.send({t:'take_ok',id:m.id})},
   /* 가이드가 바뀌었는지 보는 값 */
-  mark(){return JSON.stringify([this.st.sr,S.bpm,S.first,S.bpb,S.bkName,S.songDirty,S.clips,S.sections,S.tr,S.stems?S.stemTr:0,S.vol,S.guideOn,S.takes.map(t=>[t.id,t.a,t.b,t.rawT0,t.fi,t.fo,t.tk]),S.mt.map(m=>[m.id,m.mute,m.vol]),S.backing?S.backing.length:0,S.lat])},
+  mark(){return JSON.stringify([this.st.sr,S.bpm,S.first,S.bpb,S.bkName,S.songDirty,S.clips,S.sections,S.tr,S.stems?S.stemTr:0,S.vol,S.guideOn,S.takes.map(t=>[t.id,t.a,t.b,t.rawT0,t.fi,t.fo,t.tk]),S.mt.map(m=>[m.id,m.mute,m.vol,S.mt.length>1&&m.arm]),S.backing?S.backing.length:0,S.lat])},
   async sync(){
     if(!this.on())throw new Error('연결되지 않았어요');if(this.busy)return this.busy;const sig=this.mark();if(sig===this.sig)return;
     this.busy=(async()=>{ensureCtx();const sr=this.st.sr,end=Math.max(bundleEnd(),S.backing?0:S.blankDur),len=Math.ceil(end*sr),L=trackList(end);$('#rcInfo').textContent='가이드 보내는 중';
-      const oc=new OfflineAudioContext(2,len,sr);for(const t of L)if(!t.muted&&t.label!==TRK.me)await t.fill(oc);
-      const mt=L.find(t=>t.label===TRK.me&&!t.muted);let me=null;if(mt){const mc=new OfflineAudioContext(1,len,sr);await mt.fill(mc);me=(await mc.startRendering()).getChannelData(0)}
+      const oc=new OfflineAudioContext(2,len,sr);const own=S.mt.length>1&&compBuf?S.mt.filter(m=>MTB[m.id]&&!mtMute(m)):null;
+      for(const t of L)if(!t.muted&&!(own?t.mt:t.label===TRK.me))await t.fill(oc);
+      /* 다시 녹음하는 구간에서는 녹음할 트랙의 예전 소리만 꺼지게, 나머지 트랙은 가이드에 섞어요 */
+      const put=(o,m)=>{const a=MTB[m.id].a,b=o.createBuffer(1,a.length,ctx.sampleRate),g=o.createGain(),s=o.createBufferSource();b.copyToChannel(a,0);g.gain.value=dbToG(mtVol(m));g.connect(o.destination);s.buffer=b;s.connect(g);s.start()};
+      if(own)for(const m of own)if(!m.arm)put(oc,m);
+      const mt=own?null:L.find(t=>t.label===TRK.me&&!t.muted),mine=own?own.filter(m=>m.arm):[];let me=null;if(mt||mine.length){const mc=new OfflineAudioContext(1,len,sr);if(mt)await mt.fill(mc);for(const m of mine)put(mc,m);me=(await mc.startRendering()).getChannelData(0)}
       if(S.guideOn&&S.stems)for(const k of STEMS6)if(S.stems[k]&&trOf('st:'+k).mute)clipsInto(oc,S.stems[k],.35);
       const b=await oc.startRendering(),l=b.getChannelData(0),rr=b.getChannelData(1);let pk=0;for(let i=0;i<len;i++){const m=me?me[i]:0;pk=Math.max(pk,Math.abs(l[i]),Math.abs(rr[i]),Math.abs(l[i]+m),Math.abs(rr[i]+m))}const g=pk>.97?.97/pk:1;
       const title=S.bkName?baseName():'메트로놈',done=new Promise((res,rej)=>{this.wait={res,rej,tag:title}});done.catch(()=>{});
@@ -1173,25 +1196,28 @@ const RC={ws:null,st:null,phase:'idle',pos:0,at:0,sig:'',sent:false,busy:false,w
       if(me)for(let o=0;o<len;o+=N){const n=Math.min(N,len-o),m=new ArrayBuffer(4+n*4),f=new Float32Array(m,4),h=new Uint8Array(m);h[0]=1;h[1]=1;for(let i=0;i<n;i++)f[i]=me[o+i]*g;await room();this.ws.send(m)}
       this.wait.tag=title;this.send({t:'guide_end',title});await done;this.sig=sig})();
     try{await this.busy}finally{this.busy=false;this.ui()}},
-  async go(cmd){if(this.phase==='play'&&cmd.t==='record'){this.send({t:'stop'});for(let i=0;i<40&&this.phase!=='idle';i++)await new Promise(r=>setTimeout(r,25))}if(this.phase!=='idle')return;stop(true);try{busy(true,'가이드를 AOJ Recorder로 보내는 중…');await nextFrame();await this.sync()}catch(e){console.error(e);toast('가이드를 보내지 못했어요. '+(e.message||''),4000);return}finally{busy(false)}this.send(cmd)},
+  async go(cmd,pre){if(this.phase==='play'&&cmd.t==='record'){this.send({t:'stop'});for(let i=0;i<40&&this.phase!=='idle';i++)await new Promise(r=>setTimeout(r,25))}if(this.phase!=='idle')return;stop(true);try{busy(true,'가이드를 AOJ Recorder로 보내는 중…');await nextFrame();await this.sync()}catch(e){console.error(e);toast('가이드를 보내지 못했어요. '+(e.message||''),4000);return}finally{busy(false)}if(pre)this.send(pre);this.send(cmd)},
   toggle(){if(this.phase==='play')this.send({t:'stop'});else this.go({t:'play',from:S.ph})},
-  record(a,b,punch){R.plan=[{tk:(S.mt.find(m=>m.id===S.selTr&&m.arm)||S.mt.find(m=>m.arm)||mtGet(S.selTr)).id}];R.a=a;R.b=b;R.live=[];this.go({t:'record',a,b:isFinite(b)?b:null,punch:!!punch})},
+  record(a,b,punch){if(this.multi()){const p=recPlan(MI.n);if(p.err){toast(p.err,4000);return}R.plan=p.plan;R.a=a;R.b=b;R.live=[];this.go({t:'record',a,b:isFinite(b)?b:null,punch:!!punch},{t:'inputs',chs:p.pick});return}
+    R.plan=[{tk:(S.mt.find(m=>m.id===S.selTr&&m.arm)||S.mt.find(m=>m.arm)||mtGet(S.selTr)).id}];R.a=a;R.b=b;R.live=[];this.go({t:'record',a,b:isFinite(b)?b:null,punch:!!punch})},
   ui(){const on=this.on(),s=this.st,rec=this.phase==='rec'||this.phase==='tail';$('#rcBox').classList.toggle('on',on);$('#rcOn').hidden=!on;$('#rcOff').hidden=on;$('#noApp').hidden=on;
     $('#rcTitle').textContent=on?(s.ready?'AOJ Recorder와 연결됐어요':'프로그램에서 소리 장치를 골라 주세요'):'AOJ Recorder와 연결되지 않았어요';
-    $('#rcInfo').textContent=on?(this.busy?'가이드 보내는 중':`${s.cfg.host==='ASIO'?'ASIO':'윈도우 기본'} · ${s.cfg.input}${s.corr==null?' · 지연 재기를 아직 안 했어요':''}`):'';
+    $('#rcInfo').textContent=on?(this.busy?'가이드 보내는 중':`${{ASIO:'ASIO',COREAUDIO:'Core Audio'}[s.cfg.host]||'윈도우 기본'} · ${s.cfg.input}${this.multi()?` · 입력 ${s.in_ch}개`:''}${s.corr==null?' · 지연 재기를 아직 안 했어요':''}`):'';
+    if(on)$('#rcHow').innerHTML=this.multi()?'트랙마다 고른 입력 번호로 녹음해요. 드럼처럼 여러 개를 한 번에 녹음하려면 입력 번호에서 "여러 입력을 따로"를 고르세요. 장치, 리버브, 웹캠은 프로그램 창에서 고르세요.':`입력, 리버브, 웹캠은 프로그램 창에서 고르세요. 지금 프로그램은 한 번에 한 트랙만 녹음해요. <a href="${RC_APP}">새 AOJ Recorder</a>를 받으면 입력 여러 개를 따로 녹음할 수 있어요.`;
     $('#rcRec').hidden=$('#rcPunch').hidden=rec;$('#rcStop').hidden=!rec;$('#rcStop').disabled=this.phase==='tail';$('#rcRec').disabled=!on||!s.ready;$('#rcPunch').disabled=!on||!s.ready||!S.region}};
 $('#rcConnect').onclick=()=>RC.connect(false);
 $('#rcLaunch').onclick=()=>{location.href='aoj-recorder:open';let n=0;const t=setInterval(()=>{if(RC.on()||++n>8){clearInterval(t);return}RC.connect(true)},1500)};
 $('#rcRec').onclick=()=>recAll();$('#rcPunch').onclick=()=>{if(S.region)beginRec(S.region.a,S.region.b,true)};$('#rcStop').onclick=()=>stopRec();
 /* 쉬는 동안 트랙을 고치면 가이드를 미리 다시 보내 둠 */
 setInterval(()=>{if(RC.use()&&RC.phase==='idle'&&!RC.busy&&!drag)RC.sync().catch(()=>{})},2500);
-setInterval(()=>{if(RC.on())$('#rcPunch').disabled=!RC.st.ready||!S.region},300);
+setInterval(()=>{RC.syncIn();if(RC.on())$('#rcPunch').disabled=!RC.st.ready||!S.region},300);
 
-/* 맥: AOJ Recorder는 윈도우용이라, 받기 안내 대신 크롬 녹음을 바로 펼쳐요 */
+/* 맥: 맥용 AOJ Recorder를 받게 하고, 프로그램 없이 하는 크롬 녹음도 바로 펼쳐 둬요 */
 const MAC=/^Mac/.test(navigator.platform)&&!(navigator.maxTouchPoints>1);
-if(MAC){$('#rcBox').hidden=true;$('#noApp').open=true;$('#noAppSum').hidden=true;
-  $('#rcLead').textContent='맥에서는 프로그램을 받지 않고 크롬에서 바로 녹음해요. 녹음이 끝나면 여기 트랙에 자동으로 들어와요.';
-  $('#noAppNote').textContent='화면 아래 막대에서 녹음 장치 허용하기를 먼저 누르세요. 컴퓨터로 듣는 내 소리는 조금 늦으니, 오디오 인터페이스가 있다면 거기서 바로 듣는 게 좋아요.'}
+const RC_APP='https://github.com/Benediction95/aoj-session/releases/latest/download/'+(MAC?'AOJ-Recorder-Mac.dmg':'AOJ-Recorder.exe');
+if(MAC){$('#rcGet').href=RC_APP;$('#rcGet').textContent='AOJ Recorder 받기 (맥)';$('#rcWin').hidden=true;$('#rcMac').hidden=false;$('#noApp').open=true;$('#noAppSum').hidden=true;
+  $('#rcLead').textContent='드럼처럼 입력 여러 개를 한 번에 따로 녹음하거나 내 소리를 늦지 않게 들으려면 AOJ Recorder를 받아 연결하세요. 한두 개만 녹음할 때는 프로그램 없이 크롬에서 바로 해도 돼요.';
+  $('#noAppNote').textContent='프로그램 없이 녹음하려면 화면 아래 막대에서 녹음 장치 허용하기를 먼저 누르세요. 컴퓨터로 듣는 내 소리는 조금 늦으니, 오디오 인터페이스가 있다면 거기서 바로 듣는 게 좋아요.'}
 
 /* ---------- 녹음 ---------- */
 const R={on:false,live:[],chunks:[],inLat:0,a:0,b:0,punch:false,mr:null,vchunks:[],vT0:null,from:0,stopAt:null,lat:0};
@@ -1238,9 +1264,10 @@ function dockText(q,t){const e=$(q);if(e.textContent!==t)e.textContent=t}
 function dockSync(){const rc=RC.on(),web=!rc&&$('#noApp').open,show=S.step===2&&(rc||web);$('#recDock').hidden=!show;document.body.classList.toggle('docked',show);if(!show){dockPop(null);return}
   const ready=!!inStream;$('#bRecAll').hidden=$('#bPunch').hidden=R.on;$('#bStopRec').hidden=!R.on;
   $('#bRecAll').disabled=rc&&!RC.st?.ready;$('#bStopRec').disabled=rc&&RC.phase==='tail';$('#bPunch').disabled=!S.region||(rc&&!RC.st?.ready);
-  $('#dkAllow').hidden=!web||ready;$$('.dkBar .dkWeb').forEach(x=>x.hidden=!web||(!ready&&x.classList.contains('dkMeter')));$('#inDev').disabled=$('#inCh').disabled=R.on;
+  $('#dkAllow').hidden=!web||ready;$$('.dkBar .dkWeb').forEach(x=>{const mt=x.classList.contains('dkMeter');x.hidden=!(mt&&RC.multi())&&(!web||(!ready&&mt))});$('#inDev').disabled=$('#inCh').disabled=R.on;
   $$('#recDock [data-dk]').forEach(x=>{const on=$('#'+x.dataset.dk).checked;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});
-  dockText('#dkInT',optT('#inCh')+' · '+optT('#inDev'));dockText('#dkRvT',optT('#rvType')+' ');dockText('#dkDlT',optT('#dlTime')+' ');dockText('#dkTkT','녹음한 것'+(S.takes.length?' '+S.takes.length:''))}
+  $$('#dkpIn .rcHide').forEach(x=>x.hidden=RC.multi());
+  dockText('#dkInT',optT('#inCh')+' · '+(RC.multi()?RC.st.cfg.input:optT('#inDev')));dockText('#dkRvT',optT('#rvType')+' ');dockText('#dkDlT',optT('#dlTime')+' ');dockText('#dkTkT','녹음한 것'+(S.takes.length?' '+S.takes.length:''))}
 function dockPop(id){$$('.dkPop').forEach(p=>p.hidden=p.id!==id);$$('#recDock [data-pop]').forEach(b=>{const on=b.dataset.pop===id;b.setAttribute('aria-expanded',on);if(on){const p=$('#'+id),x=b.getBoundingClientRect();p.style.left=Math.max(12,Math.min(innerWidth-p.offsetWidth-12,x.left+x.width/2-p.offsetWidth/2))+'px'}})}
 $('#dkAllow').onclick=()=>$('#bAllow').click();
 $$('#recDock [data-dk]').forEach(x=>x.onclick=()=>{$('#'+x.dataset.dk).click();dockSync()});
@@ -1421,7 +1448,7 @@ function drawRecLane(w,Y,qi){
   const p=Math.min(pos(),R.b??Infinity),a=R.a,x0=X(a),wait=p<a,x1=wait?x0:X(p),mid=Y+MEH/2;
   const span=R.live.length>1?(R.live[R.live.length-1][0]-R.live[0][0])/(R.live.length-1):.046;
   tc.save();tc.beginPath();tc.rect(0,Y,w,MEH);tc.clip();
-  let heard=R.remote;
+  let heard=R.remote&&!R.live.length;
   if(!wait){tc.fillStyle='rgba(20,9,14,.92)';tc.fillRect(x0,Y,x1-x0,MEH);tc.fillStyle='rgba(255,79,69,.26)';tc.fillRect(x0,Y,x1-x0,MEH);
     tc.fillStyle='#ff8d84';for(const[t,vs]of R.live){const v=vs[qi]||0;if(t<a||t>p)continue;const x=X(t-span);if(v>.003&&p-t<2)heard=true;if(x>w||x<-20)continue;const h=Math.max(1,Math.min(1,v)*MEH);tc.fillRect(x,mid-h/2,Math.max(1,span*S.pps+.5),h)}
     tc.fillStyle='#ff4f45';tc.fillRect(x0,Y,x1-x0,2);tc.fillRect(x0,Y+MEH-2,x1-x0,2)}
@@ -1525,7 +1552,7 @@ function trackList(end,off=0,split=false){const L=[];if(mtT)mtMixNow();
     for(const e of guidePlan()){const v=e.v?gvVoice('n',e.v):gvVoice('c',e.n);if(!v)continue;const s=oc.createBufferSource();s.buffer=v.buf;let rate=1;if(e.fit){rate=Math.max(1,Math.min(1.15,v.buf.duration/(beatSec()*.92)))}s.playbackRate.value=rate;s.connect(g);s.start(Math.max(0,e.t+off-v.pre/rate))}}});
   const mt=split&&compBuf&&meTracks();
   if(mt)for(const m of mt)L.push({label:m.label,muted:mtMute(m.m),fill:oc=>{const a=compInto(m.pick,m.m.id),b=oc.createBuffer(1,a.length,ctx.sampleRate);b.copyToChannel(a,0);const g=oc.createGain();g.gain.value=dbToG(mtVol(m.m));g.connect(oc.destination);const s=oc.createBufferSource();s.buffer=b;s.connect(g);s.start(off)}});
-  else if(compBuf)L.push({label:TRK.me,muted:mtAllMuted(),fill:oc=>{const g=oc.createGain();g.gain.value=dbToG(S.vol.me);g.connect(oc.destination);const s=oc.createBufferSource();s.buffer=compBuf;s.connect(g);s.start(off)}});
+  else if(compBuf)L.push({mt:1,label:TRK.me,muted:mtAllMuted(),fill:oc=>{const g=oc.createGain();g.gain.value=dbToG(S.vol.me);g.connect(oc.destination);const s=oc.createBufferSource();s.buffer=compBuf;s.connect(g);s.start(off)}});
   return L}
 async function makeBounce(L,len){const on=L.filter(t=>!t.muted);if(!on.length)return null;busy(true,'바운스 만드는 중…');await nextFrame();
   const b=await renderTrack(len,async oc=>{for(const t of on)await t.fill(oc)});let pk=0;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>pk)pk=a}}
