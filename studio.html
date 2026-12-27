@@ -612,8 +612,11 @@ let ctx=null,master=null,comp=null,compBuf=null,pk={bk:null,me:null};
 const COLORS=['#7aa2ff','#93b3ff','#7fd8a6','#ff9a6b','#c9a7ff','#b48cff'];
 let takeSeq=0;
 
+/* 마지막 출력: 여러 소리가 겹쳐 넘칠 때만 끝을 둥글게 (평소에는 그대로) */
+const SOFT=(()=>{const n=4097,a=new Float32Array(n);for(let i=0;i<n;i++){const x=(i/(n-1)*2-1)*4,v=Math.abs(x);a[i]=v<=.9?x:Math.sign(x)*(.9+.1*Math.tanh((v-.9)/.1))}return a})();
 function ensureCtx(){
-  if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:0});master=ctx.createGain();master.connect(ctx.destination)}
+  if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:0});
+    master=ctx.createGain();const d=ctx.createGain(),w=ctx.createWaveShaper();d.gain.value=.25;w.curve=SOFT;master.connect(d);d.connect(w);w.connect(ctx.destination)}
   if(ctx.state==='suspended')ctx.resume();
   return ctx;
 }
@@ -696,13 +699,15 @@ async function applyFixes(){
 }
 
 /* ---------- 소리 길 (실시간·만들기 공용) ---------- */
-function makeChain(c,dest){
+/* plain: 소리를 누르거나 키우지 않고 그대로. 1·2단계 재생과 내 악기 받기에 써요 (누르는 처리는 소리를 최대 14dB 키워요) */
+function makeChain(c,dest,plain){
   const bk=c.createGain(),me=c.createGain(),bus=c.createGain();
   bk.gain.value=dbToG(S.vol.bk);me.gain.value=dbToG(S.vol.me);
   let meIn=me;
-  if(S.fxMe){const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=40;const cp=c.createDynamicsCompressor();cp.threshold.value=-22;cp.ratio.value=3;cp.knee.value=8;cp.attack.value=.01;cp.release.value=.15;hp.connect(cp);cp.connect(me);meIn=hp}
+  if(S.fxMe&&!plain){const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=40;const cp=c.createDynamicsCompressor();cp.threshold.value=-22;cp.ratio.value=3;cp.knee.value=8;cp.attack.value=.01;cp.release.value=.15;hp.connect(cp);cp.connect(me);meIn=hp}
   bk.connect(bus);me.connect(bus);if(c===ctx&&dest===master)me.connect(rvSend());
-  if(S.fxMaster>0){const glue=c.createDynamicsCompressor();glue.threshold.value=-16;glue.ratio.value=2;glue.knee.value=6;glue.attack.value=.02;glue.release.value=.2;
+  if(plain)bus.connect(dest);
+  else if(S.fxMaster>0){const glue=c.createDynamicsCompressor();glue.threshold.value=-16;glue.ratio.value=2;glue.knee.value=6;glue.attack.value=.02;glue.release.value=.2;
     const pre=c.createGain();pre.gain.value=S.fxMaster==2?dbToG(5):dbToG(1.5);
     const lim=c.createDynamicsCompressor();lim.threshold.value=-2;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.08;
     bus.connect(glue);glue.connect(pre);pre.connect(lim);lim.connect(dest)}else bus.connect(dest);
@@ -774,7 +779,7 @@ function drawClips(w){if(!S.bkSrc&&!S.stems)return;
 function play(from,opt={}){
   ensureCtx();stop(true);
   const t0=ctx.currentTime+.12;T.from=from;T.start=t0;T.playing=true;T.countEnd=opt.countEnd??-Infinity;
-  T.chain=makeChain(ctx,master);liveMutes();
+  T.chain=makeChain(ctx,master,S.step<=2);liveMutes();
   T.metroG=ctx.createGain();T.metroG.gain.value=S.tr.metro.vol;T.metroG.connect(master);
   const start=(buf,node)=>{if(!buf)return;const s=ctx.createBufferSource();s.buffer=buf;s.connect(node);if(from<0)s.start(t0-from,0);else if(from<buf.duration)s.start(t0,from);else return;T.srcs.push(s)};
   if(S.stems){T.stemG={};T.monG={};const clipStart=(buf,node)=>{for(const c of S.clips){const sk=Math.max(0,from-c.at);if(sk>=c.len)continue;const s=ctx.createBufferSource();s.buffer=buf;s.connect(node);s.start(T.start+(c.at+sk-from),c.off+sk,c.len-sk);T.srcs.push(s)}};
@@ -852,7 +857,7 @@ function warmVoices(){const go=()=>{for(const s of S.sections){const k=GVK[s.nam
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select'))return;if(S.step===3&&e.code!=='Space')return;if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z')){e.preventDefault();clipsUndo();return}if((e.key==='s'||e.key==='S')&&!e.ctrlKey&&!e.metaKey&&!R.on){e.preventDefault();cutAt(pos());return}if((e.key==='g'||e.key==='G')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();setSnap(!S.snap.on);return}if((e.key==='Delete'||e.key==='Backspace')&&S.selClip>=0){e.preventDefault();delClip();return}if(e.key==='Escape'&&S.region&&!R.on){S.region=null;S.selSec=-1;updReg();renderSecs();return}if(e.code==='Space'){e.preventDefault();togglePlay()}else if(e.key==='r'||e.key==='R'){e.preventDefault();R.on?stopRec():recAll()}});
 
 /* ---------- 장치 ---------- */
-let inStream=null,camStream=null,inSrc=null,anal=null,monGain=null,recNode=null,workletOk=false;
+let inStream=null,camStream=null,inSrc=null,anal=null,monGain=null,inPick=null,recNode=null,workletOk=false;
 const camVid=document.createElement('video');camVid.muted=true;camVid.playsInline=true;
 async function listDevices(){
   const ds=await navigator.mediaDevices.enumerateDevices();
@@ -868,8 +873,8 @@ async function openInput(){
   if(!workletOk){
     const code=`class R extends AudioWorkletProcessor{constructor(){super();this.on=false;this.b=null;this.n=0;this.f0=0;this.port.onmessage=e=>{this.on=e.data;if(!this.on)this.flush()}}
       flush(){if(this.b&&this.n){this.port.postMessage({f:this.f0,ch:this.b.map(c=>c.slice(0,this.n))})}this.b=null;this.n=0}
-      process(inp){const i=inp[0];if(!i||!i.length)return true;let pk=0;for(const c of i)for(let k=0;k<c.length;k++){const v=Math.abs(c[k]);if(v>pk)pk=v}
-        this.mx=Math.max(this.mx||0,pk);if(currentFrame%2048<128){this.port.postMessage({lv:this.mx});this.mx=0}
+      process(inp){const i=inp[0];if(!i||!i.length)return true;const mx=this.mx||(this.mx=[0,0]);for(let c=0;c<2;c++){const x=i[c]||i[0];for(let k=0;k<x.length;k++){const v=Math.abs(x[k]);if(v>mx[c])mx[c]=v}}
+        if(currentFrame%2048<128){this.port.postMessage({lv:mx});this.mx=null}
         if(this.on){if(!this.b){this.b=i.map(()=>new Float32Array(8192));this.n=0;this.f0=currentFrame}
           for(let c=0;c<i.length;c++)this.b[c].set(i[c],this.n);this.n+=i[0].length;if(this.n+128>8192)this.flush()}
         return true}}
@@ -879,11 +884,15 @@ async function openInput(){
   if(recNode)try{recNode.disconnect()}catch(e){}
   recNode=new AudioWorkletNode(ctx,'aoj-rec',{numberOfInputs:1,numberOfOutputs:1,channelCount:2,channelCountMode:'explicit'});
   const sink=ctx.createGain();sink.gain.value=0;inSrc.connect(recNode);recNode.connect(sink);sink.connect(ctx.destination);
-  recNode.port.onmessage=e=>{const d=e.data;if(d.lv!==undefined)meter(d.lv);else if(d.ch&&R.on)R.chunks.push(d)};
-  monGain=ctx.createGain();monGain.gain.value=S.monitor?1:0;inSrc.connect(monGain);monGain.connect(master);inSrc.connect(rvSend());/* 울림은 내 소리 듣기와 따로 */
+  recNode.port.onmessage=e=>{const d=e.data;if(d.lv)meter(S.inCh==='0'?d.lv[0]:S.inCh==='1'?d.lv[1]:Math.max(...d.lv));else if(d.ch&&R.on)R.chunks.push(d)};
+  /* 듣는 소리도 고른 입력 번호만, 가운데에서 들리게 */
+  if(inPick)try{inPick.out.disconnect()}catch(e){}
+  const two=ctx.createGain(),sp=ctx.createChannelSplitter(2),a=ctx.createGain(),b=ctx.createGain(),out=ctx.createGain();two.channelCount=2;two.channelCountMode='explicit';
+  inSrc.connect(two);two.connect(sp);sp.connect(a,0);sp.connect(b,1);a.connect(out);b.connect(out);inPick={a,b,out};pickCh();
+  monGain=ctx.createGain();monGain.gain.value=S.monitor?1:0;out.connect(monGain);monGain.connect(master);out.connect(rvSend());/* 울림은 내 소리 듣기와 따로 */
   const st=inStream.getAudioTracks()[0].getSettings();R.inLat=st.latency||0;showLat();
 }
-let lvHold=0;function meter(v){lvHold=Math.max(v,lvHold*.85);const db=20*Math.log10(lvHold||1e-6);$('#meter i').style.width=Math.max(0,Math.min(100,(db+60)/60*100))+'%';$('#meterDb').textContent=db<-59?'-∞':db.toFixed(0)+' dB';$('#meterDb').className='k'+(db>-1?' warn':'')}
+let lvHold=0,ovT=0;function meter(v){if(v>=.99)ovT=performance.now();lvHold=Math.max(v,lvHold*.85);const db=20*Math.log10(lvHold||1e-6);$('#meter i').style.width=Math.max(0,Math.min(100,(db+60)/60*100))+'%';$('#meterDb').textContent=db<-59?'-∞':db.toFixed(0)+' dB';if(ovT&&performance.now()-ovT<3000){$('#meterDb').textContent='넘침! 장비 게인을 줄이세요';$('#meterDb').className='k warn'}else $('#meterDb').className='k'+(db>-1?' warn':'')}
 async function openCam(){
   if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;
   if(!S.cam)return;
@@ -892,7 +901,8 @@ async function openCam(){
 }
 $('#bAllow').onclick=async()=>{try{await openInput();await openCam();await listDevices();$('#allowInfo').textContent='허용됐어요. 악기를 쳐서 소리 크기 막대가 움직이는지 보세요.';$('#bAllow').textContent='다시 연결하기'}catch(e){console.error(e);toast('장치를 쓸 수 없어요. 인터넷 창 주소줄 옆에서 마이크·카메라 허용을 확인하세요.',4500)}};
 $('#inDev').onchange=async e=>{S.inDev=e.target.value;try{await openInput()}catch(er){toast('이 장치를 열 수 없어요.')}};
-$('#inCh').onchange=e=>{S.inCh=e.target.value};
+function pickCh(){if(!inPick)return;inPick.a.gain.value=S.inCh==='0'?1:S.inCh==='1'?0:.5;inPick.b.gain.value=S.inCh==='1'?1:S.inCh==='0'?0:.5}
+$('#inCh').onchange=e=>{S.inCh=e.target.value;pickCh()};
 $('#monitor').onchange=e=>{S.monitor=e.target.checked;if(monGain)monGain.gain.value=S.monitor?1:0};
 /* 듣기용 리버브: 마른 소리는 그대로 두고 옆으로 보내는 소리에만 울림을 더해요 (녹음 파일에는 안 들어감) */
 const RV={on:false,type:'plate',amt:.3,send:null,conv:null,wet:null};
@@ -1245,7 +1255,7 @@ $('#bAutoLevel').onclick=()=>{if(!compBuf){toast('먼저 녹음해 주세요.');
 async function renderMix(t0,t1,meOnly){
   if(!meOnly&&S.mastered){const sr=ctx.sampleRate,len=Math.max(1,Math.ceil((t1-t0)*sr)),oc=new OfflineAudioContext(2,len,sr),s0=oc.createBufferSource();s0.buffer=S.mastered;s0.connect(oc.destination);if(t0<S.mastered.duration)s0.start(0,t0);return oc.startRendering()}
   const sr=ctx.sampleRate,len=Math.ceil((t1-t0)*sr),oc=new OfflineAudioContext(2,len,sr);
-  const ch=makeChain(oc,oc.destination);if(meOnly)ch.bk.gain.value=0;
+  const ch=makeChain(oc,oc.destination,meOnly);if(meOnly)ch.bk.gain.value=0;
   const st=(buf,node)=>{if(!buf||t0>=buf.duration)return;const s=oc.createBufferSource();s.buffer=buf;s.connect(node);s.start(0,t0)};
   st(S.backing,ch.bk);st(compBuf,ch.meIn);return oc.startRendering();
 }
