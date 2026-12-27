@@ -155,6 +155,7 @@ body.loaded #loadFresh{display:none}
 .th input[type=range]{flex:none;width:50px;height:16px}
 .th input[data-tvol=me]{width:32px}
 .th input[type=range]::-webkit-slider-thumb{width:10px;height:16px;margin-top:-6px}
+body.recording .th.lme{--c:var(--red)!important;background:rgba(255,79,69,.2)}body.recording .th.lme b{color:#ff9a92}
 .th.muted b{color:var(--faint);text-decoration:line-through rgba(226,230,255,.25)}
 @media (max-width:640px){#tlGrid{grid-template-columns:112px minmax(0,1fr)}.th b{font-size:11px}.th input[type=range]{display:none}}
 .secpal{display:flex;flex-wrap:wrap;gap:6px}
@@ -891,7 +892,7 @@ function trOf(id){if(id.startsWith('st:')){const k=id.slice(3);return S.stemTr[k
 function renderHeads(){$('#tlHeads').innerHTML=LANES.map((l,li)=>{const tr=trOf(l.id);
   if(l.id==='ruler')return`<div class="th ruler" style="height:${l.h}px">트랙</div>`;
   const vol=l.id==='bk'?(S.vol.bk+24)/30:l.id==='me'?(S.vol.me+24)/42:l.id.startsWith('st:')?tr.vol/1.5:tr?tr.vol:0;const firstAud=l.id==='bk'||(l.id.startsWith('st:')&&LANES[li-1]&&!LANES[li-1].id.startsWith('st:'));
-  return`<div class="th${tr&&tr.mute?' muted':''}" style="height:${l.h}px;--c:${l.c}"><i></i><b title="${l.name}">${l.name}</b>${l.id==='metro'?`<button class="m sub" data-msub title="4박으로 셀지 8박으로 셀지" aria-label="메트로놈 ${(tr.sub||1)>1?'8박':'4박'}">${(tr.sub||1)>1?'8':'4'}</button>`:''}${firstAud?`<button class="m" data-cut title="지금 위치에서 음원 자르기 (S)" aria-label="지금 위치에서 음원 자르기" style="width:auto;padding:0 6px">자르기</button>`:''}${l.id==='me'?`<button class="m" data-cutme title="지금 위치에서 내 녹음 자르기 (녹음 조각을 고르고 S)" aria-label="지금 위치에서 내 녹음 자르기" style="width:auto;padding:0 6px">자르기</button>`:''}${l.mute?`<button class="m${tr.mute?' on':''}" data-mute="${l.id}" title="${l.name} 소리 끄기" aria-pressed="${tr.mute}">M</button>`:''}${l.vol?`<input type="range" data-tvol="${l.id}" min="0" max="100" value="${Math.round(Math.max(0,Math.min(1,l.id==='metro'||l.id==='gv'?vol/1.5:vol))*100)}" title="${l.name} 크기" aria-label="${l.name} 크기">`:''}</div>`}).join('')}
+  return`<div class="th${tr&&tr.mute?' muted':''}${l.id==='me'?' lme':''}" style="height:${l.h}px;--c:${l.c}"><i></i><b title="${l.name}">${l.name}</b>${l.id==='metro'?`<button class="m sub" data-msub title="4박으로 셀지 8박으로 셀지" aria-label="메트로놈 ${(tr.sub||1)>1?'8박':'4박'}">${(tr.sub||1)>1?'8':'4'}</button>`:''}${firstAud?`<button class="m" data-cut title="지금 위치에서 음원 자르기 (S)" aria-label="지금 위치에서 음원 자르기" style="width:auto;padding:0 6px">자르기</button>`:''}${l.id==='me'?`<button class="m" data-cutme title="지금 위치에서 내 녹음 자르기 (녹음 조각을 고르고 S)" aria-label="지금 위치에서 내 녹음 자르기" style="width:auto;padding:0 6px">자르기</button>`:''}${l.mute?`<button class="m${tr.mute?' on':''}" data-mute="${l.id}" title="${l.name} 소리 끄기" aria-pressed="${tr.mute}">M</button>`:''}${l.vol?`<input type="range" data-tvol="${l.id}" min="0" max="100" value="${Math.round(Math.max(0,Math.min(1,l.id==='metro'||l.id==='gv'?vol/1.5:vol))*100)}" title="${l.name} 크기" aria-label="${l.name} 크기">`:''}</div>`}).join('')}
 $('#tlHeads').addEventListener('click',e=>{if(e.target.closest('[data-msub]')){S.tr.metro.sub=(S.tr.metro.sub||1)>1?1:2;renderHeads();restart();draw();return}if(e.target.closest('[data-cut]')){S.selTake=null;cutAt(pos());return}if(e.target.closest('[data-cutme]')){cutTake(snapT(pos()));return}const b=e.target.closest('[data-mute]');if(!b)return;const tr=trOf(b.dataset.mute);tr.mute=!tr.mute;liveMutes();renderHeads();draw();if(b.dataset.mute.startsWith('st:'))stemMixLater()});
 $('#tlHeads').addEventListener('input',e=>{const el=e.target.closest('[data-tvol]');if(!el)return;const id=el.dataset.tvol,v=+el.value/100;
   if(id.startsWith('st:')){trOf(id).vol=v*1.5;stemMixLater()}
@@ -953,7 +954,7 @@ async function openInput(){
     const code=`class R extends AudioWorkletProcessor{constructor(){super();this.on=false;this.b=null;this.n=0;this.f0=0;this.port.onmessage=e=>{if(Array.isArray(e.data)){this.pick=e.data;return}this.on=e.data;if(!this.on)this.flush()}}
       flush(){if(this.b&&this.n){this.port.postMessage({f:this.f0,ch:this.b.map(c=>c.slice(0,this.n))})}this.b=null;this.n=0}
       process(inp){let i=inp[0];if(!i||!i.length)return true;const mx=this.mx||(this.mx=i.map(()=>0));for(let c=0;c<i.length;c++){const x=i[c];for(let k=0;k<x.length;k++){const v=Math.abs(x[k]);if(v>mx[c])mx[c]=v}}
-        if(currentFrame%2048<128){this.port.postMessage({lv:mx});this.mx=null}
+        if(currentFrame%2048<128){this.port.postMessage({lv:mx,f:currentFrame});this.mx=null}
         if(this.pick)i=this.pick.map(c=>i[c]||new Float32Array(i[0].length));
         if(this.on){if(!this.b){this.b=i.map(()=>new Float32Array(8192));this.n=0;this.f0=currentFrame}
           for(let c=0;c<i.length;c++)this.b[c].set(i[c],this.n);this.n+=i[0].length;if(this.n+128>8192)this.flush()}
@@ -964,7 +965,7 @@ async function openInput(){
   if(recNode)try{recNode.disconnect()}catch(e){}
   recNode=new AudioWorkletNode(ctx,'aoj-rec',{numberOfInputs:1,numberOfOutputs:1,channelCount:nIn,channelCountMode:'explicit',channelInterpretation:S.inCh==='multi'?'discrete':'speakers'});
   const sink=ctx.createGain();sink.gain.value=0;inSrc.connect(recNode);recNode.connect(sink);sink.connect(ctx.destination);
-  recNode.port.onmessage=e=>{const d=e.data;if(d.lv&&S.inCh==='multi')miMeter(d.lv);else if(d.lv)meter(S.inCh==='0'?d.lv[0]:S.inCh==='1'?d.lv[1]:Math.max(...d.lv));else if(d.ch&&R.on)R.chunks.push(d)};
+  recNode.port.onmessage=e=>{const d=e.data;if(d.lv){let v;if(S.inCh==='multi')v=miMeter(d.lv);else{v=S.inCh==='0'?d.lv[0]:S.inCh==='1'?d.lv[1]:Math.max(...d.lv);meter(v)}if(R.on&&!R.remote&&T.playing)R.live.push([T.from+(d.f/ctx.sampleRate-T.start)-R.lat-S.lat/1000,v])}else if(d.ch&&R.on)R.chunks.push(d)};
   /* 듣는 소리도 고른 입력 번호만, 가운데에서 들리게 */
   if(inPick)try{inPick.out.disconnect()}catch(e){}
   if(S.inCh==='multi'){const sp=ctx.createChannelSplitter(nIn),out=ctx.createGain(),g=[];inSrc.connect(sp);for(let i=0;i<nIn;i++){g[i]=ctx.createGain();sp.connect(g[i],i);g[i].connect(out)}inPick={g,out}}
@@ -998,7 +999,7 @@ function miRender(){if(S.inCh!=='multi')return;const live=!!inStream&&MI.n>0,ff=
   $('#miCount').textContent=live?`입력 ${MI.n}개 중 ${miOn().length}개 녹음`:'';['#miDrum','#miAll','#miNone'].forEach(q=>$(q).hidden=!live);
   w.hidden=live&&MI.n>2;w.textContent=!live?'"녹음 장치 허용하기"를 누르면 입력 목록이 나와요.':ff?`이 장치에서 받을 수 있는 입력은 ${MI.n}개예요. 입력이 더 있는 오디오 인터페이스라면 위에서 입력 장치를 바꿔 보세요.`:MAC?'맥에서 크롬은 입력을 2개까지만 받아요. 3개 이상을 따로 녹음하려면 파이어폭스로 AOJ Studio를 열어 주세요.':'이 인터넷 창은 이 장치의 입력을 2개까지만 받아요. 입력이 더 있다면 파이어폭스로 AOJ Studio를 열어 보세요.';
   $('#miList').innerHTML=live?[...Array(MI.n).keys()].map(i=>{const c=miGet(i);return`<div class="mi${c.on?'':' off'}" data-mi="${i}"><input type="checkbox" aria-label="입력 ${i+1}번 녹음" ${c.on?'checked':''}><b>${i+1}</b><input type="text" maxlength="24" aria-label="입력 ${i+1}번 이름" value="${esc(c.name)}"><i><u></u></i></div>`}).join(''):''}
-function miMeter(lv){const on=miOn();meter(Math.max(0,...on.map(i=>lv[i]||0)));const now=performance.now();$$('#miList .mi').forEach((el,i)=>{const h=MI.hold[i]||(MI.hold[i]={v:0,t:-1e9}),v=lv[i]||0;if(v>=.99)h.t=now;h.v=Math.max(v,h.v*.85);el.querySelector('u').style.width=Math.max(0,Math.min(100,(20*Math.log10(h.v||1e-6)+60)/60*100))+'%';el.classList.toggle('clip',now-h.t<3000)})}
+function miMeter(lv){const on=miOn(),top=Math.max(0,...on.map(i=>lv[i]||0));meter(top);const now=performance.now();$$('#miList .mi').forEach((el,i)=>{const h=MI.hold[i]||(MI.hold[i]={v:0,t:-1e9}),v=lv[i]||0;if(v>=.99)h.t=now;h.v=Math.max(v,h.v*.85);el.querySelector('u').style.width=Math.max(0,Math.min(100,(20*Math.log10(h.v||1e-6)+60)/60*100))+'%';el.classList.toggle('clip',now-h.t<3000)});return top}
 $('#miList').onchange=e=>{const el=e.target.closest('[data-mi]');if(!el||R.on){miRender();return}const c=miGet(+el.dataset.mi);if(e.target.type==='checkbox')c.on=e.target.checked;else c.name=e.target.value.trim();miSave();pickCh();miRender()};
 const miSet=f=>()=>{if(R.on)return;for(let i=0;i<MI.n;i++)f(miGet(i),i);miSave();pickCh();miRender()};
 $('#miDrum').onclick=miSet((c,i)=>{c.name=DRUM[i]||'Input '+(i+1)});$('#miAll').onclick=miSet(c=>{c.on=true});$('#miNone').onclick=miSet(c=>{c.on=false});
@@ -1095,7 +1096,7 @@ const RC={ws:null,st:null,phase:'idle',pos:0,at:0,sig:'',sent:false,busy:false,w
     try{await this.busy}finally{this.busy=false;this.ui()}},
   async go(cmd){if(this.phase==='play'&&cmd.t==='record'){this.send({t:'stop'});for(let i=0;i<40&&this.phase!=='idle';i++)await new Promise(r=>setTimeout(r,25))}if(this.phase!=='idle')return;stop(true);try{busy(true,'가이드를 AOJ Recorder로 보내는 중…');await nextFrame();await this.sync()}catch(e){console.error(e);toast('가이드를 보내지 못했어요. '+(e.message||''),4000);return}finally{busy(false)}this.send(cmd)},
   toggle(){if(this.phase==='play')this.send({t:'stop'});else this.go({t:'play',from:S.ph})},
-  record(a,b,punch){this.go({t:'record',a,b:isFinite(b)?b:null,punch:!!punch})},
+  record(a,b,punch){R.a=a;R.b=b;R.live=[];this.go({t:'record',a,b:isFinite(b)?b:null,punch:!!punch})},
   ui(){const on=this.on(),s=this.st,rec=this.phase==='rec'||this.phase==='tail';$('#rcBox').classList.toggle('on',on);$('#rcOn').hidden=!on;$('#rcOff').hidden=on;$('#noApp').hidden=on;
     $('#rcTitle').textContent=on?(s.ready?'AOJ Recorder와 연결됐어요':'프로그램에서 소리 장치를 골라 주세요'):'AOJ Recorder와 연결되지 않았어요';
     $('#rcInfo').textContent=on?(this.busy?'가이드 보내는 중':`${s.cfg.host==='ASIO'?'ASIO':'윈도우 기본'} · ${s.cfg.input}${s.corr==null?' · 지연 재기를 아직 안 했어요':''}`):'';
@@ -1114,7 +1115,7 @@ if(MAC){$('#rcBox').hidden=true;$('#noApp').open=true;$('#noAppSum').textContent
   $('#noAppNote').textContent='아래에서 녹음 장치 허용하기를 먼저 누르세요. 컴퓨터로 듣는 내 소리는 조금 늦으니, 오디오 인터페이스가 있다면 거기서 바로 듣는 게 좋아요.'}
 
 /* ---------- 녹음 ---------- */
-const R={on:false,chunks:[],inLat:0,a:0,b:0,punch:false,mr:null,vchunks:[],vT0:null,from:0,stopAt:null,lat:0};
+const R={on:false,live:[],chunks:[],inLat:0,a:0,b:0,punch:false,mr:null,vchunks:[],vT0:null,from:0,stopAt:null,lat:0};
 function pickMime(list){return list.find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||''}
 async function beginRec(a,b,punch){
   if(R.on)return;
@@ -1125,7 +1126,7 @@ async function beginRec(a,b,punch){
   R.names=multi&&miNames(multi);recNode.port.postMessage(multi||[0,1]);
   stop(true);
   const bar=barSec();const pre=!punch&&a<S.first&&S.first<=bar;/* 곡 맨 앞에서 녹음하면 예비 마디부터 */const from=punch?a-bar:(S.countIn?(pre?tl0():a-bar):a);
-  R.on=true;document.body.classList.add('recording');R.chunks=[];R.a=a;R.b=b;R.punch=punch;R.from=from;R.vchunks=[];R.vT0=null;R.lat=autoLat();
+  R.on=true;document.body.classList.add('recording');R.chunks=[];R.live=[];R.a=a;R.b=b;R.punch=punch;R.from=from;R.vchunks=[];R.vT0=null;R.lat=autoLat();
   play(from,{countEnd:S.countIn||punch?(pre?S.first:a):-Infinity,noMe:false});
   recNode.port.postMessage(true);
   if(S.cam&&camStream){
@@ -1312,13 +1313,29 @@ function draw(){try{placeClipBtn()}catch(e){}
   {const x0=X(S.first-bar),x1=X(S.first);if(x1>0&&x0<w){tc.fillStyle='rgba(205,185,255,.09)';tc.fillRect(x0,0,x1-x0,TH);if(x1-x0>32){tc.fillStyle='#cdb9ff';tc.fillText('예비',x0+4,RUL/2)}}}
   drawSections(w);drawMetroLane(w,k0,k1,bs);drawGuideLane(w);
   tc.globalAlpha=S.tr.bk.mute?.3:1;
-  drawClips(w);tc.globalAlpha=S.tr.me.mute?.3:1;drawTakes(w);tc.globalAlpha=1;
+  drawClips(w);tc.globalAlpha=S.tr.me.mute?.3:1;drawTakes(w);tc.globalAlpha=1;drawRec(w);
   for(const s of S.subs){const x0=X(s.t0),x1=X(s.t1);if(x1<0||x0>w)continue;tc.fillStyle='rgba(147,179,255,.22)';tc.fillRect(x0,SUBY+3,x1-x0,18);tc.fillStyle='#cfe0ff';tc.save();tc.beginPath();tc.rect(x0,SUBY+3,x1-x0,18);tc.clip();tc.fillText(s.text.split('\n')[0],x0+4,SUBY+12);tc.restore()}
   if(S.region){const x0=X(S.region.a),x1=X(S.region.b);tc.fillStyle='rgba(255,79,69,.12)';tc.fillRect(x0,0,x1-x0,TH);tc.fillStyle='#ff4f45';tc.fillRect(x0,0,1,TH);tc.fillRect(x1,0,1,TH)}
   const p=pos(),px=X(p);
   if(T.playing&&(px>w*.92||px<0)){S.v0=p-w*.1/S.pps;updScroll()}
   {const hx=Math.round(X(pos())),hc=R.on?'255,79,69':'205,185,255';const g=tc.createLinearGradient(hx-10,0,hx+10,0);g.addColorStop(0,`rgba(${hc},0)`);g.addColorStop(.5,`rgba(${hc},.18)`);g.addColorStop(1,`rgba(${hc},0)`);tc.fillStyle=g;tc.fillRect(hx-10,0,20,TH);tc.fillStyle=`rgb(${hc})`;tc.fillRect(hx,0,2,TH);tc.beginPath();tc.moveTo(hx-5,0);tc.lineTo(hx+7,0);tc.lineTo(hx+1,7);tc.fill()}
   const[b,bt]=barBeat(p);$('#lcdBar').textContent=b>=1?b+'마디 '+bt+'박':b===0?'예비 '+bt+'박':'시작 전';$('#lcdTime').textContent=fmtT(p);
+}
+/* 녹음 중: My Inst 트랙에 녹음되는 구간과 들어오는 소리를 바로 그려요 */
+function drawRec(w){
+  if(!R.on)return;const p=Math.min(pos(),R.b??Infinity),a=R.a,x0=X(a),wait=p<a,x1=wait?x0:X(p),mid=L2+MEH/2;
+  const span=R.live.length>1?(R.live[R.live.length-1][0]-R.live[0][0])/(R.live.length-1):.046;
+  tc.save();tc.beginPath();tc.rect(0,L2,w,MEH);tc.clip();
+  let heard=R.remote;
+  if(!wait){tc.fillStyle='rgba(20,9,14,.92)';tc.fillRect(x0,L2,x1-x0,MEH);tc.fillStyle='rgba(255,79,69,.26)';tc.fillRect(x0,L2,x1-x0,MEH);
+    tc.fillStyle='#ff8d84';for(const[t,v]of R.live){if(t<a||t>p)continue;const x=X(t-span);if(v>.003&&p-t<2)heard=true;if(x>w||x<-20)continue;const h=Math.max(1,Math.min(1,v)*MEH);tc.fillRect(x,mid-h/2,Math.max(1,span*S.pps+.5),h)}
+    tc.fillStyle='#ff4f45';tc.fillRect(x0,L2,x1-x0,2);tc.fillRect(x0,L2+MEH-2,x1-x0,2)}
+  tc.fillStyle='#ff4f45';tc.fillRect(x0,L2,2,MEH);
+  const quiet=!wait&&!heard&&p-a>1.5,tx=wait?`${Math.max(1,Math.ceil((a-p)/beatSec()-1e-3))}박 뒤 녹음 시작`:quiet?'녹음 중인데 들어오는 소리가 없어요':'녹음 중';
+  tc.font='700 12px "Pretendard Variable",Pretendard,sans-serif';tc.textBaseline='middle';const tw=tc.measureText(tx).width+30,bx=Math.max(6,Math.min(w-tw-6,(wait?x0:x1)+10)),by=L2+8;
+  rr(bx,by,tw,22,11);tc.fillStyle=quiet?'#8a5a00':wait?'#5b2431':'#e23a30';tc.fill();
+  tc.globalAlpha=wait||performance.now()%1000<600?1:.35;tc.fillStyle='#fff';tc.beginPath();tc.arc(bx+13,by+11,4,0,7);tc.fill();tc.globalAlpha=1;tc.fillText(tx,bx+22,by+11.5);
+  tc.restore();
 }
 let drag=null;
 function secEdgeAt(x,y){if(y<SECY||y>=SECY+SECH)return null;for(let i=0;i<S.sections.length;i++){const s=S.sections[i],x0=X(barT(s.a)),x1=X(barT(s.b));if(Math.abs(x-x1)<=6)return{i,edge:'b'};if(Math.abs(x-x0)<=6)return{i,edge:'a'}}return null}
