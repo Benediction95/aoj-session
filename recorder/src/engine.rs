@@ -310,7 +310,7 @@ impl Engine {
         rt::set_f32(&c.rv_amt, self.cfg.rv_amt);
         rt::set_f32(&c.in_gain, self.cfg.in_gain);
         rt::set_f32(&c.out_gain, self.cfg.out_gain);
-        c.in_mask.store(self.cfg.in_mask, Relaxed);
+        c.in_mask.store(self.hear_mask(), Relaxed);
         c.out_pair.store(self.cfg.out_pair, Relaxed);
         rt::set_f32(&c.talk_gain, self.cfg.talk_gain);
         c.tone.store(self.cfg.tone, Relaxed);
@@ -662,6 +662,7 @@ impl Engine {
     /// 따로 녹음할 입력과 섞을 자리를 콜백에 알림
     fn caps(&self) {
         let c = &self.core;
+        c.in_mask.store(self.hear_mask(), Relaxed);
         let Some(r) = &self.room else {
             for (k, ch) in self.inputs.iter().enumerate() {
                 c.cap[k].store(*ch, Relaxed);
@@ -693,6 +694,13 @@ impl Engine {
         c.n_cap.store(k as u32, Release);
     }
 
+    /// 내 소리 듣기에 쓸 입력: 스튜디오가 고른 입력이 있으면 그 입력들
+    fn hear_mask(&self) -> u64 {
+        if self.room.is_some() || self.inputs.is_empty() {
+            return self.cfg.in_mask;
+        }
+        self.inputs.iter().fold(0, |m, c| m | 1 << c)
+    }
     /// 스튜디오에서 따로 녹음할 입력들
     fn set_inputs(&mut self, l: Vec<u8>) {
         self.inputs = l;
@@ -961,6 +969,7 @@ impl Engine {
         }
         self.buffer.clear();
         c.n_cap.store(0, Release);
+        c.in_mask.store(self.cfg.in_mask, Relaxed);
         c.lt_start.store(from, Release);
         c.rec_first.store(true, Release);
         c.recording.store(true, Release);

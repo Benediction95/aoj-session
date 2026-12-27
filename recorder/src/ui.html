@@ -129,7 +129,7 @@ function render(){const s=St,c=s.cfg,h=s.hosts.find(x=>x.name===c.host)||s.hosts
   const chs=[];for(let i=0;i<Math.min(s.in_ch,32);i++)chs.push([String(2**i),`${i+1}번`]);for(let i=0;i+1<Math.min(s.in_ch,32);i+=2)chs.push([String(3*2**i),`${i+1}번 + ${i+2}번 섞기`]);
   fill($('#ch'),chs,String(c.in_mask));
   const ps=[];for(let i=0;i<Math.max(1,s.out_ch/2);i++)ps.push([i,`${i*2+1}-${i*2+2}번`]);fill($('#pair'),ps,c.out_pair);
-  const mi=s.inputs||[];$('#multiNote').hidden=!mi.length;$('#multiNote').textContent=`AOJ Studio에서 고른 입력 ${mi.length}개(${mi.map(x=>x+1).join(', ')}번)를 따로 녹음해요. 위의 입력 번호는 내 소리 듣기와 지연 재기에만 써요.`;
+  const mi=s.inputs||[];$('#multiNote').hidden=!mi.length;$('#multiNote').textContent=`AOJ Studio에서 고른 입력을 녹음해요: ${mi.map(x=>x+1).join(', ')}번. 위의 입력 번호는 지연 재기에만 써요.`;
   const lo=s.buf_min||32,hi=s.buf_max||2048,bs=[32,48,64,96,128,192,256,384,512,1024,2048].filter(b=>b>=lo&&b<=hi);if(!bs.includes(c.buffer))bs.push(c.buffer);bs.sort((a,b)=>a-b);
   fill($('#buffer'),bs.map(b=>[b,`${b} (${(b/s.sr*1000).toFixed(1)}ms)`]),c.buffer);
   $('#hostNote').textContent=asio?'소리가 끊기거나 지직거리면 버퍼를 한 단계씩 올리세요.':mac?(c.input!==c.output?'입력과 출력을 같은 오디오 인터페이스로 고르면 녹음 위치가 가장 정확해요.':'소리가 끊기거나 지직거리면 버퍼를 한 단계씩 올리세요.'):s.hosts.some(x=>x.name==='ASIO')?'방식을 ASIO로 바꾸면 지연이 훨씬 줄어요.':'ASIO 드라이버가 없어요. 오디오 인터페이스 회사 홈페이지에서 드라이버를 설치하면 지연이 훨씬 줄어요.';

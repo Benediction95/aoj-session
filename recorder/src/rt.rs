@@ -499,7 +499,8 @@ pub fn process_input(core: &Core, st: &mut InState, inp: &[f32], channels: usize
     {
         let mask = core.in_mask.load(Relaxed);
         let used = (0..channels.min(64)).filter(|c| mask >> c & 1 == 1).count().max(1);
-        let k = 1.0 / used as f32;
+        // 따로 녹음할 때 이 소리는 듣기에만 쓰여서, 마이크가 많아도 너무 작아지지 않게 섞음
+        let k = if core.n_cap.load(Relaxed) > 1 { 1.0 / (used as f32).sqrt() } else { 1.0 / used as f32 };
         for f in 0..frames {
             let mut s = 0.0;
             for c in 0..channels.min(64) {
