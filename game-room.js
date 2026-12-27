@@ -51,7 +51,7 @@ function level(){if(!micOnNow||!an)return 0;an.getFloatTimeDomainData(buf);let s
 const r2=v=>Math.round(v*100)/100;
 function pack(to){return{k:'start',to,gid:G.gid,host:sid,map:MAPK,fp:G.fp?1:0,secs:LIMIT,head:r2(G.head),t:r2(G.t),ps:G.ps.map(p=>[p.id,p.n,p.ch,r2(p.x),r2(p.y),p.tag?1:0,p.bot?1:0,p.alive?-1:r2(p.at)])}}
 function start(){if(!isHost()||G.on)return;const l=people(),total=room.bots?Math.max(l.length,room.max):l.length;if(total<2)throw new Error('혼자서는 시작할 수 없어요. 친구가 들어오길 기다리거나, 방 설정에서 빈자리를 컴퓨터로 채워 주세요.');
-  const k=(room.map||1+Math.floor(Math.random()*8))-1;loadMap(k);/* 마감요정은 모두 같은 확률로 무작위 */const ps=makePlayers(l,total,null);begin({mode:'host',fp:room.fp,map:k,secs:room.secs,ps,me:sid,gid:Date.now()});cur={gid:G.gid,host:sid};say(pack());beat(true)}
+  const k=(room.map||1+Math.floor(Math.random()*MAPS.length))-1;loadMap(k);/* 마감요정은 모두 같은 확률로 무작위 */const ps=makePlayers(l,total,null);begin({mode:'host',fp:room.fp,map:k,secs:room.secs,ps,me:sid,gid:Date.now()});cur={gid:G.gid,host:sid};say(pack());beat(true)}
 function startAs(m){if(G.on&&G.gid==m.gid||!MAPS[m.map])return;cur={gid:m.gid,host:m.from};const ps=m.ps.slice(0,10).map(a=>({id:String(a[0]),n:String(a[1]).slice(0,20),ch:safe(a[2]),x:+a[3],y:+a[4],tag:!!a[5],bot:!!a[6],alive:a[7]<0,at:Math.max(0,+a[7])}));if(!ps.some(p=>p.tag))return;
   begin({mode:'client',fp:!!m.fp,map:m.map|0,secs:+m.secs,head:+m.head,t:+m.t,ps,me:sid,gid:m.gid});if(G.me&&!G.me.alive)G.watch=alive()[0]||G.T;if(G.head<=0)G.morph=-9}
 function over(w,why){say({k:'over',gid:G.gid,w,why,t:r2(G.t),al:G.ps.map(p=>p.alive?-1:r2(p.at))});beat(false)}
@@ -96,14 +96,14 @@ function place(slot){const f=document.activeElement==inp;if(slot){box.className=
 return{hear,sys:t=>line(esc(t),'sys'),clear:()=>{log.innerHTML='';inp.value=''},place}})();
 
 /* ---------- 화면 ---------- */
-const TIMES=[60,120,180,300,420,600],mapName=k=>k?MAPS[k-1].name:'아무 맵이나';
+const TIMES=[60,120,180,300,420,600],mapName=k=>k?MAPS[k-1]?.name||'새로운 맵 (새로고침해 주세요)':'아무 맵이나';
 let page='home';
 function ui(v){$('#ui').hidden=!v;$('#hud').hidden=v;if(v){$('#msg').textContent=lastMsg='';$('#hint').hidden=true;$('#hint').dataset.h='';UI.show()}else{document.activeElement?.blur();CHAT.place(null);UI.hudBtns();if(NET.room)CHAT.sys('엔터 키를 누르면 채팅할 수 있어요')}}
 const UI=(()=>{
 const P=$('#panel');let note='',rooms=null,me=null,timer=0,solo={role:'any',map:0,fp:0},form={title:'',max:8,secs:180,map:0,bots:false,fp:0},copied=0;
 const av=(id,ch,fy,k)=>{const c=$(id);if(!c)return;const a=avatar(safe(ch),'down',0,fy),q=c.getContext('2d');c.width=a.w;c.height=a.h;q.drawImage(a.c,0,0)};
 const seg=(name,l,cur)=>`<div class="seg" data-seg="${name}">${l.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${v==cur}">${t}</button>`).join('')}</div>`;
-const maps=cur=>`<div class="maps" data-seg="map">${[0,1,2,3,4,5,6,7,8].map(k=>`<button type="button" data-v="${k}" aria-pressed="${k==cur}"><canvas width="150" height="98" data-map="${k}"></canvas><span>${mapName(k)}</span></button>`).join('')}</div>`;
+const maps=cur=>`<div class="maps" data-seg="map">${Array.from({length:MAPS.length+1},(_,k)=>k).map(k=>`<button type="button" data-v="${k}" aria-pressed="${k==cur}"><canvas width="150" height="98" data-map="${k}"></canvas><span>${mapName(k)}</span></button>`).join('')}</div>`;
 const FPS=[[0,'위에서 보기'],[1,'1인칭']];
 const thumbs=()=>P.querySelectorAll('[data-map]').forEach(c=>mapThumb(c,+c.dataset.map));
 const wire=o=>P.querySelectorAll('[data-seg]').forEach(s=>s.onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;o[s.dataset.seg]=isNaN(v)?v:+v;s.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x==b))});
@@ -129,7 +129,7 @@ function make(edit){P.className='';P.innerHTML=`<h1>${edit?'방 설정':'방 만
   const n=d=>{form.max=Math.min(10,Math.max(edit?Math.max(2,NET.room.seats.length):2,form.max+d));$('#nN').textContent=form.max+'명'};$('#nM').onclick=()=>n(-1);$('#nP').onclick=()=>n(1);$('#fT').oninput=e=>form.title=e.target.value;$('#fB').onchange=e=>form.bots=e.target.checked;
   on('#bOk',async()=>{let r=await NET.rpc('aoj_tag_make',{p_room:edit?NET.room.id:null,p_title:form.title,p_max:form.max,p_secs:form.secs,p_map:form.map,p_bots:form.bots});if(!!r.fp!=!!form.fp)r=await NET.rpc('aoj_tag_fp',{p_room:r.id,p_fp:!!form.fp});note='';if(edit){NET.say({k:'up'});go('room');NET.beat()}else{G.result=null;NET.enter(r)}});on('#bBack',()=>{note='';go(edit?'room':'home')})}
 function soloP(){P.className='';P.innerHTML=`<h1>혼자 연습하기</h1>${G.mode=='solo'?result():''}<fieldset><legend>내 역할</legend>${seg('role',[['any','무작위'],['run','도망치기'],['tag','마감요정 되기']],solo.role)}</fieldset><fieldset><legend>보기</legend>${seg('fp',FPS,solo.fp)}<p class="fpn">1인칭은 WASD로 움직이고 마우스로 둘러봐요. 문은 F키예요.${V3?'':' 지금 이 기기에서는 입체 화면이 안 켜져서 위에서 보기만 할 수 있어요.'}</p></fieldset><fieldset><legend>맵</legend>${maps(solo.map)}</fieldset><div class="acts"><button type="button" class="pri" id="bGo">시작하기</button><button type="button" id="bBack">뒤로</button></div>`;thumbs();wire(solo);
-  $('#bGo').onclick=()=>{const k=(solo.map||1+Math.floor(Math.random()*8))-1;loadMap(k);begin({mode:'solo',fp:solo.fp,map:k,secs:180,ps:makePlayers([{id:'me',...MINE}],8,solo.role=='tag'?'me':solo.role=='run'?'bot':null),me:'me',gid:Date.now()})};on('#bBack',()=>{G.result=null;go('home')})}
+  $('#bGo').onclick=()=>{const k=(solo.map||1+Math.floor(Math.random()*MAPS.length))-1;loadMap(k);begin({mode:'solo',fp:solo.fp,map:k,secs:180,ps:makePlayers([{id:'me',...MINE}],8,solo.role=='tag'?'me':solo.role=='run'?'bot':null),me:'me',gid:Date.now()})};on('#bBack',()=>{G.result=null;go('home')})}
 function room(){const r=NET.room;if(!r||page!='room'||$('#ui').hidden)return;const h=NET.isHost(),need=!r.bots&&r.seats.length<2;P.className='wide';const keep=document.activeElement==$('#cIn');CHAT.place(null);
   P.innerHTML=`<div class="rt"><div><h1>${esc(r.title)}</h1><p>${mapName(r.map)} · ${r.secs/60}분 · ${r.seats.length}/${r.max}명${r.fp?' · 1인칭':''}${r.bots?' · 빈자리는 컴퓨터':''}</p>${r.fp?`<p class="fpn">WASD로 움직이고 마우스로 둘러봐요. 문은 F키예요.${h?'':' 게임이 시작되면 화면을 한 번 눌러 주세요.'}${V3?'':' 지금 이 기기에서는 입체 화면이 안 켜져서 위에서 보는 화면으로 나와요.'}</p>`:''}</div><button type="button" id="bInv">초대 주소 복사</button></div>${noteH()}${G.mode!='solo'?result():''}
   <div class="rb"><div class="seats">${r.seats.map((s,i)=>`<div class="st" data-sid="${esc(s.sid)}"><canvas data-i="${i}"></canvas><div class="nm"><b>${esc(s.n)}</b>${s.n==r.owner?'<i>방장</i>':''}${s.sid==NET.sid?'<i>나</i>':''}<span class="wave"></span></div>${s.sid==NET.sid?'':`<input type="range" min="0" max="1" step="0.05" value="${NET.vol[s.n]??1}" data-vol="${esc(s.n)}" aria-label="${esc(s.n)} 님 소리 크기">${h?`<button type="button" class="mini" data-kick="${esc(s.n)}">내보내기</button>`:''}`}</div>`).join('')}<div class="cbox" id="cSlot"></div></div>
