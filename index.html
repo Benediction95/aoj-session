@@ -433,6 +433,8 @@ body[data-tab=board] #contests{display:block;margin-top:0;padding:16px}
 .pv.pv input[type=range]{flex:1;min-width:0;width:auto;min-height:24px;padding:0;border:0;background:none;accent-color:var(--pt)}
 .pv output{white-space:nowrap;font-variant-numeric:tabular-nums}
 @media (hover:none){.drop{border:0;padding:0;background:none!important;text-align:left}.drop p{display:none}}
+.song{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}.song b{border:1px solid var(--line);border-radius:8px;padding:4px 12px;background:var(--soft);font-size:14px}
+.kb{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.kb>div{min-width:0}.kb input{width:100%}
 .prow{display:flex;gap:6px;margin-bottom:6px}
 .prow.locked{align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 12px;border:1px dashed var(--line);border-radius:8px;background:var(--soft)}.prow select{flex:1;min-width:0}
 #side{min-width:0}
@@ -565,8 +567,9 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 
 <details><summary><span class="gi">2</span>의뢰 올리기</summary><div class="gb">
 <ol><li>위쪽 메뉴에서 <b class="k">의뢰 게시판</b>으로 가서 <b class="k">의뢰하기</b>를 눌러요.</li>
-<li><b>종류</b>를 골라요. (싱글 · EP · 앨범 · 커버)</li>
+<li><b>종류</b>를 골라요. (커버 · 싱글 · EP · 앨범)</li>
 <li><b>제목</b>과 <b>내용</b>을 써요. 곡 분위기, 원하는 느낌을 자세히 쓸수록 좋아요.</li>
+<li>곡의 <b>Key</b>와 <b>BPM</b>을 적어요. 아직 모르면 비워 둬도 돼요.</li>
 <li><b>구하는 파트와 페이</b>에서 필요한 파트를 고르고 파트마다 페이를 정해요.</li>
 <li><b>마감기한</b>을 정해요.</li>
 <li><b>참고 링크</b>에 원곡이나 레퍼런스 주소를 넣어요. 유튜브 주소면 글 안에서 바로 재생되고, 공모전 같은 다른 주소면 그 페이지로 이동해요.</li>
@@ -1046,7 +1049,8 @@ const SEEDROOM={
 };
 
 /* ---------- 자료 ---------- */
-const TYPES=['Single','EP','Album','Cover'];
+const TYPES=['Cover','Single','EP','Album'],KEYS=['C','C#','Db','D','Eb','E','F','F#','Gb','G','Ab','A','Bb','B'].flatMap(k=>[k,k+'m']);
+const songInfo=p=>[p.key?'Key '+esc(p.key):'',p.bpm?'BPM '+esc(p.bpm):''].filter(Boolean);
 const PAYS_ALL=['크래딧',...Array.from({length:20},(_,i)=>(i+1)*5+'만원'),'협의'];
 const paysFor=role=>INST.includes(role)?PAYS:PAYS_ALL;
 const fkind=n=>/\.(wav|mp3|flac|aiff?|m4a|ogg|aac|mid|midi)$/i.test(n)?'음원':/\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(n)?'영상':'기타';
@@ -1083,7 +1087,7 @@ const past=p=>!!p.due&&p.due<today();
 const closed=p=>past(p)||p.parts.every(s=>s.taker);
 const END='<span class="ex end">모집 마감</span>',DONE='<span class="ex done">완료</span>';
 const rowHtml=p=>`<li><button class="row" data-act="open" data-id="${p.id}"><b>${p.type?`<span class="ty">${esc(p.type)}</span>`:''}제목 : ${esc(p.title)}${p.done?DONE:closed(p)?END:''}${p.sample?'<span class="ex">예시</span>':''}</b>
-  <small>${p.parts.map(s=>esc(s.role)+(s.taker?'(마감)':'')).join(', ')}${p.due?' · 기한 '+esc(p.due.slice(5).replace('-','/')):''} · ${esc(p.author)}${p.files.length?' · 파일 '+p.files.length:''}${p.comments.length?' · 댓글 '+p.comments.length:''}</small></button></li>`;
+  <small>${p.parts.map(s=>esc(s.role)+(s.taker?'(마감)':'')).join(', ')}${songInfo(p).map(x=>' · '+x).join('')}${p.due?' · 기한 '+esc(p.due.slice(5).replace('-','/')):''} · ${esc(p.author)}${p.files.length?' · 파일 '+p.files.length:''}${p.comments.length?' · 댓글 '+p.comments.length:''}</small></button></li>`;
 const listHtml=(a,empty)=>a.length?`<ul class="list">${a.map(rowHtml).join('')}</ul>`:`<p class="empty">${empty}</p>`;
 /* ---------- 저장 창고 연결: 닿으면 실제 저장, 막힌 곳(미리보기)에서는 이 기기에만 저장 ---------- */
 const SB={url:'https://xjteuuudirzoweqchjwb.supabase.co',key:'sb_publishable_jdWYGxzr0wYhAh6rHbAXcg_EdU_EFrV'};
@@ -1379,6 +1383,8 @@ function renderBoard(){
     <label>종류</label><div class="seg">${TYPES.map((k,i)=>`<label><input type="radio" name="type" value="${k}" ${(E?E.type==k:!i)?'checked':''}>${k}</label>`).join('')}</div>
     <label for="wTitle">제목</label><input id="wTitle" maxlength="60" required value="${E?esc(E.title):''}">
     <label for="wBody">내용</label><textarea id="wBody" rows="6" maxlength="2000" required placeholder="곡 분위기, 템포, 원하는 연주를 적어주세요">${E?esc(E.body):''}</textarea>
+    <div class="kb"><div><label for="wKey">Key</label><input id="wKey" list="wKeys" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="예: C, F#m" value="${E?esc(E.key||''):''}"><datalist id="wKeys">${KEYS.map(k=>`<option value="${k}">`).join('')}</datalist></div>
+    <div><label for="wBpm">BPM</label><input id="wBpm" inputmode="decimal" maxlength="6" autocomplete="off" placeholder="예: 72" value="${E?esc(E.bpm||''):''}"></div></div>
     <label>구하는 파트와 페이</label><div id="wParts"></div>
     <p class="note">악기 연주(기타·드럼·베이스·건반) 페이는 "크래딧"부터 45만원까지 고를 수 있어요. 크래딧은 돈 대신 곡 정보에 연주자 이름을 올려주는 것이에요.</p>
     <label for="wDue">마감기한</label><input id="wDue" type="date" ${E&&E.due&&E.due<today()?'':`min="${today()}"`} value="${E?esc(E.due||''):''}">
@@ -1417,6 +1423,7 @@ function renderBoard(){
     ${p.type?`<span class="ty">${esc(p.type)}</span>`:''}${lock?DONE:closed(p)?END:'<span class="ex open">모집 중</span>'}${p.sample?'<span class="ex">보기용 예시</span>':''}
     <h3>${esc(p.title)}</h3>
     <div class="meta"><span>작성자 <a href="#" data-act="visit" data-nick="${esc(p.author)}">${esc(p.author)}</a></span><span>${day(p.t)} 올림</span>${p.due?`<span>마감기한 ${esc(p.due)}${past(p)?' (지남)':''}</span>`:''}</div>
+    ${songInfo(p).length?`<p class="song">${songInfo(p).map(x=>`<b>${x}</b>`).join('')}</p>`:''}
     <div class="body">${esc(p.body)}</div>
     ${p.yt?(id?(ytBlocked?`<a class="yt" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer"><i></i><span>유튜브에서 참고 영상 보기<br><small class="note">지금 미리보기 화면은 바깥 영상을 막아서 새 창으로 열려요. 진짜 사이트에서는 이 자리에서 바로 재생됩니다.</small></span></a>`
       :`<div class="ytbox"><iframe src="https://www.youtube-nocookie.com/embed/${id}" title="참고 영상" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="note">참고 영상이에요. <a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer">유튜브에서 열기</a></p>`)
@@ -1729,16 +1736,17 @@ $('#pwForm').addEventListener('submit',e=>{e.preventDefault();e.stopPropagation(
 document.addEventListener('submit',e=>{
   e.preventDefault();const id=e.target.id;
   if(id=='wForm'){const raw=$('#wYt').value.trim(),yt=raw?fixUrl(raw):'',due=$('#wDue').value;if(raw&&!yt){$('#wErr').textContent='참고 링크 주소가 맞는지 확인해 주세요. 주소창의 주소를 그대로 붙여넣으면 됩니다.';return}
-    const E=view.edit?S.posts.find(x=>x.id==view.edit):null;
+    const E=view.edit?S.posts.find(x=>x.id==view.edit):null,key=$('#wKey').value.trim(),bpm=$('#wBpm').value.trim();
+    if(bpm&&!(/^\d{2,3}(\.\d{1,2})?$/.test(bpm)&&+bpm>=20&&+bpm<=400)){$('#wErr').textContent='BPM은 20에서 400 사이의 숫자로 적어주세요.';return}
     if(due&&due<today()&&!(E&&E.due==due)){$('#wErr').textContent='마감기한은 오늘이나 그 뒤 날짜로 정해주세요.';return}
     if(E){const t=$('#wTitle').value.trim(),b=$('#wBody').value.trim();if(!t||!b){$('#wErr').textContent='제목과 내용을 적어주세요.';return}
-      const fs=draftFiles.slice(),pl={type:e.target.type.value,title:t,body:b,yt,due,parts:draftParts.map(x=>({role:x.role,pay:x.pay,keep:x.keep??null})),keep_files:keepOld};
+      const fs=draftFiles.slice(),pl={type:e.target.type.value,title:t,body:b,yt,due,key,bpm,parts:draftParts.map(x=>({role:x.role,pay:x.pay,keep:x.keep??null})),keep_files:keepOld};
       const back=()=>{draftFiles=[];view={name:'post',id:E.id};renderBoard();renderInfo();window.scrollTo(0,0)};
       if(ONLINE){act('aoj_post_update',{p_id:E.id,p:pl},()=>{back();tell('고친 내용을 저장했어요.');if(DRIVE&&fs.length)sendFiles(E.id,null,fs,false)});return}
-      const old=E.parts;Object.assign(E,{type:pl.type,title:t,body:b,yt,due,parts:draftParts.map(x=>x.taker&&old[x.keep]?old[x.keep]:{role:x.role,pay:x.pay,taker:null,files:[]}),files:[...keepOld.map(i=>E.files[i]).filter(Boolean),...fs.map(f=>({name:f.name,size:f.size,t:Date.now()}))]});save();back();tell('고친 내용을 저장했어요.');return}
-    const p={id:uid(),type:e.target.type.value,title:$('#wTitle').value.trim(),body:$('#wBody').value.trim(),yt,due,author:S.me,t:Date.now(),parts:draftParts.map(s=>({role:s.role,pay:s.pay,taker:null})),files:draftFiles.map(f=>Object.assign({name:f.name,size:f.size},f.aojKind?{kind:f.aojKind}:{})),comments:[]};
+      const old=E.parts;Object.assign(E,{type:pl.type,title:t,body:b,yt,due,key,bpm,parts:draftParts.map(x=>x.taker&&old[x.keep]?old[x.keep]:{role:x.role,pay:x.pay,taker:null,files:[]}),files:[...keepOld.map(i=>E.files[i]).filter(Boolean),...fs.map(f=>({name:f.name,size:f.size,t:Date.now()}))]});save();back();tell('고친 내용을 저장했어요.');return}
+    const p={id:uid(),type:e.target.type.value,title:$('#wTitle').value.trim(),body:$('#wBody').value.trim(),yt,due,key,bpm,author:S.me,t:Date.now(),parts:draftParts.map(s=>({role:s.role,pay:s.pay,taker:null})),files:draftFiles.map(f=>Object.assign({name:f.name,size:f.size},f.aojKind?{kind:f.aojKind}:{})),comments:[]};
     if(!p.title||!p.body){$('#wErr').textContent='제목과 내용을 적어주세요.';return}
-    if(ONLINE){const fs=draftFiles.slice();act('aoj_post_create',{p:{type:p.type,title:p.title,body:p.body,yt:p.yt,due:p.due,parts:p.parts,files:DRIVE?[]:p.files}},nid=>{draftFiles=[];view={name:'post',id:nid};renderBoard();renderInfo();window.scrollTo(0,0);if(DRIVE)sendFiles(nid,null,fs,true)});return}
+    if(ONLINE){const fs=draftFiles.slice();act('aoj_post_create',{p:{type:p.type,title:p.title,body:p.body,yt:p.yt,due:p.due,key:p.key,bpm:p.bpm,parts:p.parts,files:DRIVE?[]:p.files}},nid=>{draftFiles=[];view={name:'post',id:nid};renderBoard();renderInfo();window.scrollTo(0,0);if(DRIVE)sendFiles(nid,null,fs,true)});return}
     S.posts.push(p);draftFiles=[];save();view={name:'post',id:p.id};renderBoard();renderInfo();window.scrollTo(0,0)}
   if(id=='cForm'){if(needJoin())return;const v=$('#cText').value.trim();if(!v)return;if(ONLINE){act('aoj_comment',{p_id:view.id,p_text:v});return}S.posts.find(p=>p.id==view.id).comments.push({author:S.me,text:v,t:Date.now()});save();renderBoard()}
   if(e.target.classList.contains('cwf')){const to=e.target.dataset.to,v=e.target.querySelector('input').value.trim();if(!v||!S.me)return;e.target.querySelector('input').value='';if(e.target.dataset.team){const id=e.target.dataset.team,L=(S.teams=S.teams||{})[id]=teamMsgs(id);L.push({id:(L.length?Math.max(...L.map(x=>x.id||0)):0)+(ONLINE?0:1),from:S.me,text:v,t:Date.now()});if(ONLINE)rpc('aoj_team_send',{p_token:TOKEN,p_pid:id,p_text:v}).then(()=>refresh(true)).catch(er=>tell(er.message));else save();renderChats('t:'+id);return}(S.chats[chatKey(to)]=S.chats[chatKey(to)]||[]).push({from:S.me,text:v,t:Date.now()});if(ONLINE)rpc('aoj_chat_send',{p_token:TOKEN,p_to:to,p_text:v}).then(()=>refresh(true)).catch(er=>tell(er.message));else save();renderChats('u:'+to)}
