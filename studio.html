@@ -344,7 +344,9 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
     <div class="row"><label>소리 크기</label><div id="meter"><i></i></div><span class="k" id="meterDb" style="font-family:var(--mono);min-width:56px">-∞</span></div>
     <div class="row"><label>내 소리 듣기</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="monitor"> 컴퓨터에서 내 소리 같이 듣기</label><span class="k">(장비에서 바로 듣고 있다면 끄세요)</span></div>
     <div class="row"><label>리버브 (듣기용)</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="rvOn"> 켜기</label><select id="rvType"><option value="room">Room</option><option value="hall">Hall</option><option value="plate" selected>Plate</option><option value="chamber">Chamber</option><option value="ambience">Ambience</option></select><input type="range" id="rvAmt" min="0" max="100" value="30" style="flex:1;min-width:120px"><span class="k" id="rvAmtV" style="min-width:40px;font-family:var(--mono)">30%</span></div>
-    <p class="note">리버브는 녹음할 때 내 소리 듣기와 이 화면 재생에만 들어가요. 녹음 파일에는 원본 소리만 저장되고, 믹싱은 3단계에서 따로 해요. 리버브는 원래 소리에 덧붙는 소리라 내 소리가 늦게 들리지 않아요.</p>
+    <div class="row"><label>딜레이 (듣기용)</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="dlOn"> 켜기</label><select id="dlTime" aria-label="딜레이 간격"><option value="1">4분음표</option><option value="0.75" selected>점8분음표</option><option value="0.5">8분음표</option><option value="0.3333333">8분음표 셋잇단</option><option value="0.25">16분음표</option></select><input type="range" id="dlAmt" min="0" max="100" value="30" aria-label="딜레이 크기" style="flex:1;min-width:120px"><span class="k" id="dlAmtV" style="min-width:40px;font-family:var(--mono)">30%</span></div>
+    <div class="row"><label>딜레이 반복</label><input type="range" id="dlFb" min="0" max="80" value="35" style="flex:1;min-width:120px"><span class="k" id="dlFbV" style="min-width:40px;font-family:var(--mono)">35%</span></div>
+    <p class="note">리버브와 딜레이는 녹음할 때와 이 화면에서 재생할 때 듣는 소리에만 들어가요. "내 소리 듣기"를 꺼도 울림은 들려서, 장비로 바로 들으면서 같이 쓸 수 있어요. 소리가 되돌지 않게 헤드폰을 쓰세요. 딜레이 간격은 곡 빠르기를 따라가요. 녹음 파일에는 원본 소리만 저장되고, 믹싱은 3단계에서 따로 해요.</p>
     <div class="row"><label>녹음 늦음 보정</label><input type="range" id="lat" min="-100" max="250" value="0" style="flex:1;min-width:140px"><span class="k" id="latV" style="font-family:var(--mono);min-width:150px"></span></div>
     <p class="note">녹음이 음원보다 늦게 들리면 보정 값을 올리세요. 이미 녹음한 것에도 바로 적용돼요.</p>
     <h3>웹캠 영상</h3>
@@ -878,7 +880,7 @@ async function openInput(){
   recNode=new AudioWorkletNode(ctx,'aoj-rec',{numberOfInputs:1,numberOfOutputs:1,channelCount:2,channelCountMode:'explicit'});
   const sink=ctx.createGain();sink.gain.value=0;inSrc.connect(recNode);recNode.connect(sink);sink.connect(ctx.destination);
   recNode.port.onmessage=e=>{const d=e.data;if(d.lv!==undefined)meter(d.lv);else if(d.ch&&R.on)R.chunks.push(d)};
-  monGain=ctx.createGain();monGain.gain.value=S.monitor?1:0;inSrc.connect(monGain);monGain.connect(master);monGain.connect(rvSend());
+  monGain=ctx.createGain();monGain.gain.value=S.monitor?1:0;inSrc.connect(monGain);monGain.connect(master);inSrc.connect(rvSend());/* 울림은 내 소리 듣기와 따로 */
   const st=inStream.getAudioTracks()[0].getSettings();R.inLat=st.latency||0;showLat();
 }
 let lvHold=0;function meter(v){lvHold=Math.max(v,lvHold*.85);const db=20*Math.log10(lvHold||1e-6);$('#meter i').style.width=Math.max(0,Math.min(100,(db+60)/60*100))+'%';$('#meterDb').textContent=db<-59?'-∞':db.toFixed(0)+' dB';$('#meterDb').className='k'+(db>-1?' warn':'')}
@@ -898,8 +900,19 @@ const RVP={room:[.7,.008,.55],hall:[2.4,.025,.45],plate:[1.7,.004,.8],chamber:[1
 function rvIR(){const[rt,pre,br]=RVP[RV.type],sr=ctx.sampleRate,len=Math.floor(sr*(rt*1.15+pre)),b=ctx.createBuffer(2,len,sr);let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647*2-1;
   for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let y=0;const a=.2+.7*br;for(let i=Math.floor(pre*sr);i<len;i++){const t=i/sr;y+=a*Math.exp(-t*2/rt)*(rnd()-y);d[i]=y*Math.exp(-6.9*t/rt)}}
   let e=0;for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<len;i++)e+=d[i]*d[i]}const n=.5/Math.sqrt(e/2+1e-9);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<len;i++)d[i]*=n}return b}
-function rvSend(){if(!RV.send){RV.send=ctx.createGain();RV.conv=ctx.createConvolver();RV.conv.normalize=false;RV.wet=ctx.createGain();RV.send.connect(RV.conv);RV.conv.connect(RV.wet);RV.wet.connect(master);RV.conv.buffer=rvIR();rvApply()}return RV.send}
+function rvSend(){if(!RV.send){RV.send=ctx.createGain();RV.conv=ctx.createConvolver();RV.conv.normalize=false;RV.wet=ctx.createGain();RV.send.connect(RV.conv);RV.conv.connect(RV.wet);RV.wet.connect(master);RV.conv.buffer=rvIR();rvApply();dlBuild(RV.send)}return RV.send}
 function rvApply(){if(!RV.wet)return;RV.wet.gain.setTargetAtTime(RV.on?RV.amt*1.4:0,ctx.currentTime,.03)}
+/* 듣기용 딜레이: 리버브와 같은 길로 보내고, 간격은 곡 빠르기에 맞춰요 */
+const DL={on:false,beats:.75,amt:.3,fb:.35,d:null,g:null,wet:null,bpm:0};
+function dlBuild(src){DL.d=ctx.createDelay(4);DL.g=ctx.createGain();DL.wet=ctx.createGain();DL.wet.gain.value=0;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=4500;
+  src.connect(DL.d);DL.d.connect(lp);lp.connect(DL.g);DL.g.connect(DL.d);lp.connect(DL.wet);DL.wet.connect(master);DL.d.delayTime.value=Math.min(4,DL.beats*beatSec());dlApply()}
+function dlApply(){if(!DL.d)return;const t=ctx.currentTime;DL.bpm=S.bpm;DL.d.delayTime.setTargetAtTime(Math.min(4,DL.beats*beatSec()),t,.03);DL.g.gain.setTargetAtTime(DL.on?DL.fb:0,t,.03);DL.wet.gain.setTargetAtTime(DL.on?DL.amt:0,t,.03)}
+function dlSet(){ensureCtx();rvSend();dlApply()}
+$('#dlOn').onchange=e=>{DL.on=e.target.checked;dlSet()};
+$('#dlTime').onchange=e=>{DL.beats=+e.target.value;dlSet()};
+$('#dlAmt').oninput=e=>{DL.amt=+e.target.value/100;$('#dlAmtV').textContent=e.target.value+'%';dlSet()};
+$('#dlFb').oninput=e=>{DL.fb=+e.target.value/100;$('#dlFbV').textContent=e.target.value+'%';dlSet()};
+setInterval(()=>{if(DL.d&&DL.bpm!==S.bpm)dlApply()},500);
 $('#rvOn').onchange=e=>{RV.on=e.target.checked;ensureCtx();rvSend();rvApply()};
 $('#rvType').onchange=e=>{RV.type=e.target.value;ensureCtx();rvSend();RV.conv.buffer=rvIR()};
 $('#rvAmt').oninput=e=>{RV.amt=+e.target.value/100;$('#rvAmtV').textContent=e.target.value+'%';if(ctx){rvSend();rvApply()}};
