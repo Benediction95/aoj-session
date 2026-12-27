@@ -427,10 +427,10 @@ body[data-tab=board] #contests{display:block;margin-top:0;padding:16px}
 .over .drop{border-color:var(--pt);border-style:solid;box-shadow:inset 0 0 0 1px var(--pt)}
 .ftwo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;align-items:start;margin-top:14px}
 .fcol{min-width:0}.fcol h4{margin:0 0 2px;font-size:14px}.fcol>.note{margin:0 0 6px}
-.fcol .files li{flex-wrap:wrap}.fcol .files li>span{min-width:6em}
+.fcol .files li,.files li[data-gl]{flex-wrap:wrap}.files li[data-gl]>[data-glbar]{flex-basis:100%}.files li[data-gl]>[data-glbar]:empty{display:none}.fcol .files li>span{min-width:6em}
 .pv{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font-size:13px;color:var(--sub)}
-.form .pv label{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:400;flex:1 1 130px}.form .pv label:first-child{flex:3 1 240px}
-.form .pv input[type=range]{flex:1;min-width:0;width:auto;min-height:24px;padding:0;border:0;background:none;accent-color:var(--pt)}
+.pv.pv label{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:400;flex:1 1 130px}.pv.pv label:first-child{flex:3 1 240px}
+.pv.pv input[type=range]{flex:1;min-width:0;width:auto;min-height:24px;padding:0;border:0;background:none;accent-color:var(--pt)}
 .pv output{white-space:nowrap;font-variant-numeric:tabular-nums}
 @media (hover:none){.drop{border:0;padding:0;background:none!important;text-align:left}.drop p{display:none}}
 .prow{display:flex;gap:6px;margin-bottom:6px}
@@ -587,7 +587,7 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 <li>구하는 파트 목록에서 내 파트 옆 <b class="k">신청하기</b>를 눌러요. 작성자에게 한마디를 남길 수도 있어요.</li>
 <li>작성자가 내 프로필을 보고 승인하거나 거절해요. 결과는 알림으로 알려드려요. 기다리는 동안 <b class="k">신청 취소</b>도 할 수 있어요.</li>
 <li>승인되면 그 의뢰의 <b>팀 채팅방</b>에 들어가요. 작성자와 다른 참여자와 바로 이야기할 수 있어요.</li>
-<li>첨부된 멀티 파일을 받아 작업하고, <b class="k">음원·영상 파일 올리기</b>를 누르거나 파일을 끌어다 놓아 결과물을 올려요.</li></ol>
+<li>가이드 음원은 글에서 <b class="k">듣기</b>를 눌러 바로 들을 수 있어요. 첨부된 멀티 파일을 받아 작업하고, <b class="k">음원·영상 파일 올리기</b>를 누르거나 파일을 끌어다 놓아 결과물을 올려요.</li></ol>
 <p class="gtip">승인된 뒤에 사정이 생기면 완료 전까지 <b class="k">참여 취소</b>를 누를 수 있지만, 취소한 의뢰에는 <b>12시간 동안 다시 신청할 수 없어요.</b> 마감기한은 꼭 지켜주세요. 약속을 어기면 블랙리스트에 오를 수 있어요.</p>
 </div></details>
 
@@ -1373,7 +1373,7 @@ function renderFolio(){const el=$('#folio'),n=roomOf,u=S.users[n];if(!u){el.hidd
 let ANIM=true;
 function renderBoard(){
   const el=$('#board');el.classList.remove('anim');if(ANIM){void el.offsetWidth;el.classList.add('anim')}ANIM=false;
-  if(PV.f&&(view.name!='write'||!draftFiles.includes(PV.f)))pvStop();
+  if(PV.f&&!(view.name=='write'&&draftFiles.includes(PV.f)||view.name=='post'&&PV.f.aojPost==view.id))pvStop();if(GL.post&&(view.name!='post'||view.id!=GL.post))glClear();
   if(view.name=='write'){const E=view.edit?S.posts.find(x=>x.id==view.edit):null;if(view.edit&&(!E||E.author!=S.me||E.done)){view=E?{name:'post',id:E.id}:{name:'list'};return renderBoard()}
     el.innerHTML=`<h2>${E?'의뢰 글 고치기':'의뢰하기'}</h2><form class="form" id="wForm">
     <label>종류</label><div class="seg">${TYPES.map((k,i)=>`<label><input type="radio" name="type" value="${k}" ${(E?E.type==k:!i)?'checked':''}>${k}</label>`).join('')}</div>
@@ -1421,14 +1421,14 @@ function renderBoard(){
     ${p.yt?(id?(ytBlocked?`<a class="yt" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer"><i></i><span>유튜브에서 참고 영상 보기<br><small class="note">지금 미리보기 화면은 바깥 영상을 막아서 새 창으로 열려요. 진짜 사이트에서는 이 자리에서 바로 재생됩니다.</small></span></a>`
       :`<div class="ytbox"><iframe src="https://www.youtube-nocookie.com/embed/${id}" title="참고 영상" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="note">참고 영상이에요. <a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer">유튜브에서 열기</a></p>`)
       :/^https?:\/\//i.test(p.yt)?(()=>{let host='';try{host=new URL(p.yt).hostname.replace(/^www\./,'')}catch(e){}return`<a class="reflink" href="${esc(p.yt)}" target="_blank" rel="noopener noreferrer"><span class="rli" aria-hidden="true">↗</span><span><b>참고 링크 열기</b><small>${esc(host)}</small></span></a>`})():''):''}
-    ${p.files.length?`${filesHtml(p.files,f=>`<li>${ftag(f.name)}<span>${flink(f)}</span><small class="note">${size(f.size)}</small></li>`)}<p class="note">첨부 ${p.files.length}개. ${p.files.some(f=>f.url)?'파일 이름을 누르면 구글드라이브에서 열려요.':'내려받기는 구글드라이브를 연결하면 열립니다.'}</p>`:''}
+    ${p.files.length?`${filesHtml(p.files,f=>glOk(f)?`<li data-gl="${esc(f.fid)}">${ftag(f.name)}<span>${flink(f)}</span><small class="note">${size(f.size)}</small><button type="button" data-act="glPlay" data-fid="${esc(f.fid)}">듣기</button><div data-glbar></div></li>`:`<li>${ftag(f.name)}<span>${flink(f)}</span><small class="note">${size(f.size)}</small></li>`)}<p class="note">첨부 ${p.files.length}개. ${p.files.some(f=>f.url)?'파일 이름을 누르면 구글드라이브에서 열려요.':'내려받기는 구글드라이브를 연결하면 열립니다.'}</p>`:''}
     ${lock&&(own||(p.result||[]).length)?`<h3 class="sec">완성 영상</h3>${(p.result||[]).length?`<div class="pfgrid">${p.result.map((x,j)=>`<div class="pf">${vidBox(x.url,p.id+'|'+j,p.title)}${own?`<div class="pfh"><b>영상 ${j+1}</b><span class="pfb"><button data-act="rmResult" data-j="${j}">빼기</button></span></div>`:''}</div>`).join('')}</div>`:'<p class="note">완성된 영상의 유튜브나 인스타그램 릴스 주소를 넣으면 완료 게시판에 올라가요.</p>'}
       ${own&&(p.result||[]).length<5?`<form class="form" id="resForm"><div class="line" style="margin-top:8px"><input id="resUrl" inputmode="url" placeholder="유튜브 또는 릴스 주소 붙여넣기" aria-label="완성 영상 주소"><button class="main">완료 게시판에 올리기</button></div><p class="err" id="resErr" role="alert"></p></form>`:''}`:''}
     <h3 class="sec">모집 파트</h3><ul class="slots">${p.parts.map(slot).join('')}</ul>
     ${own?mixBox(p):''}
     <div class="cm"><b class="px">댓글 ${p.comments.length}</b>${p.comments.map(c=>`<p><b>${esc(c.author)}</b>${esc(c.text)}</p>`).join('')}
     <form class="line" id="cForm"><input id="cText" maxlength="200" placeholder="궁금한 점을 남겨보세요" aria-label="댓글"><button class="main">남기기</button></form></div></div>`;
-    return;
+    pvUi();return;
   }
   const R=myRoles(),rows=S.posts.filter(p=>(filt.part=='전체'||p.parts.some(s=>s.role==filt.part))&&(!filt.mine||p.parts.some(s=>R.includes(s.role)&&!s.taker&&!past(p)&&!p.done))).sort((a,b)=>b.t-a.t);
   el.innerHTML=`<div class="bar"><h2 style="margin:0">구인 의뢰 게시판</h2><span class="sp"></span>${FLAGS.admin&&ONLINE?'<button data-act="ntNew">공지 쓰기</button>':''}<button class="main" data-act="write">의뢰하기</button></div>
@@ -1455,10 +1455,11 @@ function mixGo(){const pid=view.id,F=[...document.querySelectorAll('.mixlist inp
   try{gxWin.postMessage({type:'aoj-mix-remote',...gxPending},location.origin)}catch(e){}
   if(n)n.textContent=`제네시스를 새 창에 열었어요. 파일 ${F.length}개(${mb.toFixed(0)}MB)를 받아서 트랙으로 올려요.`}
 addEventListener('message',e=>{if(!gxWin||e.source!==gxWin||e.origin!==location.origin)return;const d=e.data;if(d&&d.type==='aoj-mix-ready'&&gxPending){gxWin.postMessage({type:'aoj-mix-remote',...gxPending},location.origin);gxPending=null}});
+const pvBar=()=>`<div class="pv"><label>위치<input type="range" id="pvSeek" min="0" max="1000" value="0" aria-label="재생 위치"><output id="pvTime"></output></label><label>볼륨<input type="range" id="pvVol" min="0" max="100" value="${PV.vol}" aria-label="볼륨"><output id="pvPct">${PV.vol}%</output></label></div>`;
 /* 가이드 칸에는 가이드 음원만, 나머지는 모두 멀티·스템 칸에 보여준다 */
 function drawDraft(){const g=$('#wGuide'),m=$('#wMulti');if(!g||!m)return;
   if(!PV.f){const f=draftFiles.find(f=>f.aojKind=='guide'&&canHear(f));if(f)pvLoad(f)}
-  const li=(f,i)=>`<li>${ftag(f.name)}<span>${esc(f.name)}</span><small class="note">${size(f.size)}</small>${canHear(f)?`<button type="button" data-act="pvPlay" data-i="${i}">듣기</button>`:''}<button type="button" data-act="rmFile" data-i="${i}">빼기</button>${PV.f==f?`<div class="pv"><label>위치<input type="range" id="pvSeek" min="0" max="1000" value="0" aria-label="재생 위치"><output id="pvTime"></output></label><label>볼륨<input type="range" id="pvVol" min="0" max="100" value="${PV.vol}" aria-label="볼륨"><output id="pvPct">${PV.vol}%</output></label></div>`:''}</li>`;
+  const li=(f,i)=>`<li>${ftag(f.name)}<span>${esc(f.name)}</span><small class="note">${size(f.size)}</small>${canHear(f)?`<button type="button" data-act="pvPlay" data-i="${i}">듣기</button>`:''}<button type="button" data-act="rmFile" data-i="${i}">빼기</button>${PV.f==f?pvBar():''}</li>`;
   const L=k=>draftFiles.map((f,i)=>(f.aojKind=='guide')==k?li(f,i):'').join('');g.innerHTML=L(true);m.innerHTML=L(false);pvUi()}
 /* 첨부한 음원 미리 듣기: 올리기 전에 이 기기에서만 들리고, 볼륨은 듣는 소리만 바꾼다 (파일은 그대로) */
 const PV={f:null,url:'',vol:80,a:document.createElement('audio'),gain:null,ctx:null};
@@ -1472,10 +1473,24 @@ function pvVol(){const v=PV.vol/100;PV.a.volume=v;if(Math.abs(PV.a.volume-v)<.01
 function pvStop(){if(!PV.f)return;PV.f=null;PV.a.pause();PV.a.removeAttribute('src');PV.a.load();URL.revokeObjectURL(PV.url);PV.url=''}
 function pvLoad(f){pvStop();PV.f=f;PV.url=URL.createObjectURL(f);PV.a.src=PV.url;pvVol()}
 function pvPlay(f){if(!f)return;if(PV.f==f&&!PV.a.paused)return PV.a.pause();stopVideos();if(PV.f!=f){pvLoad(f);drawDraft()}pvVol();PV.a.play().catch(()=>{})}
-function pvUi(){document.querySelectorAll('[data-act="pvPlay"]').forEach(b=>{const f=draftFiles[+b.dataset.i],on=f&&f==PV.f&&!PV.a.paused;b.textContent=on?'멈춤':'듣기';b.setAttribute('aria-label',(f?f.name:'')+(on?' 멈춤':' 듣기'))});
+/* 올라간 의뢰의 가이드 음원: 누르면 파일을 받아 이 자리에서 바로 들려준다. 받은 파일은 그 글을 보는 동안만 갖고 있는다 */
+const GL={post:null,files:{},busy:null},glOk=f=>ONLINE&&S.me&&f.fid&&f.kind=='guide'&&canHear(f);
+const MIME={wav:'audio/wav',mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',flac:'audio/flac',ogg:'audio/ogg',aif:'audio/aiff',aiff:'audio/aiff'};
+function glClear(){GL.busy?.ac.abort();GL.post=null;GL.files={};GL.busy=null}
+function glDraw(){document.querySelectorAll('li[data-gl]').forEach(li=>{const id=li.dataset.gl,b=li.querySelector('[data-act="glPlay"]'),bar=li.querySelector('[data-glbar]'),on=PV.f&&PV.f.aojFid==id,wait=GL.busy?.fid==id;
+  if(on!=!!bar.firstChild)bar.innerHTML=on?pvBar():'';b.textContent=wait?`받는 중 ${GL.busy.pct}%`:on&&!PV.a.paused?'멈춤':'듣기';b.disabled=wait})}
+async function glPlay(fid){const pid=view.id,f=S.posts.find(x=>x.id==pid)?.files.find(x=>x.fid==fid);if(!f)return;
+  if(GL.files[fid]){pvPlay(GL.files[fid]);return pvUi()}
+  if(GL.busy)GL.busy.ac.abort();if(GL.post!=pid)GL.files={};GL.post=pid;const job=GL.busy={fid,pct:0,ac:new AbortController()};glDraw();
+  try{const r=await fetch(SB.url+'/functions/v1/aoj-drive-get',{method:'POST',signal:job.ac.signal,headers:{'Content-Type':'application/json',apikey:SB.key},body:JSON.stringify({token:TOKEN,post_id:pid,fid})});
+    if(!r.ok){const j=await r.json().catch(()=>null);throw new Error(j?.error||'가이드 음원을 받지 못했어요.')}
+    const all=+r.headers.get('content-length')||f.size||0,rd=r.body.getReader(),L=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;L.push(value);n+=value.length;const pc=all?Math.min(99,Math.floor(n/all*100)):0;if(pc!=job.pct){job.pct=pc;glDraw()}}
+    if(GL.busy!=job)return;const b=new File(L,f.name,{type:MIME[f.name.split('.').pop().toLowerCase()]||''});b.aojFid=fid;b.aojPost=pid;GL.files[fid]=b;GL.busy=null;pvPlay(b);pvUi()
+  }catch(e){if(e.name!='AbortError')tell(e instanceof TypeError?'연결이 잘 안 돼요. 잠시 뒤 다시 해주세요.':e.message)}finally{if(GL.busy==job)GL.busy=null;glDraw()}}
+function pvUi(){glDraw();document.querySelectorAll('[data-act="pvPlay"]').forEach(b=>{const f=draftFiles[+b.dataset.i],on=f&&f==PV.f&&!PV.a.paused;b.textContent=on?'멈춤':'듣기';b.setAttribute('aria-label',(f?f.name:'')+(on?' 멈춤':' 듣기'))});
   const k=$('#pvSeek'),d=PV.a.duration;if(!k)return;if(isFinite(d)&&d>0)k.value=PV.a.currentTime/d*1000;$('#pvTime').textContent=mmss(PV.a.currentTime)+' / '+mmss(d)}
 ['play','pause','ended','timeupdate','loadedmetadata'].forEach(n=>PV.a.addEventListener(n,pvUi));
-PV.a.addEventListener('error',()=>{if(!PV.f)return;PV.f.aojMute=true;pvStop();drawDraft();tell('이 파일 형식은 여기서 들을 수 없어요. 첨부는 그대로 돼요.')});
+PV.a.addEventListener('error',()=>{if(!PV.f)return;PV.f.aojMute=true;pvStop();drawDraft();glDraw();tell(view.name=='post'?'이 파일은 여기서 들을 수 없어요. 파일 이름을 눌러 구글드라이브에서 들어주세요.':'이 파일 형식은 여기서 들을 수 없어요. 첨부는 그대로 돼요.')});
 document.addEventListener('input',e=>{if(e.target.id=='pvVol'){PV.vol=+e.target.value;$('#pvPct').textContent=PV.vol+'%';pvVol();try{localStorage.setItem('aoj-pv-vol',PV.vol)}catch(x){}}
   if(e.target.id=='pvSeek'&&PV.a.duration>0&&isFinite(PV.a.duration))PV.a.currentTime=e.target.value/1000*PV.a.duration});
 const FKIND={guide:'가이드 음원',multi:'멀티·스템'};
@@ -1665,6 +1680,7 @@ document.addEventListener('click',e=>{
     case'guideClose':$('#guideWin').close();break;
     case'rmOld':keepOld=keepOld.filter(i=>i!=+d.i);drawOld();break;
     case'editPost':{const p=post();if(!p||p.author!=S.me||p.done)break;draftFiles=[];keepOld=p.files.map((f,i)=>i);draftParts=p.parts.map((x,i)=>({role:x.role,pay:x.pay,keep:i,taker:x.taker||null}));view={name:'write',edit:p.id};renderBoard();window.scrollTo(0,0);break}
+    case'glPlay':glPlay(d.fid);break;
     case'pvPlay':pvPlay(draftFiles[+d.i]);break;
     case'rmFile':if(draftFiles[+d.i]==PV.f)pvStop();draftFiles.splice(+d.i,1);drawDraft();break;
     case'mixGo':mixGo();break;
