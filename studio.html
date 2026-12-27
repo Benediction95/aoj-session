@@ -231,13 +231,19 @@ body.recording .onair{color:#fff;background:var(--red);border-color:#7a130d;box-
 @keyframes spin{to{transform:rotate(360deg)}}
 #result video{width:100%;border-radius:10px;margin-top:10px;background:#000;max-height:50vh}
 /* 녹음 막대: Recording 단계에서 화면 아래에 늘 떠 있어요 */
-.pane[data-pane="2"]{scroll-margin-top:84px}
-#recDock{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:15;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;width:max-content;max-width:calc(100vw - 24px);padding:10px 12px;border-radius:16px;background:rgba(22,23,37,.96);border:1px solid var(--line2);box-shadow:0 18px 44px -12px rgba(0,0,0,.95)}
+#recDock{position:fixed;left:0;right:0;bottom:0;z-index:15;background:linear-gradient(180deg,rgba(28,29,46,.98),rgba(16,17,27,.98));border-top:1px solid var(--line2);box-shadow:0 -16px 36px -18px rgba(0,0,0,.95)}
 #recDock[hidden],#recDock [hidden]{display:none!important}
-#recDock .dkMeter{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim)}#recDock .dkMeter i{display:block;width:110px;height:8px;border-radius:4px;overflow:hidden;background:#000}#recDock .dkMeter i b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green) 70%,var(--red))}
-#recDock .dkMeter span{min-width:52px;font-family:var(--mono);white-space:nowrap}
-body.docked #main{padding-bottom:110px}body.docked #toast{bottom:104px}
-@media (max-width:640px){body.docked #main{padding-bottom:190px}body.docked #toast{bottom:180px}}
+.dkBar{display:flex;align-items:center;gap:8px;padding:9px 18px;overflow-x:auto;scrollbar-width:thin}
+.dkBar>*{flex:none}.dkBar>:first-child{margin-left:auto}.dkBar>:last-child{margin-right:auto}
+.dkBar button{padding:8px 11px;font-size:13px}.dkBar button.big{padding:9px 18px;font-size:14px;min-width:104px}
+.dkGrp{display:inline-flex}.dkGrp button:first-child{border-radius:var(--r-sm) 0 0 var(--r-sm)}.dkGrp .dkMore{border-radius:0 var(--r-sm) var(--r-sm) 0;border-left:0;color:var(--dim);font-size:12px}
+.dkBar button[aria-expanded=true]{color:var(--amber-hi);box-shadow:0 0 0 1px var(--amber) inset}
+.dkMeter{display:inline-flex;align-items:center;gap:8px}.dkIn span{display:inline-block;max-width:170px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;margin-right:5px}
+.dkBar #meter{display:block;flex:none;width:130px;min-width:0}.dkBar #meterDb{min-width:52px;font-family:var(--mono);white-space:nowrap}
+.dkPop{position:absolute;bottom:calc(100% + 8px);left:18px;width:min(460px,calc(100vw - 24px));max-height:min(60vh,520px);overflow:auto;padding:14px 18px;border-radius:14px;background:var(--panel-solid);border:1px solid var(--line2);box-shadow:0 22px 50px -14px rgba(0,0,0,.95)}
+.dkPop h3{margin:0 0 6px}.dkPop .row>label:first-child{min-width:92px}
+body.docked #main{padding-bottom:86px}body.docked #toast{bottom:80px}
+@media (max-width:1300px){.dkBar{flex-wrap:wrap;justify-content:center;padding:8px 12px}.dkBar>:first-child,.dkBar>:last-child{margin:0}body.docked #main{padding-bottom:136px}body.docked #toast{bottom:130px}}
 @media (max-width:640px){#top{gap:10px;padding:10px 12px}.sp{display:none}#steps,#tlWrap{margin-left:12px;margin-right:12px}#main{padding:12px}#steps button{min-width:46%}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -284,15 +290,50 @@ body.docked #main{padding-bottom:110px}body.docked #toast{bottom:104px}
 </div>
 
 <div id="recDock" role="toolbar" aria-label="녹음 막대" hidden>
-  <button class="big rec" id="dkRec" title="녹음 시작 / 끝 (R)">● 녹음</button>
-  <button id="dkPunch" title="위 트랙에서 고른 구간만 다시 녹음">고른 구간만 다시</button>
-  <button class="pri" id="dkAllow">녹음 장치 허용하기</button>
-  <span class="dkMeter" id="dkMeter"><i><b></b></i><span></span></span>
-  <select id="dkCh" aria-label="입력 번호"><option value="0">입력 1번</option><option value="1">입력 2번</option><option value="m">1번+2번</option></select>
-  <button data-dk="monitor" aria-pressed="false">내 소리 듣기</button>
-  <button data-dk="rvOn" aria-pressed="false">리버브</button>
-  <button data-dk="dlOn" aria-pressed="false">딜레이</button>
-  <button id="dkMore" title="장치, 리버브, 딜레이, 웹캠 설정으로 내려가기">자세한 설정</button>
+  <div class="dkPop" id="dkpIn" role="group" aria-label="입력" hidden>
+    <h3>입력</h3>
+    <div class="row"><button id="bAllow" class="pri">녹음 장치 허용하기</button><span class="k" id="allowInfo">처음 한 번만 누르면 장치 이름이 보여요.</span></div>
+    <div class="row"><label>입력 장치</label><select id="inDev" style="flex:1;min-width:180px"><option value="">기본 장치</option></select></div>
+    <div class="row"><label>입력 번호</label><select id="inCh"><option value="0">1번</option><option value="1">2번</option><option value="m">1번+2번 섞기</option></select></div>
+    <div class="row"><label>내 소리 듣기</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="monitor"> 컴퓨터에서 내 소리 같이 듣기</label><span class="k">(장비에서 바로 듣고 있다면 끄세요)</span></div>
+    <div class="row"><label>녹음 늦음 보정</label><input type="range" id="lat" min="-100" max="250" value="0" style="flex:1;min-width:140px"><span class="k" id="latV" style="font-family:var(--mono);min-width:150px"></span></div>
+    <p class="note">녹음이 음원보다 늦게 들리면 보정 값을 올리세요. 이미 녹음한 것에도 바로 적용돼요.</p>
+    <div class="row"><label>시작 전 박자</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="countIn" checked> 한 마디 세고 시작</label></div>
+  </div>
+  <div class="dkPop" id="dkpRv" role="group" aria-label="리버브" hidden>
+    <h3>리버브</h3>
+    <div class="row"><label>리버브 (듣기용)</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="rvOn"> 켜기</label><select id="rvType"><option value="room">Room</option><option value="hall">Hall</option><option value="plate" selected>Plate</option><option value="chamber">Chamber</option><option value="ambience">Ambience</option></select><input type="range" id="rvAmt" min="0" max="100" value="30" style="flex:1;min-width:120px"><span class="k" id="rvAmtV" style="min-width:40px;font-family:var(--mono)">30%</span></div>
+    <p class="note">듣는 소리에만 걸리고, 녹음 파일에는 원본만 저장돼요. "내 소리 듣기"를 꺼도 울림은 들려요. 소리가 되돌지 않게 헤드폰을 쓰세요.</p>
+  </div>
+  <div class="dkPop" id="dkpDl" role="group" aria-label="딜레이" hidden>
+    <h3>딜레이</h3>
+    <div class="row"><label>딜레이 (듣기용)</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="dlOn"> 켜기</label><select id="dlTime" aria-label="딜레이 간격"><option value="1">4분음표</option><option value="0.75" selected>점8분음표</option><option value="0.5">8분음표</option><option value="0.3333333">8분음표 셋잇단</option><option value="0.25">16분음표</option></select><input type="range" id="dlAmt" min="0" max="100" value="30" aria-label="딜레이 크기" style="flex:1;min-width:120px"><span class="k" id="dlAmtV" style="min-width:40px;font-family:var(--mono)">30%</span></div>
+    <div class="row"><label>딜레이 반복</label><input type="range" id="dlFb" min="0" max="80" value="35" style="flex:1;min-width:120px"><span class="k" id="dlFbV" style="min-width:40px;font-family:var(--mono)">35%</span></div>
+    <p class="note">듣는 소리에만 걸리고, 녹음 파일에는 원본만 저장돼요. "내 소리 듣기"를 꺼도 울림은 들려요. 소리가 되돌지 않게 헤드폰을 쓰세요. 간격은 곡 빠르기를 따라가요.</p>
+  </div>
+  <div class="dkPop" id="dkpCam" role="group" aria-label="웹캠" hidden>
+    <h3>웹캠</h3>
+    <div class="row"><label>웹캠</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="camOn"> 웹캠으로 영상도 함께 녹화</label></div>
+    <div class="row"><label>카메라</label><select id="camDev" style="flex:1;min-width:180px"><option value="">기본 카메라</option></select></div>
+    <div class="row"><label>화면 형태</label><span class="seg" data-aspect-seg><button data-aspect="h" class="on">가로 (유튜브)</button><button data-aspect="v">세로 (쇼츠·릴스)</button></span></div>
+  </div>
+  <div class="dkPop" id="dkpTk" role="group" aria-label="녹음한 것" hidden>
+    <h3>녹음한 것</h3>
+    <div class="list" id="takes"><span class="k">아직 녹음한 것이 없어요.</span></div>
+  </div>
+  <div class="dkBar">
+    <button class="big rec" id="bRecAll" title="지금 위치부터 녹음 (R)">● 녹음</button>
+    <button class="big rec" id="bStopRec" title="녹음 끝 (R)" hidden>■ 녹음 끝</button>
+    <button id="bPunch" title="위 트랙에서 구간을 끌어 고르면, 그 구간만 한 마디 앞에서 시작해 새로 녹음해요" disabled>고른 구간만 다시</button>
+    <button class="pri" id="dkAllow">녹음 장치 허용하기</button>
+    <span class="dkWeb dkMeter"><button class="dkIn" data-pop="dkpIn" aria-expanded="false" title="입력 장치, 입력 번호, 늦음 보정"><span id="dkInT">입력</span>▴</button><span id="meter"><i></i></span><span class="k" id="meterDb">-∞</span></span>
+    <button class="dkWeb" data-dk="monitor" aria-pressed="false" title="컴퓨터에서 내 소리 같이 듣기. 장비에서 바로 듣고 있다면 끄세요">내 소리</button>
+    <span class="dkWeb"><span class="dkGrp"><button data-dk="rvOn" aria-pressed="false">리버브</button><button class="dkMore" data-pop="dkpRv" aria-expanded="false" aria-label="리버브 설정"><span id="dkRvT"></span>▴</button></span></span>
+    <span class="dkWeb"><span class="dkGrp"><button data-dk="dlOn" aria-pressed="false">딜레이</button><button class="dkMore" data-pop="dkpDl" aria-expanded="false" aria-label="딜레이 설정"><span id="dkDlT"></span>▴</button></span></span>
+    <button class="dkWeb" data-dk="countIn" aria-pressed="false" title="녹음 전에 한 마디를 세고 시작">한 마디 세기</button>
+    <span class="dkWeb"><span class="dkGrp"><button data-dk="camOn" aria-pressed="false">웹캠</button><button class="dkMore" data-pop="dkpCam" aria-expanded="false" aria-label="웹캠 설정"><span id="dkCamT"></span>▴</button></span></span>
+    <button data-pop="dkpTk" aria-expanded="false"><span id="dkTkT">녹음한 것</span> ▴</button>
+  </div>
 </div>
 <main id="main">
 <section>
@@ -356,34 +397,8 @@ body.docked #main{padding-bottom:110px}body.docked #toast{bottom:104px}
       </div>
     </div>
     <details id="noApp"><summary id="noAppSum">프로그램 없이 크롬에서 녹음하기</summary>
-    <p class="note" id="noAppNote">맥이거나 프로그램을 설치할 수 없을 때 쓰세요. 내 소리가 조금 늦게 들려요.</p>
-    <div class="row"><button id="bAllow" class="pri">녹음 장치 허용하기</button><span class="k" id="allowInfo">처음 한 번만 누르면 장치 이름이 보여요.</span></div>
-    <h3>악기 소리</h3>
-    <div class="row"><label>입력 장치</label><select id="inDev" style="flex:1;min-width:180px"><option value="">기본 장치</option></select></div>
-    <div class="row"><label>입력 번호</label><select id="inCh"><option value="0">1번</option><option value="1">2번</option><option value="m">1번+2번 섞기</option></select></div>
-    <div class="row"><label>소리 크기</label><div id="meter"><i></i></div><span class="k" id="meterDb" style="font-family:var(--mono);min-width:56px">-∞</span></div>
-    <div class="row"><label>내 소리 듣기</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="monitor"> 컴퓨터에서 내 소리 같이 듣기</label><span class="k">(장비에서 바로 듣고 있다면 끄세요)</span></div>
-    <div class="row"><label>리버브 (듣기용)</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="rvOn"> 켜기</label><select id="rvType"><option value="room">Room</option><option value="hall">Hall</option><option value="plate" selected>Plate</option><option value="chamber">Chamber</option><option value="ambience">Ambience</option></select><input type="range" id="rvAmt" min="0" max="100" value="30" style="flex:1;min-width:120px"><span class="k" id="rvAmtV" style="min-width:40px;font-family:var(--mono)">30%</span></div>
-    <div class="row"><label>딜레이 (듣기용)</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="dlOn"> 켜기</label><select id="dlTime" aria-label="딜레이 간격"><option value="1">4분음표</option><option value="0.75" selected>점8분음표</option><option value="0.5">8분음표</option><option value="0.3333333">8분음표 셋잇단</option><option value="0.25">16분음표</option></select><input type="range" id="dlAmt" min="0" max="100" value="30" aria-label="딜레이 크기" style="flex:1;min-width:120px"><span class="k" id="dlAmtV" style="min-width:40px;font-family:var(--mono)">30%</span></div>
-    <div class="row"><label>딜레이 반복</label><input type="range" id="dlFb" min="0" max="80" value="35" style="flex:1;min-width:120px"><span class="k" id="dlFbV" style="min-width:40px;font-family:var(--mono)">35%</span></div>
-    <p class="note">리버브와 딜레이는 녹음할 때와 이 화면에서 재생할 때 듣는 소리에만 들어가요. "내 소리 듣기"를 꺼도 울림은 들려서, 장비로 바로 들으면서 같이 쓸 수 있어요. 소리가 되돌지 않게 헤드폰을 쓰세요. 딜레이 간격은 곡 빠르기를 따라가요. 녹음 파일에는 원본 소리만 저장되고, 믹싱은 3단계에서 따로 해요.</p>
-    <div class="row"><label>녹음 늦음 보정</label><input type="range" id="lat" min="-100" max="250" value="0" style="flex:1;min-width:140px"><span class="k" id="latV" style="font-family:var(--mono);min-width:150px"></span></div>
-    <p class="note">녹음이 음원보다 늦게 들리면 보정 값을 올리세요. 이미 녹음한 것에도 바로 적용돼요.</p>
-    <h3>웹캠 영상</h3>
-    <div class="row"><label>웹캠</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="camOn"> 웹캠으로 영상도 함께 녹화</label></div>
-    <div class="row"><label>카메라</label><select id="camDev" style="flex:1;min-width:180px"><option value="">기본 카메라</option></select></div>
-    <div class="row"><label>화면 형태</label><span class="seg" data-aspect-seg><button data-aspect="h" class="on">가로 (유튜브)</button><button data-aspect="v">세로 (쇼츠·릴스)</button></span></div>
-    <h3>녹음하기</h3>
-    <div class="row"><label>시작 전 박자</label><label style="min-width:0;color:var(--text)"><input type="checkbox" id="countIn" checked> 한 마디 세고 시작</label></div>
-    <div class="row">
-      <button class="big rec" id="bRecAll">● 지금 위치부터 녹음</button>
-      <button class="big" id="bPunch" disabled>● 고른 구간만 다시 녹음</button>
-      <button class="big" id="bStopRec" hidden>■ 녹음 끝</button>
-    </div>
-    <p class="note">구간 다시 녹음은 고른 구간보다 한 마디 앞에서 음원이 나오고, 고른 구간 안의 소리만 새것으로 바뀌어요.</p>
+    <p class="note" id="noAppNote">맥이거나 프로그램을 설치할 수 없을 때 쓰세요. 내 소리가 조금 늦게 들려요. 녹음 버튼과 설정은 화면 아래 막대에 있어요.</p>
     </details>
-    <h3>녹음한 것</h3>
-    <div class="list" id="takes"><span class="k">아직 녹음한 것이 없어요.</span></div>
     <div class="stepfoot"><button data-proxy="#bWavMe">내 악기 받기 (wav)</button><button data-proxy="#bWavMix">섞은 소리 받기 (wav)</button><span class="sp2"></span><button class="pri next" data-next="3">다음: Mixing &amp; Mastering</button></div>
   </div>
 
@@ -912,14 +927,14 @@ async function openInput(){
   monGain=ctx.createGain();monGain.gain.value=S.monitor?1:0;out.connect(monGain);monGain.connect(master);out.connect(rvSend());/* 울림은 내 소리 듣기와 따로 */
   const st=inStream.getAudioTracks()[0].getSettings();R.inLat=st.latency||0;showLat();
 }
-let lvHold=0,ovT=0;function meter(v){if(v>=.99)ovT=performance.now();lvHold=Math.max(v,lvHold*.85);const db=20*Math.log10(lvHold||1e-6);$('#meter i').style.width=Math.max(0,Math.min(100,(db+60)/60*100))+'%';$('#meterDb').textContent=db<-59?'-∞':db.toFixed(0)+' dB';if(ovT&&performance.now()-ovT<3000){$('#meterDb').textContent='넘침! 장비 게인을 줄이세요';$('#meterDb').className='k warn'}else $('#meterDb').className='k'+(db>-1?' warn':'')}
+let lvHold=0,ovT=0;function meter(v){if(v>=.99)ovT=performance.now();lvHold=Math.max(v,lvHold*.85);const db=20*Math.log10(lvHold||1e-6);$('#meter i').style.width=Math.max(0,Math.min(100,(db+60)/60*100))+'%';$('#meterDb').textContent=db<-59?'-∞':db.toFixed(0)+' dB';if(ovT&&performance.now()-ovT<3000){$('#meterDb').textContent='넘침!';$('#meterDb').className='k warn'}else $('#meterDb').className='k'+(db>-1?' warn':'')}
 async function openCam(){
   if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;
   if(!S.cam)return;
   camStream=await navigator.mediaDevices.getUserMedia({video:{deviceId:S.camDev?{exact:S.camDev}:undefined,width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}}});
   camVid.srcObject=camStream;await camVid.play().catch(()=>{});
 }
-$('#bAllow').onclick=async()=>{try{await openInput();await openCam();await listDevices();$('#allowInfo').textContent='허용됐어요. 악기를 쳐서 소리 크기 막대가 움직이는지 보세요.';$('#bAllow').textContent='다시 연결하기'}catch(e){console.error(e);toast('장치를 쓸 수 없어요. 인터넷 창 주소줄 옆에서 마이크·카메라 허용을 확인하세요.',4500)}};
+$('#bAllow').onclick=async()=>{try{await openInput();await openCam();await listDevices();$('#allowInfo').textContent='허용됐어요. 악기를 쳐 보세요.';$('#bAllow').textContent='다시 연결하기'}catch(e){console.error(e);toast('장치를 쓸 수 없어요. 인터넷 창 주소줄 옆에서 마이크·카메라 허용을 확인하세요.',4500)}};
 $('#inDev').onchange=async e=>{S.inDev=e.target.value;try{await openInput()}catch(er){toast('이 장치를 열 수 없어요.')}};
 function pickCh(){if(!inPick)return;inPick.a.gain.value=S.inCh==='0'?1:S.inCh==='1'?0:.5;inPick.b.gain.value=S.inCh==='1'?1:S.inCh==='0'?0:.5}
 $('#inCh').onchange=e=>{S.inCh=e.target.value;pickCh()};
@@ -1030,9 +1045,9 @@ setInterval(()=>{if(RC.on())$('#rcPunch').disabled=!RC.st.ready||!S.region},300)
 
 /* 맥: AOJ Recorder는 윈도우용이라, 받기 안내 대신 크롬 녹음을 바로 펼쳐요 */
 const MAC=/^Mac/.test(navigator.platform)&&!(navigator.maxTouchPoints>1);
-if(MAC){$('#rcBox').hidden=true;$('#noApp').open=true;$('#noAppSum').textContent='크롬에서 바로 녹음하기';
+if(MAC){$('#rcBox').hidden=true;$('#noApp').open=true;$('#noAppSum').hidden=true;
   $('#rcLead').textContent='맥에서는 프로그램을 받지 않고 크롬에서 바로 녹음해요. 녹음이 끝나면 여기 트랙에 자동으로 들어와요.';
-  $('#noAppNote').textContent='아래에서 녹음 장치 허용하기를 먼저 누르세요. 컴퓨터로 듣는 내 소리는 조금 늦으니, 오디오 인터페이스가 있다면 거기서 바로 듣는 게 좋아요.'}
+  $('#noAppNote').textContent='화면 아래 막대에서 녹음 장치 허용하기를 먼저 누르세요. 컴퓨터로 듣는 내 소리는 조금 늦으니, 오디오 인터페이스가 있다면 거기서 바로 듣는 게 좋아요.'}
 
 /* ---------- 녹음 ---------- */
 const R={on:false,live:[],chunks:[],inLat:0,a:0,b:0,punch:false,mr:null,vchunks:[],vT0:null,from:0,stopAt:null,lat:0};
@@ -1058,17 +1073,24 @@ async function beginRec(a,b,punch){
   $('#bRec').classList.add('on');$('#bStopRec').hidden=false;$('#bRecAll').hidden=true;$('#bPunch').hidden=true;
   toast(punch?'고른 구간 다시 녹음 중… 끝나면 자동으로 멈춰요.':'녹음 중… 다 치면 "녹음 끝"이나 R을 누르세요.');
 }
-/* 녹음 막대: 아래 설정 칸의 버튼을 대신 눌러 주고, 상태를 따라 보여 줘요 */
-function dockSync(){const rc=RC.on(),web=!rc&&$('#noApp').open,show=S.step===2&&(rc||web);$('#recDock').hidden=!show;document.body.classList.toggle('docked',show);if(!show)return;
-  const ready=web&&!!inStream,b=$('#dkRec'),tx=R.on?'■ 녹음 끝':'● 녹음';if(b.textContent!==tx)b.textContent=tx;
-  b.disabled=rc&&(!RC.st?.ready||RC.phase==='tail');$('#dkPunch').hidden=R.on||!S.region;
-  $('#dkAllow').hidden=!web||ready;$('#dkMeter').hidden=!ready;$('#dkCh').hidden=!ready;$('#dkCh').disabled=R.on;if(document.activeElement!==$('#dkCh'))$('#dkCh').value=S.inCh;
-  if(ready){$('#dkMeter b').style.width=$('#meter i').style.width;const m=$('#meterDb'),o=ovT&&performance.now()-ovT<3000;$('#dkMeter span').textContent=o?'넘침!':m.textContent;$('#dkMeter span').className=m.className}
-  $$('#recDock [data-dk]').forEach(x=>{const on=$('#'+x.dataset.dk).checked;x.hidden=!web;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})}
-$('#dkRec').onclick=()=>{R.on?stopRec():recAll()};$('#dkPunch').onclick=()=>{if(S.region)beginRec(S.region.a,S.region.b,true)};$('#dkAllow').onclick=()=>$('#bAllow').click();
-$('#dkCh').onchange=e=>{const c=$('#inCh');c.value=e.target.value;c.onchange({target:c});e.target.blur()};
+/* 녹음 막대: 녹음에 쓰는 것을 모두 화면 아래에 모아 두고, 자세한 값은 ▴ 를 눌러 위로 펼쳐요 */
+const optT=q=>{const o=$(q).selectedOptions[0];return o?o.textContent:''};
+function dockText(q,t){const e=$(q);if(e.textContent!==t)e.textContent=t}
+function dockSync(){const rc=RC.on(),web=!rc&&$('#noApp').open,show=S.step===2&&(rc||web);$('#recDock').hidden=!show;document.body.classList.toggle('docked',show);if(!show){dockPop(null);return}
+  const ready=!!inStream;$('#bRecAll').hidden=$('#bPunch').hidden=R.on;$('#bStopRec').hidden=!R.on;
+  $('#bRecAll').disabled=rc&&!RC.st?.ready;$('#bStopRec').disabled=rc&&RC.phase==='tail';$('#bPunch').disabled=!S.region||(rc&&!RC.st?.ready);
+  $('#dkAllow').hidden=!web||ready;$$('.dkBar .dkWeb').forEach(x=>x.hidden=!web||(!ready&&x.classList.contains('dkMeter')));$('#inDev').disabled=$('#inCh').disabled=R.on;
+  $$('#recDock [data-dk]').forEach(x=>{const on=$('#'+x.dataset.dk).checked;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});
+  dockText('#dkInT',optT('#inCh')+' · '+optT('#inDev'));dockText('#dkRvT',optT('#rvType')+' ');dockText('#dkDlT',optT('#dlTime')+' ');dockText('#dkTkT','녹음한 것'+(S.takes.length?' '+S.takes.length:''))}
+function dockPop(id){$$('.dkPop').forEach(p=>p.hidden=p.id!==id);$$('#recDock [data-pop]').forEach(b=>{const on=b.dataset.pop===id;b.setAttribute('aria-expanded',on);if(on){const p=$('#'+id),x=b.getBoundingClientRect();p.style.left=Math.max(12,Math.min(innerWidth-p.offsetWidth-12,x.left+x.width/2-p.offsetWidth/2))+'px'}})}
+$('#dkAllow').onclick=()=>$('#bAllow').click();
 $$('#recDock [data-dk]').forEach(x=>x.onclick=()=>{$('#'+x.dataset.dk).click();dockSync()});
-$('#dkMore').onclick=()=>$('.pane[data-pane="2"]').scrollIntoView({block:'start',behavior:'smooth'});
+$$('#recDock [data-pop]').forEach(b=>b.onclick=()=>dockPop(b.getAttribute('aria-expanded')==='true'?null:b.dataset.pop));
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#recDock'))dockPop(null)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')dockPop(null)});
+/* 값을 바꾼 뒤에도 스페이스와 R이 바로 먹게 */
+$('#recDock').addEventListener('change',e=>{if(e.target.matches('select,input'))e.target.blur()});
+$('#noApp').addEventListener('toggle',dockSync);
 setInterval(dockSync,120);
 function recAll(){const a=Math.max(0,S.ph>=songEnd()-.5?0:S.ph);beginRec(a,Infinity,false)}
 $('#bRecAll').onclick=recAll;$('#bRec').onclick=()=>{if(S.step===3){toast('녹음은 Recording 단계에서 할 수 있어요.');return}R.on?stopRec():(S.region?beginRec(S.region.a,S.region.b,true):recAll())};
