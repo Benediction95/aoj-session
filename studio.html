@@ -286,7 +286,7 @@ body.docked #main{padding-bottom:86px}body.docked #toast{bottom:80px}
 <div id="tlWrap">
   <div id="tlGrid"><div id="tlHeads"></div><div id="tlCv"><canvas id="tl"></canvas><button type="button" id="clipBar1" hidden>1마디에 맞추기</button><div id="secMenu" role="menu" hidden></div></div></div>
   <div id="tlBar">
-    <span class="k" id="tlHint">S 자르기 · G 스냅 · 조각 끌어 옮기기 · 끝 잡고 다듬기 · Delete 지우기 · Ctrl+Z 되돌리기 · Alt 누르면 칸 무시</span>
+    <span class="k" id="tlHint">S 자르기 · G 스냅 · 조각 끌어 옮기기 · 끝 잡고 다듬기 · 위 모서리 네모로 페이드 · Delete 지우기 · Ctrl+Z 되돌리기 · Alt 누르면 칸 무시</span>
     <span class="k" id="regInfo"></span>
     <span class="snapbox"><button id="bSnap" class="on" aria-pressed="true" title="켜면 자르기·옮기기·재생 위치가 박자 칸에 딱 맞춰져요 (G)">스냅</button><select id="snapG" aria-label="스냅 칸 크기"><option value="bar">1마디</option><option value="beat" selected>1박</option><option value="8">1/2박</option><option value="16">1/4박</option></select></span><button id="bClearReg" hidden>구간 풀기</button><button id="bDelClip" hidden>선택한 조각 지우기</button><button id="bUndoClip" hidden>되돌리기</button>
     <input type="range" id="scroll" min="0" max="1000" value="0" title="좌우로 옮기기">
@@ -330,7 +330,7 @@ body.docked #main{padding-bottom:86px}body.docked #toast{bottom:80px}
   </div>
   <div class="dkPop" id="dkpTk" role="group" aria-label="녹음한 것" hidden>
     <h3>녹음한 것</h3>
-    <p class="note">위 My Inst 트랙에서 녹음 조각을 끌면 옮겨지고, 양 끝을 끌면 다듬어져요. 조각을 누르고 S를 누르면 그 자리에서 잘리고, Delete로 지워요. 다듬은 끝을 다시 늘리면 소리가 돌아와요.</p>
+    <p class="note">위 My Inst 트랙에서 녹음 조각을 끌면 옮겨지고, 양 끝을 끌면 다듬어져요. 위쪽 모서리의 작은 네모를 안으로 끌면 소리가 서서히 커지고(페이드 인) 작아져요(페이드 아웃). 조각을 누르고 S를 누르면 그 자리에서 잘리고, Delete로 지워요. 다듬은 끝을 다시 늘리면 소리가 돌아와요.</p>
     <div class="list" id="takes"><span class="k">아직 녹음한 것이 없어요.</span></div>
   </div>
   <div class="dkBar">
@@ -729,9 +729,9 @@ function compInto(pick){
   const same=(x,y)=>x!==y&&x.raw===y.raw&&Math.abs(x.rawT0-y.rawT0)<1e-6;
   for(const t of S.takes){const raw=pick(t)||NONE;
     /* 잘라만 두고 옮기지 않은 자리는 이어진 소리라서 끝을 줄이지 않아요 */
-    const jl=S.takes.some(o=>same(o,t)&&Math.abs(o.b-t.a)<1e-6),jr=S.takes.some(o=>same(o,t)&&Math.abs(o.a-t.b)<1e-6);
+    const[fi,fo]=fadesOf(t),jl=!fi&&S.takes.some(o=>same(o,t)&&!o.fo&&Math.abs(o.b-t.a)<1e-6),jr=!fo&&S.takes.some(o=>same(o,t)&&!o.fi&&Math.abs(o.a-t.b)<1e-6),Fi=jl?0:Math.max(F,Math.round(fi*sr)),Fo=jr?0:Math.max(F,Math.round(fo*sr));
     const off=t.rawT0-(t.exact?0:man),i0=Math.max(0,Math.round(t.a*sr)),i1=Math.min(len,Math.round(t.b*sr)),d=Math.round(off*sr);
-    for(let i=i0;i<i1;i++){const j=i-d;const v=(j>=0&&j<raw.length)?raw[j]:0;let g=1;if(!jl&&i-i0<F)g=(i-i0)/F;else if(!jr&&i1-i<F)g=(i1-i)/F;out[i]=out[i]*(1-g)+v*g}
+    for(let i=i0;i<i1;i++){const j=i-d;const v=(j>=0&&j<raw.length)?raw[j]:0;let g=1;if(i-i0<Fi)g=(i-i0)/Fi;if(i1-i<Fo)g*=(i1-i)/Fo;out[i]=out[i]*(1-g)+v*g}
   }
   return out;
 }
@@ -841,6 +841,8 @@ function drawClips(w){if(!S.bkSrc&&!S.stems)return;
 const UNDOK=/^(Mac|iP)/.test(navigator.platform)?'⌘Z':'Ctrl+Z';
 const pkRaw=new WeakMap();
 const srcOf=t=>t.src??t.id;
+/* 페이드 인·아웃 길이(초). 조각보다 길면 조각 안에 맞춰요. 아래에 다른 녹음이 있으면 그 소리와 이어져요 */
+function fadesOf(t){const L=t.b-t.a,fi=Math.min(t.fi||0,L);return[fi,Math.min(t.fo||0,L-fi)]}
 const takeOff=t=>t.rawT0-(t.exact?0:S.lat/1000);
 function selTake(){return S.selTake==null?null:S.takes.find(t=>t.id===S.selTake)||null}
 function takeAt(t){const c=selTake();if(c&&t>c.a&&t<c.b)return c;for(let i=S.takes.length-1;i>=0;i--){const k=S.takes[i];if(t>=k.a&&t<k.b)return k}return null}
@@ -854,22 +856,30 @@ function shiftTake(t,o,d){t.a=o.a+d;t.b=o.b+d;t.rawT0=o.rawT0+d;if(o.vT0!=null)t
 function raiseTake(t,o){const i=S.takes.indexOf(t),up=S.takes.slice(i+1).filter(k=>k.a<o.b&&k.b>o.a);S.takes.splice(i,1);const j=up.length?S.takes.indexOf(up[0]):S.takes.length;S.takes.splice(j,0,t)}
 function cutTake(t){if(R.on)return;S.ph=Math.max(tl0(),t);const c=takeAt(t);if(!c){toast(S.takes.length?'내 녹음 조각 위에 재생 위치를 두고 잘라 주세요.':'아직 녹음한 것이 없어요.');return}
   if(t-c.a<.02||c.b-t<.02){toast('조각 끝과 너무 가까워요. 재생 위치를 옮기거나 스냅(G)을 끄고 잘라 주세요.');return}
-  undoAdd(takesSnap());const n={...c,id:++takeSeq,src:srcOf(c),a:t};c.b=t;if(n.vurl)prepVideo(n);S.takes.splice(S.takes.indexOf(c)+1,0,n);S.selTake=n.id;S.selClip=-1;takesChanged();toast('내 녹음을 잘랐어요. 조각을 끌어서 옮기거나 지울 수 있어요.')}
+  undoAdd(takesSnap());const n={...c,id:++takeSeq,src:srcOf(c),a:t,fi:0};c.b=t;c.fo=0;if(n.vurl)prepVideo(n);S.takes.splice(S.takes.indexOf(c)+1,0,n);S.selTake=n.id;S.selClip=-1;takesChanged();toast('내 녹음을 잘랐어요. 조각을 끌어서 옮기거나 지울 수 있어요.')}
 function delTake(id){if(R.on)return;const i=S.takes.findIndex(x=>x.id===id);if(i<0)return;undoAdd(takesSnap());stopVideos();S.takes.splice(i,1);if(S.selTake===id)S.selTake=null;takesChanged();toast('녹음 조각을 지웠어요. '+UNDOK+'로 되돌릴 수 있어요.')}
-function takeHit(x,y){if(R.on||y<L2||y>=L2+MEH)return null;for(let i=S.takes.length-1;i>=0;i--){const c=S.takes[i],x0=X(c.a),x1=X(c.b);if(x<x0-6||x>x1+6)continue;if(Math.abs(x-x0)<=6&&x1-x0>14)return{id:c.id,mode:'l'};if(Math.abs(x-x1)<=6&&x1-x0>14)return{id:c.id,mode:'r'};if(x>=x0&&x<=x1)return{id:c.id,mode:'m'}}return null}
+const FDW=36;/* 이보다 좁은 조각에는 페이드 손잡이를 안 보여요 */
+function fadeX(c){const[fi,fo]=fadesOf(c),x0=X(c.a)+6,x1=X(c.b)-6;return[Math.max(x0,Math.min(x1,X(c.a+fi))),Math.max(x0,Math.min(x1,X(c.b-fo)))]}
+function takeHit(x,y){if(R.on||y<L2||y>=L2+MEH)return null;for(let i=S.takes.length-1;i>=0;i--){const c=S.takes[i],x0=X(c.a),x1=X(c.b);if(x<x0-6||x>x1+6)continue;
+    if(y<L2+15&&x1-x0>FDW){const[a,b]=fadeX(c),da=Math.abs(x-a),db=Math.abs(x-b);if(Math.min(da,db)<=8)return{id:c.id,mode:da<db||(da===db&&x<a)?'fi':'fo'}}
+    if(Math.abs(x-x0)<=6&&x1-x0>14)return{id:c.id,mode:'l'};if(Math.abs(x-x1)<=6&&x1-x0>14)return{id:c.id,mode:'r'};if(x>=x0&&x<=x1)return{id:c.id,mode:'m'}}return null}
 function dragTake(d,dt,free){const c=S.takes.find(t=>t.id===d.id),o=d.orig;if(!c)return;
   if(d.mode==='m'){shiftTake(c,o,Math.max(0,snapT(o.a+dt,free))-o.a);return}
+  if(d.mode==='fi'||d.mode==='fo'){const[fi,fo]=fadesOf(o),L=o.b-o.a,z=v=>v<.01?0:v;if(d.mode==='fi'){c.fi=z(Math.max(0,Math.min(L-fo,fi+dt)));c.fo=fo}else{c.fo=z(Math.max(0,Math.min(L-fi,fo-dt)));c.fi=fi}return}
   const off=takeOff(o),end=off+o.raw.length/ctx.sampleRate;
   if(d.mode==='l')c.a=Math.min(o.b-.05,Math.max(0,Math.min(off,o.a),snapT(o.a+dt,free)));
   else c.b=Math.max(o.a+.05,Math.min(Math.max(end,o.b),snapT(o.b+dt,free)))}
 function drawTakes(w){const sr=ctx?ctx.sampleRate:48000,Y=L2,H=MEH;
   for(const c of S.takes){const x0=X(c.a),x1=X(c.b);if(x1<0||x0>w)continue;const sel=c.id===S.selTake,W=Math.max(2,x1-x0-1);let p=pkRaw.get(c.raw);if(!p){p=peaksOf(c.raw,sr);pkRaw.set(c.raw,p)}
     rr(x0+.5,Y+2,W,H-4,5);tc.fillStyle='#101119';tc.fill();tc.fillStyle=c.color+(sel?'3a':'1c');tc.fill();
-    tc.save();rr(x0+.5,Y+2,W,H-4,5);tc.clip();const off=takeOff(c),mid=Y+H/2,h=H-6;tc.fillStyle=sel?'#dbe6ff':'#7aa2ff';
-    for(let x=Math.max(0,Math.floor(x0));x<Math.min(w,x1);x++){const a=Math.floor((Tm(x)-off)*PPS),b=Math.max(a+1,Math.floor((Tm(x+1)-off)*PPS));let mn=0,mx=0;for(let k=Math.max(0,a);k<b&&k<p.mn.length;k++){if(p.mn[k]<mn)mn=p.mn[k];if(p.mx[k]>mx)mx=p.mx[k]}if(mx-mn>.002)tc.fillRect(x,mid-mx*h/2,1,Math.max(1,(mx-mn)*h/2))}
+    tc.save();rr(x0+.5,Y+2,W,H-4,5);tc.clip();const off=takeOff(c),[fi,fo]=fadesOf(c),mid=Y+H/2,h=H-6;tc.fillStyle=sel?'#dbe6ff':'#7aa2ff';
+    for(let x=Math.max(0,Math.floor(x0));x<Math.min(w,x1);x++){const a=Math.floor((Tm(x)-off)*PPS),b=Math.max(a+1,Math.floor((Tm(x+1)-off)*PPS));let mn=0,mx=0;for(let k=Math.max(0,a);k<b&&k<p.mn.length;k++){if(p.mn[k]<mn)mn=p.mn[k];if(p.mx[k]>mx)mx=p.mx[k]}const tt=Tm(x+.5),g=Math.max(0,Math.min(1,fi?(tt-c.a)/fi:1)*Math.min(1,fo?(c.b-tt)/fo:1));mn*=g;mx*=g;if(mx-mn>.002)tc.fillRect(x,mid-mx*h/2,1,Math.max(1,(mx-mn)*h/2))}
+    for(const[xa,xb]of[fi&&[x0,X(c.a+fi)],fo&&[x1,X(c.b-fo)]].filter(Boolean)){tc.fillStyle='rgba(0,0,0,.38)';tc.beginPath();tc.moveTo(xa,Y+2);tc.lineTo(xb,Y+2);tc.lineTo(xa,Y+H-2);tc.fill();tc.strokeStyle='#e8eeff';tc.lineWidth=1.2;tc.beginPath();tc.moveTo(xa,Y+H-2);tc.lineTo(xb,Y+2);tc.stroke()}
     tc.fillStyle=c.color;tc.fillRect(x0,Y+2,W+1,2);tc.restore();
     rr(x0+.5,Y+2,W,H-4,5);tc.lineWidth=sel?1.5:1;tc.strokeStyle=sel?'rgba(210,224,255,.95)':c.color+'88';tc.stroke();
-    if(x1-x0>18){tc.fillStyle='rgba(0,0,0,.5)';tc.fillRect(x0+2,mid-6,3,12);tc.fillRect(x1-5,mid-6,3,12)}}}
+    if(x1-x0>18){tc.fillStyle='rgba(0,0,0,.5)';tc.fillRect(x0+2,mid-6,3,12);tc.fillRect(x1-5,mid-6,3,12)}
+    if(x1-x0>FDW&&!R.on)for(const fx of fadeX(c)){rr(fx-4,Y+3,8,8,2);tc.fillStyle=sel?'#fff':'rgba(226,232,255,.62)';tc.fill();tc.lineWidth=1;tc.strokeStyle='rgba(0,0,0,.6)';tc.stroke()}}
+  const d=drag&&drag.tk;if(d&&drag.moved&&(d.mode==='fi'||d.mode==='fo')){const c=S.takes.find(t=>t.id===d.id);if(c){const v=fadesOf(c)[d.mode==='fi'?0:1],tx=`페이드 ${d.mode==='fi'?'인':'아웃'} ${v.toFixed(2)}초`;tc.font='700 11px "Pretendard Variable",Pretendard,sans-serif';const tw=tc.measureText(tx).width+14,x=Math.max(4,Math.min(w-tw-4,fadeX(c)[d.mode==='fi'?0:1]-tw/2)),y=Y+H-23;rr(x,y,tw,19,6);tc.fillStyle='#e8eeff';tc.fill();tc.fillStyle='#12131c';tc.textBaseline='middle';tc.fillText(tx,x+7,y+10)}}}
 function play(from,opt={}){
   ensureCtx();stop(true);
   const t0=ctx.currentTime+.12;T.from=from;T.start=t0;T.playing=true;T.countEnd=opt.countEnd??-Infinity;
@@ -1093,7 +1103,7 @@ const RC={ws:null,st:null,phase:'idle',pos:0,at:0,sig:'',sent:false,busy:false,w
       toast(m.punch?'고른 구간을 새로 바꿨어요. 재생해서 들어 보세요.':'녹음이 트랙에 들어왔어요.')}
     this.send({t:'take_ok',id:m.id})},
   /* 가이드가 바뀌었는지 보는 값 */
-  mark(){return JSON.stringify([this.st.sr,S.bpm,S.first,S.bpb,S.bkName,S.songDirty,S.clips,S.sections,S.tr,S.stems?S.stemTr:0,S.vol,S.guideOn,S.takes.map(t=>[t.id,t.a,t.b,t.rawT0]),S.backing?S.backing.length:0,S.lat])},
+  mark(){return JSON.stringify([this.st.sr,S.bpm,S.first,S.bpb,S.bkName,S.songDirty,S.clips,S.sections,S.tr,S.stems?S.stemTr:0,S.vol,S.guideOn,S.takes.map(t=>[t.id,t.a,t.b,t.rawT0,t.fi,t.fo]),S.backing?S.backing.length:0,S.lat])},
   async sync(){
     if(!this.on())throw new Error('연결되지 않았어요');if(this.busy)return this.busy;const sig=this.mark();if(sig===this.sig)return;
     this.busy=(async()=>{ensureCtx();const sr=this.st.sr,end=Math.max(bundleEnd(),S.backing?0:S.blankDur),len=Math.ceil(end*sr),L=trackList(end);$('#rcInfo').textContent='가이드 보내는 중';
@@ -1377,7 +1387,7 @@ tl.addEventListener('pointermove',e=>{if(!drag)return;const r=tl.getBoundingClie
     if(drag.rs.edge==='b'){n=Math.max(s.a+1,next?Math.min(n,next.a):n);s.b=n}else{n=Math.min(s.b-1,Math.max(prev?prev.b:1,n));s.a=n}
     S.selSec=drag.rs.i;S.region={a:barT(s.a),b:barT(s.b)};updReg();return}
   if(drag.moved){let a=drag.t,b=Tm(x);if(a>b)[a,b]=[b,a];if(!e.altKey&&S.snap.on){a=snapT(a);b=snapT(b);if(b<=a)b=a+gridSec()}S.region={a:Math.max(0,a),b};updReg()}});
-tl.addEventListener('pointerup',e=>{if(!drag)return;if(drag.tk&&drag.moved){const d=drag.tk,c=S.takes.find(t=>t.id===d.id);drag=null;if(c&&(c.a!==d.orig.a||c.b!==d.orig.b)){undoAdd({takes:S.takes.map(t=>t===c?{...d.orig}:{...t})});if(d.mode==='m')raiseTake(c,d.orig);takesChanged()}return}if(drag.cl||drag.tk){if(drag.moved){CUNDO.push(drag.cl.snap);renderBacking();drag=null;return}const t=Math.max(tl0(),T.playing?drag.t:snapT(drag.t,e.altKey));if(T.playing&&!R.on)play(t);else S.ph=t;updClipUI();draw();drag=null;return}if((S.selClip>=0||selTake())&&!drag.moved){S.selClip=-1;S.selTake=null;updClipUI()}if(drag.rs){if(drag.moved){renderSecs();draw();drag=null;return}}if(drag.moved&&S.selSec>=0){S.selSec=-1;renderSecs()}if(!drag.moved&&drag.y>=SECY&&drag.y<SECY+SECH){const t=drag.t,i=S.sections.findIndex(s=>t>=barT(s.a)&&t<barT(s.b));if(i>=0){selectSection(i);drag=null;return}}if(!drag.moved){if(S.selSec>=0){S.selSec=-1;S.region=null;updReg();renderSecs()}else if(S.region&&(drag.t<S.region.a||drag.t>S.region.b)){S.region=null;updReg()}const t=Math.max(tl0(),T.playing?drag.t:snapT(drag.t,e.altKey));if(T.playing&&!R.on)play(t);else S.ph=t}drag=null});
+tl.addEventListener('pointerup',e=>{if(!drag)return;if(drag.tk&&drag.moved){const d=drag.tk,c=S.takes.find(t=>t.id===d.id);drag=null;if(c&&(c.a!==d.orig.a||c.b!==d.orig.b||(c.fi||0)!==(d.orig.fi||0)||(c.fo||0)!==(d.orig.fo||0))){undoAdd({takes:S.takes.map(t=>t===c?{...d.orig}:{...t})});if(d.mode==='m')raiseTake(c,d.orig);takesChanged()}return}if(drag.cl||drag.tk){if(drag.moved){CUNDO.push(drag.cl.snap);renderBacking();drag=null;return}const t=Math.max(tl0(),T.playing?drag.t:snapT(drag.t,e.altKey));if(T.playing&&!R.on)play(t);else S.ph=t;updClipUI();draw();drag=null;return}if((S.selClip>=0||selTake())&&!drag.moved){S.selClip=-1;S.selTake=null;updClipUI()}if(drag.rs){if(drag.moved){renderSecs();draw();drag=null;return}}if(drag.moved&&S.selSec>=0){S.selSec=-1;renderSecs()}if(!drag.moved&&drag.y>=SECY&&drag.y<SECY+SECH){const t=drag.t,i=S.sections.findIndex(s=>t>=barT(s.a)&&t<barT(s.b));if(i>=0){selectSection(i);drag=null;return}}if(!drag.moved){if(S.selSec>=0){S.selSec=-1;S.region=null;updReg();renderSecs()}else if(S.region&&(drag.t<S.region.a||drag.t>S.region.b)){S.region=null;updReg()}const t=Math.max(tl0(),T.playing?drag.t:snapT(drag.t,e.altKey));if(T.playing&&!R.on)play(t);else S.ph=t}drag=null});
 function updReg(){const r=S.region;$('#bClearReg').hidden=!r;$('#bPunch').disabled=!r;$('#regInfo').textContent=r?`고른 구간: ${barBeat(r.a)[0]}마디 ~ ${barBeat(r.b-.001)[0]}마디 (${fmtT(r.a)} ~ ${fmtT(r.b)})`:''}
 function setSnap(on){S.snap.on=on;$('#bSnap').classList.toggle('on',on);$('#bSnap').setAttribute('aria-pressed',on);$('#snapG').disabled=!on}
 $('#bSnap').onclick=()=>setSnap(!S.snap.on);$('#snapG').onchange=e=>{S.snap.g=e.target.value};
@@ -1484,7 +1494,7 @@ function monoWav(arr,sr,bits){const B=bits/8,n=arr.length,ab=new ArrayBuffer(44+
 const MAXF=49*1024*1024;
 const PJ={id:null,name:'',files:new Set()};let SVL=[],svDel=null,svBusy=false;
 function svState(song){return{v:1,bpm:S.bpm,bpb:S.bpb,first:S.first,bkName:S.bkName,blankDur:S.blankDur,vol:S.vol,snap:S.snap,stemTr:S.stemTr,clips:S.clips,tr:S.tr,sections:S.sections,fxMe:S.fxMe,fxMaster:S.fxMaster,subs:S.subs,aspect:S.aspect,lat:S.lat,countIn:S.countIn,bgTitle:S.bgTitle,sep:!!S.stems,song,sheet:S.sheet||null,
-  takes:S.takes.map(t=>({id:t.id,a:t.a,b:t.b,rawT0:t.rawT0,punch:t.punch,exact:!!t.exact,vT0:t.vT0,color:t.color,src:srcOf(t),f:'take-'+srcOf(t)+'.wav',chs:t.chs?t.chs.map((c,i)=>({name:c.name,f:`take-${srcOf(t)}-c${i+1}.wav`})):undefined}))}}
+  takes:S.takes.map(t=>({id:t.id,a:t.a,b:t.b,rawT0:t.rawT0,punch:t.punch,exact:!!t.exact,vT0:t.vT0,color:t.color,fi:t.fi||0,fo:t.fo||0,src:srcOf(t),f:'take-'+srcOf(t)+'.wav',chs:t.chs?t.chs.map((c,i)=>({name:c.name,f:`take-${srcOf(t)}-c${i+1}.wav`})):undefined}))}}
 function svMsg(t){const m=$('#svMsg');if(m)m.textContent=t||''}
 const fmtDate=d=>{const x=new Date(d);return`${x.getMonth()+1}월 ${x.getDate()}일 ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`},fmtMB=n=>n>0?(n/1048576).toFixed(1)+'MB':'';
 function svRender(){const b=$('#svBody');if(!tok()){b.innerHTML=`<p>세이브는 AOJ Music Production 회원만 쓸 수 있어요. 로그인하면 다른 기기에서도 같은 세이브를 열 수 있어요.</p><p><a href="index.html" target="_blank" rel="noopener">AOJ Music Production에서 로그인하기</a></p><p class="svMsg">로그인한 뒤 이 창을 다시 열어 주세요.</p>`;return}
@@ -1524,7 +1534,7 @@ async function svLoad(id){if(svBusy)return;if(T.playing)stop();if(R.on)return;sv
     const get=async n=>{const u=urls.find(x=>x.name===n);if(!u)throw new Error('저장된 파일이 빠져 있어요: '+n);const r=await fetch(u.url);if(!r.ok)throw new Error('파일을 받지 못했어요.');return r.blob()};
     let buf=null,songBlob=null;if(st.song){busy(true,'원곡 받는 중…');songBlob=await get(st.song);buf=await ctx.decodeAudioData(await songBlob.arrayBuffer())}
     const takes=[],raws={};let i=0;for(const t of st.takes||[]){busy(true,`녹음 받는 중… ${++i}/${st.takes.length}`);const wav=async f=>raws[f]||(raws[f]=(await ctx.decodeAudioData(await (await get(f)).arrayBuffer())).getChannelData(0).slice()),raw=await wav(t.f);let chs;if(t.chs){chs=[];for(const c of t.chs)chs.push({name:c.name,raw:await wav(c.f)})}
-      takes.push({...(chs?{chs}:{}),id:t.id,a:t.a,b:t.b,rawT0:t.rawT0,punch:t.punch,exact:!!t.exact,vT0:t.vT0,color:t.color,src:t.src??t.id,raw,video:null,vurl:null})}
+      takes.push({...(chs?{chs}:{}),id:t.id,a:t.a,b:t.b,rawT0:t.rawT0,punch:t.punch,exact:!!t.exact,vT0:t.vT0,color:t.color,fi:+t.fi||0,fo:+t.fo||0,src:t.src??t.id,raw,video:null,vurl:null})}
     for(const t of S.takes)if(t.vurl)try{URL.revokeObjectURL(t.vurl)}catch(e){}
     S.backing=buf;S.original=buf;S.bkName=st.bkName||'';S.bkFile=songBlob?new File([songBlob],S.bkName||st.song,{type:songBlob.type}):null;clipsReset();
     S.sheet=st.sheet||null;Object.assign(S,{bpm:st.bpm||120,bpb:st.bpb||4,first:st.first||0,blankDur:st.blankDur||240,fxMe:st.fxMe!==false,fxMaster:st.fxMaster??1,subs:st.subs||[],lat:st.lat||0,countIn:st.countIn!==false,bgTitle:st.bgTitle||'',sections:st.sections||[],selSec:-1,stemTr:st.stemTr||{}});
