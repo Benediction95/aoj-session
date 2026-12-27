@@ -45,7 +45,11 @@ button,select,input,textarea{font-family:inherit}
 #roomBox button{border-radius:4px;border-color:var(--frame)}
 #roomBox .px{font-weight:400}
 button,select,input,textarea{font-size:14px;color:var(--ink)}
-button{cursor:pointer;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 14px;min-height:38px}
+/* 한글이 낱말 가운데서 끊기거나 좁은 자리에서 세로로 서지 않게. 단추 이름은 한 줄, 제목이나 설명이 든 큰 단추만 줄을 바꾼다 */
+body{word-break:keep-all;overflow-wrap:break-word}
+button{cursor:pointer;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 14px;min-height:38px;white-space:nowrap}
+button:is(.row,.mwho,.dtitle,.playbtn,.it,.ofr,.thumb),.mini button:not(.teambtn){white-space:normal}
+button svg{flex:none}
 button.main{background:var(--cream);border-color:var(--cream);color:var(--mink);font-weight:600;border-radius:8px;transition:transform .45s var(--ease),background-color .45s var(--ease),box-shadow .45s var(--ease)}
 button.main:hover{transform:translateY(-2px);background:var(--mhov);box-shadow:0 10px 24px -12px rgba(var(--s2),.6)}
 button.main:active{transform:translateY(0)}
@@ -159,7 +163,7 @@ button.main:hover::after{left:130%}
 .inlist li span{display:block;color:var(--sub);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rsbox{margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.rsbox dt{font-size:13px;color:var(--sub)}.rsbox dd{margin:2px 0 8px;font-size:20px;font-weight:700;letter-spacing:.06em;user-select:all}
 .ib.pwr{font-size:12px;display:none}
-body[data-tab=members] .ib.pwr{display:inline-flex}body[data-tab=members] .mem li{flex-wrap:wrap}body[data-tab=members] .mem li .mwho{min-width:120px}
+body[data-tab=members] .ib.pwr{display:inline-flex;align-items:center}body[data-tab=members] .mem li{flex-wrap:wrap}body[data-tab=members] .mem li .mwho{flex:1 1 220px}
 .inlist li .badge{position:absolute;right:10px;top:50%;transform:translateY(-50%)}
 @media (max-width:700px){body>.inlist{z-index:40}.inlist{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));width:auto;top:var(--ibTop,72px)}.inlist ul{max-height:calc(100dvh - var(--ibTop,72px) - 170px)}}
 .ifoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line);font-size:13px}
@@ -193,7 +197,7 @@ body[data-tab=members] .ib.pwr{display:inline-flex}body[data-tab=members] .mem l
 .pend h3{margin:0 0 6px;font-size:15px}
 .pend li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
 .pend li:first-child{border-top:0}
-.pend .pw{flex:1;min-width:160px}.pend .pw b{display:block}.pend .pw span{font-size:13px;color:var(--sub)}
+.pend .pw{flex:1 1 160px;min-width:0}.pend .pw b{display:block}.pend .pw span{display:block;font-size:13px;color:var(--sub);overflow-wrap:anywhere}
 .bgm{position:relative}#cover .bgm{position:fixed;right:18px;top:18px;left:auto}#cover .bgm>button{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)}.bgm>button{width:42px;height:42px;padding:0;background:transparent;display:grid;place-items:center;border-radius:50%}.bgm .sl{display:none}.bgm .off .sl{display:block}.bgm .off{opacity:.6}
 .bgmp{text-align:left;position:absolute;right:0;top:calc(100% + 8px);z-index:60;width:236px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 14px 34px rgba(0,0,0,.28);display:grid;gap:8px}.bgmp[hidden]{display:none}
 .bgmp b{font-size:15px}.bgmp small{color:var(--sub);min-height:1.3em}.bgmp label{font-size:13px;color:var(--sub);display:grid;gap:4px}.bgmp input{width:100%;accent-color:var(--pt)}.bgmp .bar{margin:0;justify-content:space-between}
@@ -458,7 +462,7 @@ body[data-tab=board] #contests{display:block;margin-top:0;padding:16px}
 #jPledge .opt{padding-left:22px;color:var(--sub);font-size:14px}
 button.main:disabled,button.main[aria-disabled=true]{background:#9aa0ad!important;border-color:#9aa0ad!important;color:#fff!important;cursor:not-allowed;transform:none!important;box-shadow:none!important;opacity:.75}
 button.main:disabled::after{display:none}
-.vid{font-style:normal;color:var(--mint);font-weight:600}
+.vid{white-space:nowrap;font-style:normal;color:var(--mint);font-weight:600}
 .ytbox.reel{aspect-ratio:9/16;max-height:78vh;margin-left:auto;margin-right:auto;background:#fff}
 .thumb.ig{background:linear-gradient(135deg,#515bd4,#8134af 35%,#dd2a7b 65%,#feda77)}
 .reelmark{position:absolute;left:12px;top:10px;color:#fff;font-weight:700;font-size:13px;background:rgba(0,0,0,.35);border-radius:999px;padding:2px 10px}
@@ -512,7 +516,7 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:9;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;max-width:min(92vw,420px);box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #chats{position:fixed;right:12px;bottom:12px;display:flex;gap:10px;align-items:flex-end;z-index:6;pointer-events:none}
 .cw{pointer-events:auto;width:400px;max-width:calc(100vw - 24px);background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgba(20,26,48,.25);display:flex;flex-direction:column;overflow:hidden}
-.cw header{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 14px;background:var(--ink);color:var(--paper)}.cw header b{flex:1;overflow-wrap:anywhere}
+.cw header{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 14px;background:var(--ink);color:var(--paper)}.cw header b{flex:1;min-width:0;overflow-wrap:anywhere}
 .cw header button{min-height:30px;padding:2px 10px}
 .cw .chatlog{height:460px;max-height:58vh;padding:14px;margin:0;gap:8px}
 .cw .chatlog p{font-size:15px;padding:9px 13px}
@@ -531,7 +535,7 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 .mini button{display:block;flex:1;min-width:0;text-align:left;padding:9px 12px}
 .mini .teambtn{flex:none;white-space:nowrap;font-weight:600;border-color:var(--pt);color:var(--mint)}
 .badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;font-style:normal;line-height:18px;text-align:center;vertical-align:1px}
-.cw.team{width:440px}.cw.team header small{display:inline;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.cw.team{width:440px}.cw.team header small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:2px 0 0;line-height:1.35}
 .who2{display:flex;flex-wrap:wrap;gap:4px 12px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:13px;background:var(--soft)}.who2 small{color:var(--sub)}
 .chatlog p.sys{align-self:center;background:none;color:var(--sub);font-size:12px!important;padding:2px 8px!important;text-align:center;max-width:100%}
 .chatlog p em{display:block;font-style:normal;font-size:11px;font-weight:700;opacity:.7;margin-bottom:2px}
@@ -1221,7 +1225,7 @@ function renderInfo(){const el=$('#info');if(!S.me){el.innerHTML='<p class="note
 
 const favs=()=>S.me?(S.users[S.me].favs=S.users[S.me].favs||[]):[];
 function renderMembers(){const F=favs(),SR={on:0,away:1,off:2},sr=n=>n==S.me?-1:SR[stOf(n)]??2,rank=n=>F.includes(n)?F.indexOf(n):1e6,all=Object.keys(S.users).sort((a,b)=>sr(a)-sr(b)||rank(a)-rank(b)||a.localeCompare(b,'ko')),cnt=k=>k=='전체'?all.length:all.filter(n=>(S.users[n].roles||[]).includes(k)).length,names=memPart=='전체'?all:all.filter(n=>(S.users[n].roles||[]).includes(memPart));
-  $('#members').innerHTML=`<h2>회원 ${all.length}</h2>${pendHtml()}<div class="bar mbar">${(f=>`<span class="pgrp">${f('전체')}</span>`+partChips(f))(k=>`<button class="chip" data-mpart="${k}" aria-pressed="${memPart==k}">${k} <small>${cnt(k)}</small></button>`)}</div>${names.length?'':`<p class="note">${esc(memPart)} 파트 회원이 아직 없어요.</p>`}<ul class="mem">${names.map(n=>{const u=S.users[n],me=n==S.me,f=F.includes(n);return`<li aria-current="${n==roomOf}"><button class="mwho" data-act="visit" data-nick="${esc(n)}"><b>${dot(n)}${f?'<i class="star">★</i>':''}${esc(n)}${me?' (나)':''}${gradeTag(u)}</b><span>${esc((u.roles||[]).join(', ')||'파트 없음')} · ${esc(u.sex||'-')} · ${STN[stOf(n)]}${u.video?' · <em class="vid">영상 촬영 가능</em>':''}</span></button>
+  $('#members').innerHTML=`<h2>회원 ${all.length}</h2>${pendHtml()}<div class="bar mbar">${(f=>`<span class="pgrp">${f('전체')}</span>`+partChips(f))(k=>`<button class="chip" data-mpart="${k}" aria-pressed="${memPart==k}">${k} <small>${cnt(k)}</small></button>`)}</div>${names.length?'':`<p class="note">${esc(memPart)} 파트 회원이 아직 없어요.</p>`}<ul class="mem">${names.map(n=>{const u=S.users[n],me=n==S.me,f=F.includes(n);return`<li aria-current="${n==roomOf}"><button class="mwho" data-act="visit" data-nick="${esc(n)}"><b>${dot(n)}${f?'<i class="star">★</i>':''}${esc(n)}${me?' (나)':''}${gradeTag(u)}</b><span>${esc((u.roles||[]).join(', ')||'파트 없음')} · ${esc(u.sex||'-')} · ${STN[stOf(n)]}${u.video?' <em class="vid">· 영상 촬영 가능</em>':''}</span></button>
     ${me||!S.me?'':`<button class="ib ${f?'on':''}" data-act="fav" data-nick="${esc(n)}" aria-pressed="${f}" aria-label="${esc(n)} 즐겨찾기">${f?'★':'☆'}</button>${FLAGS.admin&&ONLINE?`<button class="ib pwr" data-act="pwReset" data-nick="${esc(n)}">비밀번호 초기화</button><button class="ib pwr" data-grade-nick="${esc(n)}">등급 바꾸기</button>`:''}<button class="ib chatbtn" data-act="chat" data-nick="${esc(n)}">채팅하기${chatUnread(n)?` <i class="badge" aria-label="안 읽은 메시지 ${chatUnread(n)}개">${chatUnread(n)}</i>`:''}</button>`}</li>`}).join('')}</ul>`}
 const chatKey=n=>[S.me,n].sort().join('|');
 let memPart='전체';
@@ -1358,7 +1362,7 @@ function renderChats(focus){const el=$('#chats'),kv={};el.querySelectorAll('.cwf
   let changed=false,cchg=false;if(!document.hidden){openTeams.forEach(id=>{if(teamRead(id))changed=true});openChats.forEach(n=>{if(chatReadSet(n))cchg=true})}
   const role=(p,n)=>n==p.author?'의뢰자':p.parts.filter(x=>x.taker==n).map(x=>x.role).join(', ')||'나간 회원';
   el.innerHTML=openTeams.map(id=>{const p=S.posts.find(x=>x.id==id),m=teamMsgs(id),mem=[p.author,...new Set(p.parts.map(x=>x.taker).filter(n=>n&&n!=p.author))];
-    return`<section class="cw team" aria-label="${esc(p.title)} 팀 채팅"><header><b>팀 채팅 <small>${esc(p.title)}</small></b><button class="vbtn" data-act="vroom" data-id="${id}" title="팀 음성방">${MIC}음성방${((S.voice||{})[id]||[]).length?` <i class="vcount">${(S.voice[id]||[]).length}</i>`:''}</button>${PHONE?'':`<button data-act="recRoom" data-id="${id}" title="온라인으로 함께 녹음하기">레코딩 룸</button>`}<button data-act="teamClose" data-id="${id}" aria-label="채팅창 닫기">닫기</button></header>
+    return`<section class="cw team" aria-label="${esc(p.title)} 팀 채팅"><header><b>팀 채팅 <small title="${esc(p.title)}">${esc(p.title)}</small></b><button class="vbtn" data-act="vroom" data-id="${id}" title="팀 음성방">${MIC}음성방${((S.voice||{})[id]||[]).length?` <i class="vcount">${(S.voice[id]||[]).length}</i>`:''}</button>${PHONE?'':`<button data-act="recRoom" data-id="${id}" title="온라인으로 함께 녹음하기">레코딩 룸</button>`}<button data-act="teamClose" data-id="${id}" aria-label="채팅창 닫기">닫기</button></header>
     <div class="who2">${mem.map(n=>`<span>${S.users[n]?dot(n):''}${esc(n)} <small>${esc(role(p,n))}</small></span>`).join('')}</div>
     <div class="chatlog">${m.map(x=>!x.from?`<p class="sys">${esc(x.text)}</p>`:`<p class="${x.from==S.me?'mine':''}">${x.from==S.me?'':`<em>${esc(x.from)} · ${esc(role(p,x.from))}</em>`}${esc(x.text)}</p>`).join('')||`<span class="note">이 의뢰에 참여한 사람들만 볼 수 있는 방이에요. 첫 말을 남겨보세요.${ONLINE?'':' 체험판에서는 보낸 말이 이 기기에만 남아요.'}</span>`}</div>
     <form class="line cwf" data-key="t:${id}" data-team="${id}"><input maxlength="500" placeholder="팀에게 메시지 쓰기" aria-label="메시지" autocomplete="off"><button class="main">보내기</button></form></section>`}).join('')
