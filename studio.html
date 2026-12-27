@@ -21,7 +21,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 var(--sans);font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased}
-body{min-height:100vh;isolation:isolate}
+body{min-height:100vh;isolation:isolate;word-break:keep-all;overflow-wrap:break-word}
 #fx{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;display:block;pointer-events:none}
 button,select,input,textarea{font:inherit;color:inherit}
 ::selection{background:rgba(122,162,255,.3)}
@@ -125,7 +125,7 @@ body.mixstep #main{grid-template-columns:minmax(0,1fr)}body.mixstep #pvCard,body
 .mixchip i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
 .mixchip button{font-size:12px;padding:3px 10px;min-height:0;border-radius:999px}
 .mixfiles h3{margin-top:0}
-.loadGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px;align-items:start;margin-top:4px}
+.loadGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;align-items:start;margin-top:4px}
 .loadGrid .sub{padding:14px 16px;border-radius:var(--r);background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06)}
 .loadGrid .sub[hidden]{display:none}
 .loadGrid .sub h3{margin-top:0}
@@ -176,7 +176,7 @@ body.recording .th.lme{--c:var(--red)!important;background:rgba(255,79,69,.2)}bo
 
 /* 본문 */
 #main{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:14px;padding:14px 18px 48px;align-items:start}
-@media (max-width:980px){#main{grid-template-columns:1fr}}
+@media (max-width:980px){#main{grid-template-columns:minmax(0,1fr)}}
 .card{position:relative;background:var(--panel);border:1px solid rgba(0,0,0,.55);border-radius:var(--r);padding:20px;box-shadow:var(--shadow);backdrop-filter:blur(18px) saturate(120%);-webkit-backdrop-filter:blur(18px) saturate(120%)}
 .card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(226,230,255,.045),transparent 38%)}
 .card h2{font-family:var(--display);margin:0 0 4px;font-size:20px;font-weight:700;letter-spacing:-.015em}
