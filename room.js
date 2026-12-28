@@ -53,9 +53,10 @@ function tkUi(){const e=$('#tk');if(!e||!R)return;e.innerHTML=MIC.html(MIC.get()
 /* ---------- 로비 ---------- */
 let L=null,editId=null;
 async function lobby(){
-  document.body.className='';$('#ttl').textContent='레코딩 룸';$('#ppl').innerHTML='';$('#back').textContent='홈으로';
+  document.body.className='';$('#ttl').textContent='온라인 디렉팅';$('#ppl').innerHTML='';$('#back').textContent=TOKEN?'처음으로':'홈으로';
   if(!TOKEN){$('#app').innerHTML='<div class="page"><div class="card"><h2>로그인이 필요해요</h2><p class="dim" style="margin:8px 0 14px">홈페이지에서 로그인한 뒤 다시 들어와 주세요.</p><a href="./">로그인하러 가기</a></div></div>';return}
-  try{L=await rpc('aoj_rec_list',{})}catch(e){$('#app').innerHTML=`<div class="page"><div class="card"><h2>${esc(e.message)}</h2><p style="margin-top:12px"><a href="./">홈으로 가기</a></p></div></div>`;return}
+  let x;try{x=await rpc('aoj_rec_list',{})}catch(e){$('#app').innerHTML=`<div class="page"><div class="card"><h2>${esc(e.message)}</h2><p style="margin-top:12px"><a href="./">홈으로 가기</a></p></div></div>`;return}
+  if(location.hash.slice(1)!='direct')return;L=x;
   $('#app').innerHTML=`<div class="page"><div><h1>온라인으로 함께 녹음해요</h1><p class="dim" style="margin-top:8px;max-width:62ch">디렉터와 연주자는 말하고 채팅하면서 녹음을 함께 다뤄요. 관전하는 사람은 두 명까지, 듣고 채팅할 수 있어요. 녹음은 연주자 컴퓨터에 원래 음질 그대로 저장돼요.</p></div>
    <div class="rooms">${L.rooms.map(r=>`<div class="card rm"><b>${esc(r.title)}</b>${r.seats.map(who).join('')}<span class="sp"></span>${r.owner==L.me?`<button data-ed="${r.id}">고치기</button>`:''}<button class="pri" data-in="${r.id}">${ROLE[r.role]}로 들어가기</button></div>`).join('')||'<div class="card dim">아직 초대받은 방이 없어요. 아래에서 첫 방을 만들어 보세요.</div>'}</div>
    <form class="card" id="mk"></form></div>`;
@@ -81,9 +82,9 @@ let R=null;           // 지금 방
 const A={st:null,room:null,guide:null,sel:null,lvs:[],pos:0,at:0};   // 모두가 함께 보는 것
 const moving=()=>A.st&&(A.st.phase=='play'||A.st.phase=='rec'||A.st.phase=='tail'),ctl=()=>R&&R.role!='viewer';
 async function enter(id){
-  if(!TOKEN)return lobby();let b;try{b=await rpc('aoj_rec_beat',{p_room:id,p_after:0})}catch(e){tell(e.message);location.hash='';return lobby()}
+  if(!TOKEN)return lobby();let b;try{b=await rpc('aoj_rec_beat',{p_room:id,p_after:0})}catch(e){tell(e.message);location.hash='direct';return lobby()}
   R={id,sig:'r:'+id,...b,last:0,peers:{},vol:mem.get('vol',{prog:1,dir:1,ply:1}),mic:null,mute:false};await PR.load();if(!R||R.id!=id)return;if(PR.d.vol)Object.assign(R.vol,PR.d.vol);$('#ttl').textContent=b.title;$('#back').textContent='나가기';
-  Object.assign(A,{st:null,room:null,guide:null,mix:null,sel:null,lvs:[]});V.hk='';
+  Object.assign(A,{st:null,room:null,guide:null,secs:[],clk:false,mix:null,sel:null,lvs:[]});V.hk='';
   if(b.role=='player')return wizard();
   $('#app').innerHTML=`<div class="page set"><div class="card"><h2>${esc(b.title)}</h2><p class="dim">${b.role=='director'?'디렉터로 들어가요. 헤드폰을 쓰면 목소리가 되돌아 울리지 않아요.':'관전으로 들어가요. 녹음 소리와 대화를 듣고 채팅할 수 있어요.'}</p>${b.role=='director'?`<label class="f">말하기용 마이크<select id="tk"></select></label><div class="mt"><i id="tkM"></i></div><p class="warn" id="tkW" hidden></p><p class="dim">말해 보고 막대가 움직이는지 확인하세요. USB나 C타입 마이크는 꽂으면 목록에 나와요.</p>`:''}<div><button class="pri big" id="go">들어가기</button></div></div></div>`;
   if(b.role=='director'){tkUi();$('#tk').onchange=e=>MIC.use(MIC.read(e.target.value));MIC.scan(true).then(async()=>{if(!R)return;await MIC.use(MIC.get(),true);tkUi()})}
@@ -91,17 +92,22 @@ async function enter(id){
 function leave(){if(!R)return;const r=R;MIC.stop();MIC.lost=false;PR.flush(true);W.s=null;R=null;clearTimeout(beat.t);clearTimeout(sigLoop.t);clearTimeout(linkLoop.t);
   for(const n in r.peers){rpc('aoj_sig_send',{p_room:r.sig,p_to:n,p_kind:'bye',p_body:{}},true).catch(()=>{});try{r.peers[n].pc.close()}catch(e){}}
   rpc('aoj_rec_beat',{p_room:r.id,p_after:0,p_leave:true},true).catch(()=>{});r.mic?.getTracks().forEach(t=>t.stop());HUB.close()}
-addEventListener('pagehide',leave);addEventListener('hashchange',()=>route());
+addEventListener('pagehide',()=>{leave();COL.leave()});addEventListener('hashchange',()=>route());
 addEventListener('beforeunload',e=>{if(A.st?.phase=='rec'||busyFiles){e.preventDefault();e.returnValue=''}});
 const PHONE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
 function route(){if(PHONE){$('#app').innerHTML='<div class="page"><div class="card"><h2>레코딩 룸은 컴퓨터에서 열어 주세요</h2><p class="dim" style="margin:8px 0 14px">휴대폰과 태블릿에서는 온라인 녹음을 쓸 수 없어요. 컴퓨터의 크롬에서 aojmusic.com에 로그인한 뒤 들어와 주세요.</p><a href="./">홈으로 가기</a></div></div>';return}
- leave();const id=location.hash.slice(1);/^[0-9a-f-]{36}$/.test(id)?enter(id):lobby()}
-$('#back').onclick=e=>{if(R){e.preventDefault();location.hash=''}};
+ leave();COL.leave();$('#app').onclick=null;const id=location.hash.slice(1),U=/^[0-9a-f-]{36}$/;document.body.className='';$('#ppl').innerHTML='';
+ if(U.test(id))enter(id);else if(!TOKEN||id=='direct')lobby();else if(id=='together')COL.list();else if(id.startsWith('c-')&&U.test(id.slice(2)))COL.enter(id.slice(2));else gate()}
+/* 들어오면 먼저 무엇을 할지 고름. 의뢰의 팀 채팅에서 왔으면(?post=) 그 의뢰로 바로 이어짐 */
+function gate(){const q=new URLSearchParams(location.search).get('post');$('#ttl').textContent='레코딩 룸';$('#back').textContent='홈으로';
+  $('#app').innerHTML=`<div class="page"><h1>어떻게 작업할까요?</h1><div class="gate"><button data-to="direct"><b>온라인 디렉팅</b><span>디렉터가 연주자의 녹음을 실시간으로 듣고, 말하면서 함께 녹음해요.</span></button><button data-to="${q&&/^[0-9a-f-]{36}$/.test(q)?'c-'+esc(q):'together'}"><b>공동작업</b><span>의뢰에 참여한 사람들이 한 프로젝트에 모여, 각자 트랙에 녹음하고 함께 편집해요.</span></button></div></div>`;
+  $('#app').onclick=e=>{const b=e.target.closest('[data-to]');if(b)location.hash=b.dataset.to}}
+$('#back').onclick=e=>{const h=location.hash.slice(1);if(!h)return;e.preventDefault();location.hash=R?'direct':h.startsWith('c-')?'together':''};
 
 async function beat(){clearTimeout(beat.t);const r=R;if(!r)return;try{const b=await rpc('aoj_rec_beat',{p_room:r.id,p_after:r.last});if(R!==r)return;
-    if(b.role!=r.role){tell('방을 만든 사람이 역할을 바꿨어요. 다시 들어가 주세요.');location.hash='';return}
+    if(b.role!=r.role){tell('방을 만든 사람이 역할을 바꿨어요. 다시 들어가 주세요.');location.hash='direct';return}
     const ms=b.msgs||[];Object.assign(r,b);r.lost=0;if(ms.length){r.last=ms[ms.length-1].id;addMsgs(ms)}people()}
-  catch(e){if(R!==r)return;if(/초대된|로그인/.test(e.message)){tell(e.message);location.hash='';return}r.lost=(r.lost||0)+1}
+  catch(e){if(R!==r)return;if(/초대된|로그인/.test(e.message)){tell(e.message);location.hash='direct';return}r.lost=(r.lost||0)+1}
   if(R===r)beat.t=setTimeout(beat,2000)}
 function people(){$('#ppl').innerHTML=R.seats.map(who).join('')}
 function addMsgs(ms){const box=$('#msgs');if(!box)return;const end=box.scrollHeight-box.scrollTop-box.clientHeight<60;
@@ -142,7 +148,7 @@ function fromHub(m){if(!m||!R)return;
   if(m.t=='cur')return cursor(m);
   if(m.t=='nudge')return beat();
   if(m.t=='st'){A.st=m.st;if(!moving()){A.pos=m.st.cursor;A.at=performance.now()}}
-  else if(m.t=='room')A.room=m.room;else if(m.t=='mix'){A.mix=m.mix;return heads()}else if(m.t=='guide'){A.guide=m.guide;if(m.fresh)fit()}else if(m.t=='sel')A.sel=m.sel;
+  else if(m.t=='room')A.room=m.room;else if(m.t=='mix'){A.mix=m.mix;return heads()}else if(m.t=='secs'){A.secs=KIT.clean(m.secs);A.clk=!!m.clk}else if(m.t=='guide'){A.guide=m.guide;A.secs=KIT.clean(m.guide?.secs);A.clk=!!m.guide?.clk;if(m.fresh)fit()}else if(m.t=='sel')A.sel=m.sel;
   else if(m.t=='toast')return tell(m.msg);else if(m.t=='up')return upUi(m);else if(m.t=='files')return filesUi(m);
   refresh()}
 /* 디렉터와 연주자가 함께 쓰는 제어 */
@@ -172,7 +178,7 @@ const HUB={ws:null,ctx:null,ready:false,files:[],want:null,upl:null,wait:[],
     else if(m.t=='toast'){tell(m.msg);if(this.in)this.all({t:'toast',msg:m.msg})}
     else if(m.t=='exported')this.exp?.res(m.files);
     else if(m.t=='file_err')this.fw?.rej(new Error('파일을 읽지 못했어요.'));
-    else if(m.t=='replaced'){tell('다른 창이 AOJ Recorder를 쓰기 시작해서 나왔어요.');this.ws=null;location.hash=''}},
+    else if(m.t=='replaced'){tell('다른 창이 AOJ Recorder를 쓰기 시작해서 나왔어요.');this.ws=null;location.hash='direct'}},
   bin(b){const t=new Uint8Array(b,0,1)[0];if(t==6)this.air?.port.postMessage(b.slice(4));else if(t==7){this.fw?.res(b.slice(4))}},
   peers(){return Object.entries(R?.peers||{})},
   all(o,ch='c',not){for(const[n,x]of this.peers())if(n!=not){if(ch=='f'){if(x.f?.readyState=='open'&&x.f.bufferedAmount<20000)x.f.send(JSON.stringify(o))}else post(x.c,o)}},
@@ -207,7 +213,9 @@ const HUB={ws:null,ctx:null,ready:false,files:[],want:null,upl:null,wait:[],
     else if(m.c=='count')this.send({t:'set',cfg:{count_in:!!m.on}});
     else if(m.c=='tone'&&[0,1,2,3].includes(m.i)){this.send({t:'set',cfg:{tone:m.i}})}
     else if(m.c=='take_on'||m.c=='take_del'){await this.stopFirst();this.send({t:m.c,id:m.id,on:!!m.on})}
-    else if(m.c=='tempo'&&num(m.bpm)&&num(m.first)&&num(m.bpb)){const v={bpm:Math.min(400,Math.max(20,m.bpm)),first:m.first,bpb:Math.min(12,Math.max(1,Math.round(m.bpb)))};G.meta&&Object.assign(G.meta,v);if(G.meta?.click)await metronome(v);else{this.send({t:'tempo',...v});keepGuide()}}
+    else if(m.c=='tempo'&&num(m.bpm)&&num(m.first)&&num(m.bpb)){const v={bpm:Math.min(400,Math.max(20,m.bpm)),first:m.first,bpb:Math.min(12,Math.max(1,Math.round(m.bpb)))};G.meta&&Object.assign(G.meta,v);if(G.meta?.click)await metronome(v);else{this.send({t:'tempo',...v});keepGuide();if(G.meta?.clk||G.meta?.secs?.length)resys()}}
+    else if(m.c=='secs'&&G.meta){G.meta.secs=KIT.clean(m.secs);sendSecs();resys()}
+    else if(m.c=='clk'&&G.meta){G.meta.clk=!!m.on;sendSecs();resys()}
     else if(m.c=='click')await metronome({bpm:st.guide.bpm||120,bpb:st.guide.bpb||4,first:0});
     else if(m.c=='trdel')await delTrack(m.id);
     else if(m.c=='export')makeFiles(role=='director')},
@@ -218,10 +226,11 @@ function note(m){tell(m);if(hub())HUB.all({t:'toast',msg:m})}
 
 /* ---------- 가이드와 멀티트랙 ----------
    트랙은 연주자 컴퓨터의 AOJ Recorder 가 들고 있고, 크기 · 음소거 · 솔로는 거기서 바로 바뀌어요. */
+/* meta.secs: 파트, meta.clk: 클릭 트랙을 켰는지. 클릭과 가이드 보이스는 sys 가 붙은 트랙으로 넣어서 모두에게 들리고 크기 · 음소거도 그대로 됨 */
 const G={meta:null,tracks:[]},AUD=/\.(wav|wave|aif|aiff|mp3|m4a|aac|flac|ogg|opus)$/i,MAXT=24;
 const idb=()=>new Promise((s,j)=>{const r=indexedDB.open('aoj-room',1);r.onupgradeneeded=()=>r.result.createObjectStore('g');r.onsuccess=()=>s(r.result);r.onerror=()=>j(r.error)});
 async function store(k,v){const d=await idb();return new Promise((s,j)=>{const t=d.transaction('g',v===undefined?'readonly':'readwrite').objectStore('g'),q=v===undefined?t.get(k):t.put(v,k);q.onsuccess=()=>s(q.result);q.onerror=()=>j(q.error)})}
-const keepGuide=()=>{clearTimeout(keepGuide.t);keepGuide.t=setTimeout(()=>{if(R&&G.meta)store(R.id,{meta:G.meta,tracks:G.meta.click?[]:G.tracks.map(({name,bytes,fmt,v,m,s})=>({name,bytes,fmt,v,m,s}))}).catch(()=>{})},700)};
+const keepGuide=()=>{clearTimeout(keepGuide.t);keepGuide.t=setTimeout(()=>{if(R&&G.meta)store(R.id,{meta:{...G.meta,sys:Object.fromEntries(G.tracks.filter(t=>t.sys).map(t=>[t.sys,{v:t.v,m:t.m}]))},tracks:G.meta.click?[]:G.tracks.filter(t=>!t.sys).map(({name,bytes,fmt,v,m,s})=>({name,bytes,fmt,v,m,s}))}).catch(()=>{})},700)};
 async function restoreGuide(){let g=null;try{g=await store(R.id)}catch(e){}const L=g?.tracks||(g?.bytes?[{name:g.meta.title,bytes:g.bytes}]:[]);G.tracks=[];G.meta=null;if(L.length&&await addTracks(L,g.meta,true))return;await metronome(g?.meta||{bpm:120,bpb:4,first:0})}
 async function unzip(u8){const v=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);let e=-1;
  for(let i=u8.length-22;i>=Math.max(0,u8.length-66000);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}
@@ -247,29 +256,37 @@ const OP={ok:()=>typeof AudioEncoder!='undefined'&&typeof AudioDecoder!='undefin
   async cal(){if(this.skip!=null)return;this.skip=0;const x=new Float32Array(48000);let q=7;for(let i=12000;i<14400;i++){q=(q*16807)%2147483647;x[i]=(q/2147483647-.5)*Math.sin((i-12000)/2400*Math.PI)}const y=(await this.dec(await this.enc([x])))[0];let b=-1,k=0;for(let d=0;d<4000;d++){let s=0;for(let i=12000;i<14400;i++)s+=x[i]*(y[i+d]||0);if(s>b){b=s;k=d}}this.skip=k}};
 async function decode(t){const sr=HUB.ctx.sampleRate;if(t.fmt=='opus'){const c=await OP.dec(t.bytes);if(sr==48000)return c;const o=new OfflineAudioContext(c.length,Math.ceil(c[0].length*sr/48000),sr),b=o.createBuffer(c.length,c[0].length,48000);c.forEach((x,i)=>b.copyToChannel(x,i));const s=o.createBufferSource();s.buffer=b;s.connect(o.destination);s.start();const y=await o.startRendering();return c.map((_,i)=>y.getChannelData(i))}
   const b=await HUB.ctx.decodeAudioData(t.bytes.slice(0)),c=[b.getChannelData(0)];if(b.numberOfChannels>1)c.push(b.getChannelData(1));return c}
+const extra=m=>({secs:m?.secs||[],clk:!!m?.clk,sys:m?.sys});
+/* 클릭과 가이드 보이스 트랙을 새로 만듦. 크기와 음소거는 쓰던 그대로 */
+async function sysTracks(m,dur){const out=[],sr=HUB.raw.sr,add=(sys,name,b)=>{const o=G.tracks.find(t=>t.sys==sys)||m.sys?.[sys];out.push(Object.assign(pack(name,[b.getChannelData(0)]),{sys,v:o?.v??1,m:!!o?.m,s:!!o?.s}))};
+  if(m.clk&&!m.click)add('click','Click',await KIT.renderClick(m,dur,sr));if(m.secs?.length)try{add('gv','Guide Voice',await KIT.renderVoice(m.secs,m,dur,sr))}catch(e){note(e.message)}return out}
+const real=()=>G.tracks.filter(t=>!t.sys),lenOf=T=>Math.max(0,...T.map(t=>t.n))/HUB.raw.sr;
+/* 파트나 클릭, 빠르기가 바뀌면 그 두 트랙만 다시 보냄 */
+function resys(){clearTimeout(resys.t);resys.t=setTimeout(async()=>{if(!R||!HUB.in||!G.meta)return;if(['rec','tail'].includes(A.st?.phase))return resys();if(!await lock())return;try{await HUB.stopFirst().catch(()=>{});const T=real(),m=G.meta;await putTracks([...T,...await sysTracks(m,lenOf(T))],m);keepGuide();if(G.meta.secs!==m.secs)resys()}catch(e){console.warn(e);note(e.message)}finally{HUB.loading=false}},500)}
+function sendSecs(){A.secs=G.meta?.secs||[];A.clk=!!G.meta?.clk;HUB.all({t:'secs',secs:A.secs,clk:A.clk});refresh()}
 const lock=async()=>{for(let i=0;HUB.loading&&i<600;i++)await sleep(100);if(!R||HUB.loading)return false;HUB.loading=true;return true};
 let sid=1+Math.floor(Math.random()*1e6);
 function pack(name,chs){const[L,r]=chs,n=L.length;let same=true;if(r)for(let i=0;i<n;i+=7)if(Math.abs(L[i]-r[i])>2e-4){same=false;break}const ch=same?1:2,d=new Int16Array(n*ch),q=x=>Math.max(-32768,Math.min(32767,Math.round(x*32767)));if(same)for(let i=0;i<n;i++)d[i]=q(L[i]);else for(let i=0;i<n;i++){d[2*i]=q(L[i]);d[2*i+1]=q(r[i])}
   const h=Math.round(HUB.raw.sr*.05),peaks=[];for(let i=0;i<n;i+=h){let m=0;for(let j=i;j<Math.min(n,i+h);j+=3)m=Math.max(m,Math.abs(L[j]),same?0:Math.abs(r[j]));peaks.push(Math.round(m*100)/100)}
   return{id:++sid,name:name.replace(/\.[^.]+$/,'').slice(0,60),ch,n,d,peaks,v:1,m:false,s:false}}
 /* 트랙을 더함. 빠르기를 모르면 모두 섞은 소리에서 찾음 */
-async function addTracks(list,meta,quiet){if(!await lock())return false;const keep=G.meta&&!G.meta.click?G.tracks:[],add=[],bad=[];try{await HUB.stopFirst().catch(()=>{});if(!meta&&keep.length)meta=G.meta;
+async function addTracks(list,meta,quiet){if(!await lock())return false;const keep=G.meta&&!G.meta.click?real():[],ex=extra(meta||G.meta),add=[],bad=[];try{await HUB.stopFirst().catch(()=>{});if(!meta&&keep.length)meta=G.meta;
     if(keep.length+list.length>MAXT)throw new Error(`트랙은 모두 ${MAXT}개까지 넣을 수 있어요.`);let sum=null;
     for(let i=0;i<list.length;i++){const t=list[i];if(!quiet||list.length>1)note(`트랙 여는 중 ${i+1}/${list.length} · ${t.name}`);await sleep(20);let c;try{c=await decode(t)}catch(e){console.warn(e);bad.push(t.name);continue}
       if(c[0].length>HUB.raw.sr*1500)throw new Error('25분이 넘는 곡은 넣을 수 없어요.');if(!meta){if(!sum||sum.length<c[0].length){const x=new Float32Array(c[0].length);sum&&x.set(sum);sum=x}for(const x of c)for(let k=0;k<x.length;k++)sum[k]+=x[k]/c.length}
       const p=pack(t.name,c);Object.assign(p,{bytes:t.bytes,fmt:t.fmt,v:t.v??1,m:!!t.m,s:!!t.s});add.push(p)}
     if(!add.length)throw new Error(bad.length?'소리로 열 수 없는 파일이에요. wav나 mp3로 바꿔 주세요.':'소리 파일이 없어요.');
     if(!meta){note('빠르기를 찾는 중이에요.');await sleep(30);const S=sum,d=detectTempo({sampleRate:HUB.raw.sr,length:S.length,numberOfChannels:1,getChannelData:()=>S},4,false);meta={bpm:d.bpm,bpb:4,first:d.firstDownbeat}}
-    await putTracks([...keep,...add],{bpm:meta.bpm,bpb:meta.bpb,first:meta.first,click:false},!keep.length);keepGuide();if(!quiet)note(`트랙 ${add.length}개를 넣었어요.`+(bad.length?` 열지 못한 파일: ${bad.join(', ')}`:' 빠르기가 다르면 아래에서 고쳐 주세요.'));return true}
+    const M={bpm:meta.bpm,bpb:meta.bpb,first:meta.first,...ex,click:false},all=[...keep,...add];await putTracks([...all,...await sysTracks(M,lenOf(all))],M,!keep.length);keepGuide();if(!quiet)note(`트랙 ${add.length}개를 넣었어요.`+(bad.length?` 열지 못한 파일: ${bad.join(', ')}`:' 빠르기가 다르면 아래에서 고쳐 주세요.'));return true}
   catch(e){console.warn(e);note(e.message||'트랙을 열지 못했어요.');return false}finally{HUB.loading=false}}
-async function delTrack(id){if(!G.tracks.some(t=>t.id==id)||G.meta?.click)return;if(G.tracks.length==1)return metronome({...G.meta});if(!await lock())return;try{await HUB.stopFirst().catch(()=>{});await putTracks(G.tracks.filter(t=>t.id!=id),G.meta);keepGuide()}catch(e){note(e.message)}finally{HUB.loading=false}}
+async function delTrack(id){const x=G.tracks.find(t=>t.id==id);if(!x)return;if(x.sys)return HUB.cmd(x.sys=='click'?{c:'clk',on:false}:{c:'secs',secs:[]},R.me,'player');if(G.meta?.click)return;if(real().length==1)return metronome({...G.meta});if(!await lock())return;try{await HUB.stopFirst().catch(()=>{});const T=real().filter(t=>t.id!=id);await putTracks([...T,...await sysTracks(G.meta,lenOf(T))],G.meta);keepGuide()}catch(e){note(e.message)}finally{HUB.loading=false}}
 async function metronome(v){if(!await lock())return;try{await HUB.stopFirst().catch(()=>{});const sr=HUB.ctx.sampleRate,x=new Float32Array(sr*300),b=60/v.bpm;for(let k=0,t=v.first%b;t<300;t+=b,k++){const hi=Math.round((t-v.first)/b)%v.bpb==0,s=Math.round(t*sr);for(let i=0;i<sr*.03&&s+i<x.length;i++)x[s+i]=Math.sin(i/sr*6.283*(hi?1600:1100))*Math.exp(-i/sr*160)*(hi?.5:.3)}
-    await putTracks([pack('메트로놈',[x])],{bpm:v.bpm,bpb:v.bpb,first:v.first,click:true},true);keepGuide()}catch(e){console.warn(e)}finally{HUB.loading=false}}
+    const M={bpm:v.bpm,bpb:v.bpb,first:v.first,...extra(v.secs?v:G.meta),click:true},T=[pack('메트로놈',[x])];await putTracks([...T,...await sysTracks(M,300)],M,true);keepGuide()}catch(e){console.warn(e)}finally{HUB.loading=false}}
 async function putTracks(T,m,fresh){const w=HUB.ws;if(!w)throw new Error('AOJ Recorder와 연결이 끊겼어요.');const n=Math.max(...T.map(t=>t.n)),tag='g'+(++sid);
   const done=new Promise((res,rej)=>{HUB.gw={res,tag};setTimeout(()=>rej(new Error('트랙을 프로그램으로 보내지 못했어요.')),60000)});done.catch(()=>{});
   HUB.send({t:'guide_begin',frames:n,bpm:m.bpm,first:m.first,bpb:m.bpb,title:tag,stems:T.map(t=>t.d?{id:t.id,ch:t.ch}:{id:t.id})});
   for(let i=0;i<T.length;i++){const d=T[i].d;if(!d)continue;for(let o=0;o<d.length;o+=1<<18){const k=Math.min(1<<18,d.length-o),b=new ArrayBuffer(4+k*2),u=new Uint8Array(b);u[0]=8;u[1]=i;new Int16Array(b,4).set(d.subarray(o,o+k));while(w.bufferedAmount>8e6)await sleep(10);if(w.readyState!=1)throw new Error('AOJ Recorder와 연결이 끊겼어요.');w.send(b)}T[i].d=null}
-  HUB.send({t:'guide_end',title:tag});await done;G.tracks=T;G.meta=m;A.guide={name:T.length==1?T[0].name:`트랙 ${T.length}개`,dur:n/HUB.raw.sr,click:m.click,tracks:T.map(({id,name,peaks})=>({id,name,peaks}))};
+  HUB.send({t:'guide_end',title:tag});await done;G.tracks=T;G.meta=m;const N=T.filter(t=>!t.sys);A.guide={name:N.length==1?N[0].name:`트랙 ${N.length}개`,dur:n/HUB.raw.sr,click:m.click,tracks:T.map(({id,name,peaks,sys})=>({id,name,peaks,sys})),secs:m.secs||[],clk:!!m.clk};A.secs=A.guide.secs;A.clk=A.guide.clk;
   if(fresh){A.sel=null;HUB.all({t:'sel',sel:null})}HUB.all({t:'guide',guide:A.guide,fresh:!!fresh});sendMix();if(fresh)fit();refresh()}
 /* 모두 켰을 때 소리가 넘치지 않게 전체를 조금 줄임 */
 function sendMix(){const T=G.tracks,solo=T.some(t=>t.s);let pk=0;for(let i=0;i<Math.max(0,...T.map(t=>t.peaks.length));i++){let a=0;for(const t of T)a+=t.peaks[i]||0;pk=Math.max(pk,a)}pk*=T.length>1?.75:1;const n=pk>.97?.97/pk:1;
@@ -400,7 +417,7 @@ function ui(){const c=ctl(),h=hub();document.body.classList.toggle('rec',false);
    <div class="bar">${c?`<button class="ib" id="bH" aria-label="처음으로" title="처음으로">${I.home}</button><button class="ib" id="bP" aria-label="재생" title="재생 (스페이스)">${I.play}</button><button class="rec big" id="bR">녹음</button>`:''}<div id="time">0:00.0<small></small></div><span id="phase"></span><span class="sp"></span>
     ${c?`<label id="tnL" hidden><span id="tnW">소리</span> <select id="tn">${TONES.map((t,i)=>`<option value="${i}">${t}</option>`).join('')}</select></label><label><input type="checkbox" id="cnt">카운트</label><button id="bS" hidden>구간 해제</button>`:''}<button id="zO" aria-label="작게 보기">−</button><button id="zI" aria-label="크게 보기">+</button></div>
    <div id="tw"><div id="hd"><div id="hi"></div></div><div id="tl" class="${R.role}" tabindex="0"><div id="inner"><canvas id="cv"></canvas></div></div></div>
-   ${c?`<div class="bar"><b id="gN"></b><button id="gF">가이드·멀티 가져오기</button><button id="gC">메트로놈만</button><span class="sp"></span>
+   ${c?`<div class="bar"><b id="gN"></b><button id="gF">가이드·멀티 가져오기</button><button id="gC">메트로놈만</button><button id="gK" title="가이드와 함께 들리는 클릭 트랙">클릭</button><button id="gS2" title="고른 구간이나 재생 위치에 파트를 넣어요. 파트를 넣으면 가이드 보이스 트랙이 생겨요">파트 넣기</button><span class="sp"></span>
      <label>빠르기 <input type="number" id="tB" min="20" max="400" step="0.01" style="width:88px"></label><label>박자 <select id="tP">${[2,3,4,5,6,7,12].map(n=>`<option>${n}</option>`).join('')}</select></label><label>첫 박(초) <input type="number" id="tF" step="0.01" style="width:84px"></label></div><div class="row" id="gW" hidden><span class="dim"></span><button>취소</button></div>`:'<b id="gN"></b>'}
    <div class="lv" id="lv"></div></div>
    <aside id="side"><div class="pane">
@@ -421,12 +438,13 @@ function ui(){const c=ctl(),h=hub();document.body.classList.toggle('rec',false);
     on('#fO',()=>HUB.send({t:'folder'}));on('#fS',async()=>{if(busyFiles)return;busyFiles=true;try{await sendDir()}catch(e){tell(e.message)}finally{busyFiles=false}});on('#fU',toPost);const u=$('#fU');u.hidden=!(R.post&&(R.author||R.part!=null))}
   on('#mkF',()=>act('export'));on('#fAll',async()=>{for(const f of got.list){const a=document.createElement('a');a.href=f.url;a.download=f.name;a.click();await sleep(400)}});
   on('#bH',()=>act('seek',{to:0}));on('#bP',()=>act('play',{}));on('#bR',()=>act(A.st&&(A.st.phase=='rec'||A.st.phase=='tail')?'stop':'rec'));on('#bS',()=>act('sel',{sel:null}));
-  if(c){$('#tn').onchange=e=>{act('tone',{i:+e.target.value});e.target.blur()};$('#cnt').onchange=e=>act('count',{on:e.target.checked});GP.bind();on('#gC',()=>act('click'));
+  if(c){$('#tn').onchange=e=>{act('tone',{i:+e.target.value});e.target.blur()};$('#cnt').onchange=e=>act('count',{on:e.target.checked});GP.bind();on('#gC',()=>act('click'));on('#gK',()=>act('clk',{on:!A.clk}));on('#gS2',()=>{const b=$('#gS2').getBoundingClientRect();V.strip.add({clientX:b.left+20,clientY:b.bottom-10},A.pos,A.sel)});
     const t=()=>act('tempo',{bpm:+$('#tB').value,bpb:+$('#tP').value,first:+$('#tF').value||0});$('#tB').onchange=$('#tP').onchange=$('#tF').onchange=e=>{t();e.target.blur()}}
   on('#zI',()=>zoom(1.6));on('#zO',()=>zoom(1/1.6));
-  const tl=$('#tl');tl.onscroll=()=>{dirty();$('#hi').style.transform=`translateY(${-tl.scrollTop}px)`};tl.onwheel=e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2,e.clientX)}};
+  const tl=$('#tl');V.strip?.close();V.strip=KIT.strip({el:tl,get y0(){return RU-tl.scrollTop},h:SH,t:e=>Math.max(0,(e.clientX-tl.getBoundingClientRect().left+tl.scrollLeft)/V.pps),x:t=>t*V.pps-tl.scrollLeft,secs:()=>A.secs||[],tempo:()=>{const g=A.st?.guide;return{bpm:g?.bpm||120,bpb:g?.bpb||4,first:g?.first||0}},can:()=>ctl()&&!!A.st?.ready&&!['rec','tail'].includes(A.st.phase),set:L=>{A.secs=L;act('secs',{secs:L});dirty()},draw:()=>dirty()});
+  tl.onscroll=()=>{dirty();$('#hi').style.transform=`translateY(${-tl.scrollTop}px)`};tl.onwheel=e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2,e.clientX)}};
   new ResizeObserver(()=>{if(!V.set)fit();else size()}).observe(tl);let dn=null;const at=e=>Math.max(0,(e.clientX-tl.getBoundingClientRect().left+tl.scrollLeft)/V.pps);let last=0;
-  tl.onpointerdown=e=>{if(e.button||!c||e.offsetY<0)return;if(e.clientY>tl.getBoundingClientRect().top+tl.clientHeight)return;dn={t:at(e),x:e.clientX};if(e.pointerType=='mouse')tl.setPointerCapture(e.pointerId)};
+  tl.onpointerdown=e=>{if(e.button||!c||e.offsetY<0||V.strip.down(e))return;if(e.clientY>tl.getBoundingClientRect().top+tl.clientHeight)return;dn={t:at(e),x:e.clientX};if(e.pointerType=='mouse')tl.setPointerCapture(e.pointerId)};
   tl.onpointermove=e=>{const now=performance.now();if(c&&now-last>40){last=now;moveCur({x:at(e),y:e.clientY-tl.getBoundingClientRect().top+tl.scrollTop})}if(dn&&e.pointerType=='mouse'&&Math.abs(e.clientX-dn.x)>4){const t=at(e);V.drag={a:Math.min(t,dn.t),b:Math.max(t,dn.t)};dirty()}};
   tl.onpointerup=e=>{if(!dn)return;const d=dn;dn=null;if(V.drag){const g=V.drag;V.drag=null;if(g.b-g.a>.1)act('sel',{sel:g});dirty()}else if(Math.abs(e.clientX-d.x)<8)act('seek',{to:d.t})};tl.onpointercancel=()=>{dn=null;V.drag=null};
   tl.onpointerleave=()=>{if(c)moveCur({x:null})};V.set=false;fit();refresh();if(!raf.on){raf.on=true;raf()}}
@@ -444,12 +462,12 @@ function dur(){return Math.max(10,A.guide?.dur||60,...(A.room?.takes||[]).map(t=
 const view=()=>Math.min(dur(),A.guide?.click?40:1e9);
 function fit(){const tl=$('#tl');if(!tl||!tl.clientWidth)return;V.pps=tl.clientWidth/view();tl.scrollLeft=0;size()}
 function zoom(k,cx){const tl=$('#tl'),r=tl.getBoundingClientRect(),off=cx?cx-r.left:tl.clientWidth/2,t=(tl.scrollLeft+off)/V.pps;const min=tl.clientWidth/dur();V.pps=Math.max(min,Math.min(400,V.pps*k));V.set=V.pps>min||view()<dur();if(V.set){size();tl.scrollLeft=t*V.pps-off}else fit();for(const n in curs)curs[n].x!=null&&cursor(curs[n])}
-const LH=54,RH=26,nT=()=>A.guide?.tracks?.length||0;
+const LH=54,RU=26,SH=24,RH=RU+SH,nT=()=>A.guide?.tracks?.length||0;
 /* 안쪽 크기는 보이는 칸의 픽셀 크기로 정하지 않음. 그러면 스크롤바가 생겼다 사라지기를 되풀이해 화면이 떨림 */
 function size(){const tl=$('#tl');if(!tl)return;if(!V.set&&tl.clientWidth)V.pps=tl.clientWidth/view();$('#inner').style.width=V.set?dur()*V.pps+'px':dur()/view()*100+'%';$('#inner').style.height=RH+(nT()+(A.room?.takes.length||0)+1)*LH+'px';dirty()}
 /* 왼쪽 트랙 이름표: 크기, 음소거, 솔로. 테이크는 들림과 지우기 */
 function heads(){const h=$('#hi');if(!h||!R)return;const c=ctl(),T=A.guide?.tracks||[],K=A.room?.takes||[],st=A.st,rec=st&&(st.phase=='rec'||st.phase=='tail'),key=[c,rec,A.guide?.click,T.map(t=>t.id+t.name),K.map(t=>t.id+(t.on?'+':'-'))].join();
-  if(V.hk!==key||!h.children.length){V.hk=key;h.innerHTML=`<div style="height:${RH}px"></div>`+T.map(t=>`<div class="hr" data-t="${t.id}"><div class="hn"><b title="${esc(t.name)}">${esc(t.name)}</b>${c?`<button data-k="m" aria-label="${esc(t.name)} 음소거" title="음소거">M</button><button data-k="s" aria-label="${esc(t.name)} 솔로" title="솔로">S</button>${A.guide.click?'':`<button data-rm="${t.id}" title="트랙 빼기" ${rec?'disabled':''}>빼기</button>`}`:''}</div>${c?`<input type="range" min="0" max="1.4" step="0.02" aria-label="${esc(t.name)} 크기">`:''}</div>`).join('')
+  if(V.hk!==key||!h.children.length){V.hk=key;h.innerHTML=`<div class="chd" style="height:${RH}px"><span class="dim" style="top:${RU}px;height:${SH}px">파트</span></div>`+T.map(t=>`<div class="hr" data-t="${t.id}"><div class="hn"><b title="${esc(t.name)}">${esc(t.name)}</b>${c?`<button data-k="m" aria-label="${esc(t.name)} 음소거" title="음소거">M</button><button data-k="s" aria-label="${esc(t.name)} 솔로" title="솔로">S</button>${A.guide.click&&!t.sys?'':`<button data-rm="${t.id}" title="트랙 빼기" ${rec?'disabled':''}>빼기</button>`}`:''}</div>${c?`<input type="range" min="0" max="1.4" step="0.02" aria-label="${esc(t.name)} 크기">`:''}</div>`).join('')
       +K.map(t=>`<div class="hr tkr ${t.on?'':'off'}"><div class="hn"><b>테이크 ${t.id}</b>${c?`<button data-on="${t.id}" class="${t.on?'on':''}" aria-pressed="${t.on}" ${rec?'disabled':''}>${t.on?'들림':'꺼짐'}</button><button data-del="${t.id}" ${rec?'disabled':''}>지우기</button>`:''}</div><small class="dim">${fmt(t.a)} ~ ${fmt(t.b)}</small></div>`).join('');
     h.querySelectorAll('[data-t]').forEach(e=>{const id=+e.dataset.t;e.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>act('mix',{id,k:b.dataset.k,x:!b.classList.contains('on')}));const v=e.querySelector('input');if(v){v.oninput=()=>{v.style.setProperty('--v',v.value/1.4*100+'%');const n=performance.now(),go=()=>act('mix',{id,k:'v',x:+v.value});clearTimeout(v.t);if(n-(v.l||0)>70){v.l=n;go()}else v.t=setTimeout(go,80)};v.ondblclick=()=>{v.value=1;v.oninput()}}});
     h.querySelectorAll('[data-rm]').forEach(b=>twice(b,'뺄까요?',()=>act('trdel',{id:+b.dataset.rm})));h.querySelectorAll('[data-on]').forEach(b=>b.onclick=()=>act('take_on',{id:+b.dataset.on,on:!b.classList.contains('on')}));h.querySelectorAll('[data-del]').forEach(b=>twice(b,'파일까지?',()=>act('take_del',{id:+b.dataset.del})))}
@@ -459,7 +477,7 @@ function refresh(){if(!$('#tl')||!R)return;const st=A.st,rec=st&&(st.phase=='rec
   $('#phase').textContent=!st?'':rec?(A.sel?'구간 녹음 중':'녹음 중'):st.phase=='play'?'재생 중':A.sel?`고른 구간 ${fmt(A.sel.a)} ~ ${fmt(A.sel.b)}`:'';
   $('#gN').textContent=A.guide?A.guide.name:'';
   if(ctl()){const off=!st||!st.ready;$('#bR').textContent=rec?'정지':A.sel?'구간 녹음':'녹음';$('#bR').disabled=off;const p=$('#bP');p.disabled=off||rec;p.innerHTML=st?.phase=='play'?I.stop:I.play;p.classList.toggle('on',st?.phase=='play');p.setAttribute('aria-label',st?.phase=='play'?'정지':'재생');$('#bH').disabled=off||rec;$('#bS').hidden=!A.sel;$('#cnt').checked=!!st?.count;$('#tnL').hidden=st?.tone===undefined;if(st?.tone!==undefined)$('#tn').value=st.tone;$('#tn').disabled=off||rec;$('#mkF').disabled=off||rec||!A.room?.takes.length;
-    for(const[q,k]of[['#tB','bpm'],['#tF','first'],['#tP','bpb']]){const e=$(q);if(st&&document.activeElement!==e)e.value=k=='first'?Math.round(st.guide[k]*1000)/1000:st.guide[k];e.disabled=off||rec}$('#gC').disabled=off||rec}
+    for(const[q,k]of[['#tB','bpm'],['#tF','first'],['#tP','bpb']]){const e=$(q);if(st&&document.activeElement!==e)e.value=k=='first'?Math.round(st.guide[k]*1000)/1000:st.guide[k];e.disabled=off||rec}$('#gC').disabled=$('#gK').disabled=$('#gS2').disabled=off||rec;$('#gK').hidden=!!A.guide?.click;$('#gK').classList.toggle('on',!!A.clk);$('#gK').setAttribute('aria-pressed',!!A.clk)}
   const T=A.room?.tracks||[];const lh=T.map(t=>`<div title="${esc(t.name)}">${esc(t.name)}${(t.midi?[]:t.ch).map(()=>'<div class="mt"><i></i></div>').join('')}</div>`).join('');if(V.lh!==lh||!$('#lv').children.length){V.lh=lh;$('#lv').innerHTML=lh}
   heads();
   linkUi();size()}
@@ -471,12 +489,11 @@ const now=()=>A.pos+(moving()?Math.min(.5,(performance.now()-A.at)/1000):0);
 function paint(p){const tl=$('#tl'),cv=$('#cv'),w=tl.clientWidth,h=$('#inner').offsetHeight,q=devicePixelRatio||1;if(!w)return;if(cv.width!=Math.round(w*q)||cv.height!=Math.round(h*q)){cv.width=Math.round(w*q);cv.height=Math.round(h*q);cv.style.width=w+'px';cv.style.height=h+'px'}
   const g=cv.getContext('2d'),s=tl.scrollLeft,X=t=>t*V.pps-s;g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,w,h);g.font='11px "Pretendard Variable",sans-serif';g.textBaseline='middle';
   const st=A.st?.guide,bs=st?.bpm?60/st.bpm:.5,bpb=st?.bpb||4,f=(st?.first||0)%(bs*bpb),bw=bs*bpb*V.pps,every=Math.max(1,2**Math.ceil(Math.log2(44/bw)));
-  for(let k=Math.floor((s/V.pps-f)/bs/bpb);;k++){const t=f+k*bs*bpb,x=X(t);if(x>w)break;if(k%every==0&&t>=-1e-6){g.fillStyle='rgba(226,230,255,.10)';g.fillRect(x,0,1,h);g.fillStyle='#8f92ad';g.fillText(k+1+Math.round(((st?.first||0)-f)/-(bs*bpb)),x+5,RH/2)}if(bw>90&&every==1)for(let i=1;i<bpb;i++){g.fillStyle='rgba(226,230,255,.035)';g.fillRect(X(t+i*bs),RH,1,h)}}
-  g.fillStyle='rgba(226,230,255,.07)';g.fillRect(0,RH,w,1);
+  for(let k=Math.floor((s/V.pps-f)/bs/bpb);;k++){const t=f+k*bs*bpb,x=X(t);if(x>w)break;if(k%every==0&&t>=-1e-6){g.fillStyle='rgba(226,230,255,.10)';g.fillRect(x,0,1,h);g.fillStyle='#8f92ad';g.fillText(k+1+Math.round(((st?.first||0)-f)/-(bs*bpb)),x+5,RU/2)}if(bw>90&&every==1)for(let i=1;i<bpb;i++){g.fillStyle='rgba(226,230,255,.035)';g.fillRect(X(t+i*bs),RH,1,h)}}
+  g.fillStyle='rgba(226,230,255,.07)';g.fillRect(0,RU,w,1);g.fillRect(0,RH,w,1);{const y=tl.scrollTop;g.save();g.translate(0,y);V.strip?.paint(g,w);g.restore()}
   const wave=(P,t0,y,H,col,a=0,b=1e9)=>{g.fillStyle=col;for(let x=Math.max(0,Math.floor(X(Math.max(t0,a))));x<w;x++){const t=(x+s)/V.pps;if(t>=b)break;const i=Math.floor((t-t0)/.05),j=Math.max(i+1,Math.floor((t+1/V.pps-t0)/.05));if(i>=P.length)break;let m=0;for(let k=Math.max(0,i);k<j&&k<P.length;k++)m=Math.max(m,P[k]);const z=Math.max(1,m*(H-10));g.fillRect(x,y+(H-z)/2,1,z)}};
   let y=RH;const M=A.mix||[],solo=M.some(m=>m.s);(A.guide?.tracks||[]).forEach((t,i)=>{const m=M[i],off=m&&(m.m||(solo&&!m.s));wave(t.peaks,0,y,LH,off?'#3a3d52':'#5b74d6');y+=LH;g.fillStyle='rgba(226,230,255,.05)';g.fillRect(0,y,w,1)});
   for(const t of A.room?.takes||[]){const x=X(t.a),x2=X(t.b);g.fillStyle=t.on?'rgba(180,140,255,.13)':'rgba(226,230,255,.04)';g.fillRect(x,y+2,x2-x,LH-4);wave(t.peaks,t.t0,y,LH,t.on?'#b48cff':'#575a72',t.a,t.b);y+=LH}
   const e=V.drag||A.sel;if(e){g.fillStyle='rgba(122,162,255,.16)';g.fillRect(X(e.a),0,(e.b-e.a)*V.pps,h);g.fillStyle='#7aa2ff';g.fillRect(X(e.a),0,1.5,h);g.fillRect(X(e.b)-1.5,0,1.5,h)}
   if(A.st?.phase=='rec'){const a=A.sel?A.sel.a:A.st.cursor,b=Math.min(p,A.sel?A.sel.b:1e9);if(b>a){g.fillStyle='rgba(255,79,69,.24)';g.fillRect(X(a),y+2,(b-a)*V.pps,LH-4)}}
   g.fillStyle='#fff';g.fillRect(X(Math.max(0,p)),0,1.5,h)}
-route();

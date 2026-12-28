@@ -132,6 +132,15 @@ label.f>*{color:var(--text);width:100%;min-width:0}
 #gL label{display:flex;align-items:center;gap:4px;padding:8px 2px;border-top:1px solid var(--line);cursor:pointer}#gL label:hover{background:rgba(226,230,255,.04)}#gL label span{flex:1;min-width:0;overflow-wrap:anywhere}
 .dz{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px;padding:14px;border:1px dashed var(--line2);border-radius:var(--r-sm)}.dz .dim{flex:1 1 200px}#room.drop #tw,#room.drop .dz{outline:2px solid var(--amber);outline-offset:-2px}
 progress{width:100%;height:6px;accent-color:var(--amber)}
+.gate{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.gate button{display:grid;gap:10px;align-content:start;text-align:left;white-space:normal;padding:30px 26px 34px;border-radius:var(--r);background:var(--panel);border-color:var(--line2);box-shadow:var(--shadow)}.gate b{font:700 22px/1.3 var(--display)}.gate span{color:var(--dim);line-height:1.6}.gate button:hover:not(:disabled){background:var(--panel2);border-color:rgba(122,162,255,.5)}
+/* 파트 */
+.chd{position:relative;z-index:2;background:#1a1b2b}.chd span{position:absolute;left:12px;display:flex;align-items:center;font-size:12px}
+.secM{position:fixed;z-index:30;width:min(330px,94vw);display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:12px;background:var(--panel-solid);border-radius:var(--r);box-shadow:0 24px 60px rgba(0,0,0,.7),0 0 0 1px var(--line2)}.secM p{grid-column:1/-1;font-size:13px;color:var(--dim)}.secM button{padding:7px 6px;font-size:12.5px;box-shadow:inset 3px 0 var(--c,transparent)}.secM .del{grid-column:1/-1}
+/* 공동작업 */
+.col .bar{font-size:13px}.col .sm{width:64px}.col #hd{width:264px;position:relative}.col #hi{will-change:transform}
+.col .chd{margin:0}.ch{gap:3px;box-shadow:inset 3px 0 var(--c)}.ch.sel{background:rgba(226,230,255,.06)}.ch input[type=text]{flex:1;min-width:0;padding:1px 6px;font-size:13px;font-weight:600;background:transparent;border-color:transparent;box-shadow:none}.ch input[type=text]:hover,.ch input[type=text]:focus{background:var(--well)}.ch b{padding-left:7px}
+.ch .ow{font-size:12px;color:var(--c)}.ch .ow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:7px}.ch em{font-style:normal;color:#ff8d85;font-weight:700}.ch [data-p]{flex:0 0 62px}.ch input[type=range]{min-width:0}
+.col #dk,.col #dm{display:grid;gap:10px}.col #dk[hidden],.col #dm[hidden],.col #dt[hidden]{display:none}.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.col .by{font-size:11.5px;color:var(--faint)}.col .by a{color:inherit;text-decoration:underline}.lat{font-size:13px;color:var(--dim)}
 @media(max-width:900px){#room{grid-template-columns:1fr;grid-template-rows:auto;height:auto}#main{overflow:visible}#side{border-left:0;border-top:1px solid var(--line)}#msgs{max-height:300px}#tl{touch-action:pan-x pan-y}
  .form{grid-template-columns:1fr}.inst{grid-template-columns:repeat(3,1fr)}.trk{grid-template-columns:20px 1fr auto}.trk .chs{grid-column:2/4}.trk .mts{grid-column:2/4}.trk .x{grid-row:1;grid-column:3}}
 @media(prefers-reduced-motion:reduce){.cur{transition:none}}
@@ -259,6 +268,9 @@ function detectTempo(buf, bpb, compound){
 
 
 </script>
-<script src="room.js?v=8"></script>
+<script src="room-kit.js?v=1"></script>
+<script src="room.js?v=9"></script>
+<script src="keys.js?v=1"></script>
+<script src="collab.js?v=1"></script>
 </body>
 </html>
