@@ -433,6 +433,18 @@ impl Follow {
         self.next += frames as i64;
         v
     }
+    /// 녹음의 자리를 정할 때 쓰는 어긋남. 시각이 고른 장치에서는 평균보다 정확해서,
+    /// 가끔 한두 번 튀는 시각에 끌려가지 않게 최근 값 가운데 여럿이 같다고 하는 것을 씀
+    fn off(&self) -> i64 {
+        let mut l = self.last;
+        l.sort_unstable();
+        let m = l[4];
+        if l.iter().filter(|v| (**v - m).abs() <= 2).count() >= 5 && m > i64::MIN / 4 {
+            m
+        } else {
+            self.err.round() as i64
+        }
+    }
     /// 한 번이라도 시각을 읽었는지
     fn known(&self) -> bool {
         self.n > 0
@@ -737,7 +749,7 @@ pub fn process_input(core: &Core, st: &mut InState, inp: &[f32], channels: usize
     if core.recording.load(Acquire) {
         if core.rec_first.load(Acquire) {
             if st.follow.known() {
-                let o = heard + st.follow.err.round() as i64;
+                let o = heard + st.follow.off();
                 core.rec_out0.store(o, Release);
                 core.rec_t0.store(core.guide_pos_of_out(o), Release);
                 core.rec_first.store(false, Release);
@@ -1074,8 +1086,21 @@ mod tests {
                 f.step(Some(at), 128, 48000.0);
                 at += 128;
             }
-            let h = f.step(Some(at), 128, 48000.0) + f.err.round() as i64;
+            let h = f.step(Some(at), 128, 48000.0) + f.off();
             assert!((h - at).abs() <= 2, "{gap}: {}", h - at);
+        }
+    }
+
+    #[test]
+    fn a_few_wrong_times_do_not_move_the_take() {
+        // 맥에서 시각이 가끔 한 번씩 튐 (깃허브 맥에서 녹음이 32표본까지 밀렸던 일)
+        let mut f = Follow::default();
+        let mut at = 0;
+        for i in 0..3000 {
+            let odd = if i % 9 < 2 { 700 } else { 0 };
+            let h = f.step(Some(at + odd), 128, 48000.0) + f.off();
+            assert!(i < 20 || (h - at).abs() <= 2, "{i}: {}", h - at);
+            at += 128;
         }
     }
 

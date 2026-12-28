@@ -39,11 +39,15 @@ for o in range(0, len(raw), 1 << 19): ws.send_binary(b"\1\0\0\0" + raw[o:o + (1 
 send(t="guide_end"); pump(lambda: st["guide"]["title"] == "core", 10, "가이드")
 chs = [0, 4, 5, 15]
 send(t="inputs", chs=chs); pump(lambda: st["inputs"] == chs, 5, "입력 고르기")
-send(t="record", a=2.0, b=4.5, punch=True); pump(lambda: done, 30, "녹음")
-x = {c: struct.unpack("<%df" % take["frames"], pcm[k]) for k, c in enumerate(chs)}
-at = lambda c, t: x[c][round((t - take["t0"]) * sr)]
-err = max(abs(at(c, t) - tone[round(t * sr)]) for c in (4, 5) for t in (2.1, 2.7, 3.3, 3.9, 4.4))
-rest = max(max(map(abs, x[c])) for c in (0, 15))
-print(f"::notice::core audio take ok: frames={take['frames']} corr={st['corr']:.2f}ms in={tick['in_ms']}ms out={tick['out_ms']}ms error={err:.5f} silent={rest:.5f}")
-assert err < 0.02, "녹음 위치가 어긋남"
-assert rest < 1e-4, "다른 입력에 소리가 섞임"
+# 여러 번: 드라이버 시각이 가끔 튀어도 녹음 위치는 늘 같아야 함
+for k in range(6):
+    if k % 2: send(t="latency"); pump(lambda: st["phase"] == "latency", 5, "지연 재기 시작"); pump(lambda: st["phase"] == "idle", 10, "지연 재기")
+    done = False
+    send(t="record", a=2.0, b=4.5, punch=True); pump(lambda: done, 30, "녹음")
+    x = {c: struct.unpack("<%df" % take["frames"], pcm[k]) for k, c in enumerate(chs)}
+    at = lambda c, t: x[c][round((t - take["t0"]) * sr)]
+    err = max(abs(at(c, t) - tone[round(t * sr)]) for c in (4, 5) for t in (2.1, 2.7, 3.3, 3.9, 4.4))
+    rest = max(max(map(abs, x[c])) for c in (0, 15))
+    print(f"::notice::core audio take {k} ok: frames={take['frames']} corr={st['corr']:.2f}ms in={tick['in_ms']}ms out={tick['out_ms']}ms error={err:.5f} silent={rest:.5f}")
+    assert err < 0.02, "녹음 위치가 어긋남"
+    assert rest < 1e-4, "다른 입력에 소리가 섞임"
