@@ -32,25 +32,25 @@ def breaks(x, sr, hz):
 send(t="hello", role="room"); wait(lambda: "state" in got, what="연결")
 hs = {h["name"]: h for h in got["state"]["hosts"]}
 print("::notice::hosts", json.dumps(hs, ensure_ascii=False))
-w = hs["WASAPI"]; inp = next(d["name"] for d in w["inputs"] if "CABLE" in d["name"]); out = next(d["name"] for d in w["outputs"] if "CABLE" in d["name"])
+w = hs["WASAPI"]; inp = next(d["name"] for d in w["inputs"] if "CABLE" in d["name"]); out = next(d["name"] for d in w["outputs"] if "16 Ch" not in d["name"] and "Virtual Cable" in d["name"])
 send(t="set", cfg={"host": "WASAPI", "input": inp, "output": out, "monitor": 0, "count_in": False, "buffer": 128, "in_mask": 1, "in_gain": 1, "out_gain": 0})
 wait(lambda: got["state"]["ready"] and got["state"]["cfg"]["input"] == inp, what="장치 열기")
 send(t="room_open", title="ci wasapi", tracks=[{"name": "Loop", "ch": [0]}]); wait(lambda: "room" in got and got["state"]["room"], what="방 열기")
 time.sleep(1); sr, hz = got["state"]["sr"], 440.0
-n = sr * 14
+n = sr * 12
 send(t="guide_begin", frames=n, bpm=120, first=0, bpb=4, title="w", stems=[{"id": 1, "ch": 1}])
 ws.send_binary(b"\x08\0\0\0" + struct.pack("<%dh" % n, *[round(12000 * math.sin(2 * math.pi * hz * i / sr)) for i in range(n)]))
-send(t="guide_end"); wait(lambda: got["state"]["guide"]["title"] == "w", what="가이드"); send(t="mix", g=[1.0])
+send(t="guide_end", title="w"); wait(lambda: got["state"]["guide"]["title"] == "w", what="가이드"); send(t="mix", g=[1.0])
 
 # 1. 디렉터에게 보내는 소리 (되돌아온 소리는 꺼 둠)
 send(t="air", on=True); send(t="play", **{"from": 0}); wait(lambda: got["tick"]["pos"] > 2, what="재생"); air.clear()
-t0 = time.time(); wait(lambda: got["tick"]["pos"] > 10, what="재생"); took = time.time() - t0
+t0 = time.time(); wait(lambda: got["tick"]["pos"] > 8, what="재생"); took = time.time() - t0
 send(t="stop"); a = struct.unpack("<%df" % (len(air) // 4), bytes(air))[::2]
 b1 = breaks(a, sr, hz)
 print(f"::notice::air: sr={sr} seconds={len(a) / sr:.2f}/{took:.2f} breaks={b1}")
 
 # 2. 녹음 파일 (케이블로 되돌아온 소리)
-time.sleep(1); send(t="air", on=False); send(t="set", cfg={"out_gain": 0.8}); got.pop("room")
+time.sleep(1); send(t="air", on=False); send(t="set", cfg={"out_gain": 0.8}); got.pop("room"); got["tick"] = {"pos": 0}
 send(t="record", a=0.5, b=None); wait(lambda: got["tick"]["pos"] > 9 and got["state"]["phase"] == "rec", 30, "녹음"); send(t="stop"); wait(lambda: "room" in got, what="녹음 끝")
 send(t="export"); wait(lambda: "exported" in got, what="내보내기"); f = got["exported"]["files"][0]
 while len(part) < f["size"]:

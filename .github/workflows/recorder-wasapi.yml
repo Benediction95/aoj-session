@@ -9,11 +9,19 @@ permissions:
 jobs:
   wasapi:
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        old: ['', '47e7a33']
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - if: matrix.old
+        run: git checkout ${{ matrix.old }} -- recorder/src recorder/Cargo.toml recorder/Cargo.lock
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: recorder
