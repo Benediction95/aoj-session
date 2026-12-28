@@ -362,6 +362,8 @@ const INST={vocal:['보컬','모노 1트랙'],bass:['베이스','모노 1트랙'
 function preset(k,n){const mono=(L,s=1)=>L.map((name,i)=>({name,ch:[i+s]}));
   if(k=='vocal')return mono(['Vocal']);if(k=='bass')return mono(['Bass']);if(k=='guitar')return[{name:'Guitar',ch:[1,2]}];if(k=='keys')return[{name:'Keys',ch:[],midi:true}];
   const L=n==8?DR8:DR10,t=mono(L);t.push({name:'Overhead',ch:[L.length+1,L.length+2]});if(n==12)t.push({name:'Room',ch:[11,12]});return t}
+/* 새 프로그램이 받는 곳에 올라온 뒤에만 바꾸라고 안내함 */
+const NEWV={ok:false,async ask(){if(this.asked)return;this.asked=1;try{const j=await(await fetch('https://api.github.com/repos/Benediction95/aoj-session/releases/latest')).json();this.ok=ver6(String(j.tag_name).replace('recorder-v',''));if(this.ok&&!HUB.in)W.draw(true)}catch(e){}}};
 const ver6=v=>{const[x,y]=String(v||'0.0').split('.').map(Number);return x>0||y>=6};
 const TONES=['피아노','오르간','패드','스트링'];
 const folder=()=>{let f=mem.get('dir-'+R.id);if(!f){f=R.title+' '+R.id.slice(0,4);mem.set('dir-'+R.id,f)}return f};
@@ -378,8 +380,8 @@ const W={s:null,
   apply(){this.save();clearTimeout(this.t);this.t=setTimeout(()=>{if(R&&!this.bad()){HUB.send({t:'set',cfg:{in_mask:this.mask()}});HUB.open()}},150);this.draw(true)},
   lv(){let k=0;if(!this.s)return;document.querySelectorAll('.trk').forEach((el,i)=>{const t=this.s.tracks[i];if(!t)return;const m=el.querySelectorAll('.mt i');if(t.midi){if(A.midi!==this.mc&&this.mc!==undefined)this.hit=performance.now();this.mc=A.midi;if(m[0])m[0].style.transform=`scaleX(${performance.now()-(this.hit||-9e9)<250?1:0})`;return}t.ch.forEach((_,j)=>{if(m[j])m[j].style.transform=`scaleX(${bar(A.lvs[k])})`;k++})})},
   draw(force){const st=HUB.raw,box=$('#wz');if(!box||!st)return;const a=document.activeElement;if(!force&&a&&box.contains(a)&&/INPUT|SELECT/.test(a.tagName)&&a.id!='wH')return;
-    const c=st.cfg,h=st.hosts.find(x=>x.name==c.host)||st.hosts[0]||{inputs:[],outputs:[]},o=(L,v)=>L.map(x=>`<option ${x==v?'selected':''}>${esc(x)}</option>`).join(''),s=this.s,bad=s&&this.bad(),num=(v,i,j)=>`<select data-ch="${i},${j}" aria-label="입력 번호">${Array.from({length:Math.max(st.in_ch,v)},(_,k)=>`<option value="${k+1}" ${k+1==v?'selected':''}>입력 ${k+1}</option>`).join('')}</select>`;
-    box.innerHTML=`${ver6(st.ver)?'':`<div class="card"><h2>새 AOJ Recorder가 나왔어요</h2><p class="dim">윈도우 기본 소리 장치에서 녹음한 소리가 기계음처럼 들리던 문제를 고쳤고, 트랙에 리버브와 딜레이를 걸 수 있어요. 지금 켜 둔 프로그램을 끄고 새로 받아 실행해 주세요.</p><div class="row"><a href="${APP_URL}">새 버전 받기 (${MAC?'맥':'윈도우'})</a></div></div>`}<div class="card"><h2>1. 소리 장치</h2><div class="form">
+    if(!ver6(st.ver))NEWV.ask();const c=st.cfg,h=st.hosts.find(x=>x.name==c.host)||st.hosts[0]||{inputs:[],outputs:[]},o=(L,v)=>L.map(x=>`<option ${x==v?'selected':''}>${esc(x)}</option>`).join(''),s=this.s,bad=s&&this.bad(),num=(v,i,j)=>`<select data-ch="${i},${j}" aria-label="입력 번호">${Array.from({length:Math.max(st.in_ch,v)},(_,k)=>`<option value="${k+1}" ${k+1==v?'selected':''}>입력 ${k+1}</option>`).join('')}</select>`;
+    box.innerHTML=`${ver6(st.ver)||!NEWV.ok?'':`<div class="card"><h2>새 AOJ Recorder가 나왔어요</h2><p class="dim">윈도우 기본 소리 장치에서 녹음한 소리가 기계음처럼 들리던 문제를 고쳤고, 트랙에 리버브와 딜레이를 걸 수 있어요. 지금 켜 둔 프로그램을 끄고 새로 받아 실행해 주세요.</p><div class="row"><a href="${APP_URL}">새 버전 받기 (${MAC?'맥':'윈도우'})</a></div></div>`}<div class="card"><h2>1. 소리 장치</h2><div class="form">
       <label class="f">연결 방식<select id="wH">${st.hosts.map(x=>`<option value="${esc(x.name)}" ${x.name==c.host?'selected':''}>${esc(x.name=='ASIO'?'ASIO (지연이 가장 짧아요)':x.name=='WASAPI'?'윈도우 기본':x.name=='COREAUDIO'?'맥 기본 (Core Audio)':x.name)}</option>`).join('')}</select></label>
       <label class="f">인터페이스 입력<select id="wI">${o(h.inputs.map(x=>x.name),c.input)}</select></label>
       <label class="f">듣는 곳<select id="wO">${o(h.outputs.map(x=>x.name),c.output)}</select></label>

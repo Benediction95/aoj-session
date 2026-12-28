@@ -9,19 +9,11 @@ permissions:
 jobs:
   wasapi:
     runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        old: ['', '47e7a33']
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - if: matrix.old
-        run: git checkout ${{ matrix.old }} -- recorder/src recorder/Cargo.toml recorder/Cargo.lock
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: recorder
@@ -32,7 +24,8 @@ jobs:
         run: |
           export PYTHONUTF8=1
           pip install -q websocket-client
-          ./recorder/target/release/aoj-recorder.exe & sleep 10
+          ./recorder/target/release/aoj-recorder.exe > /dev/null 2>&1 & sleep 10
           python recorder/win/ci_wasapi.py 2>&1 | tee t.log; r=${PIPESTATUS[0]}
           [ $r = 0 ] || echo "::error::$(tail -5 t.log | tr '\r\n' '  ')"
+          taskkill //F //IM aoj-recorder.exe || true
           exit $r
