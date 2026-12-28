@@ -105,7 +105,7 @@ label.f>*{color:var(--text);width:100%;min-width:0}
 #time small{display:block;font-size:12px;font-weight:500;color:var(--dim);margin-top:4px}
 #phase{font-size:13px;color:var(--dim)}body.rec #phase{color:var(--ply);font-weight:700}
 #tw{flex:1 0 260px;min-height:260px;display:flex;border-radius:var(--r);overflow:hidden;background:var(--well);box-shadow:0 1px 4px rgba(0,0,0,.8) inset,0 0 0 1px var(--line)}
-#hd{flex:none;width:232px;overflow:hidden;border-right:1px solid var(--line2);background:rgba(28,29,48,.72)}
+#hd{flex:none;width:256px;overflow:hidden;border-right:1px solid var(--line2);background:rgba(28,29,48,.72)}
 .hr{height:54px;padding:5px 10px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:1px}.hr.off{opacity:.62}.tkr{box-shadow:inset 3px 0 #b48cff}
 .hn{display:flex;gap:4px;align-items:center}.hn b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.hn button{padding:1px 7px;font-size:12px;border-radius:6px}
 .hn [data-k=m].on{background:#7a3430;color:#ffd9d5;box-shadow:none}.hn [data-k=s].on{background:#6d5a1c;color:#ffeaa8;box-shadow:none}.hr input[type=range]{height:20px}
@@ -136,6 +136,7 @@ progress{width:100%;height:6px;accent-color:var(--amber)}
 /* 파트 */
 .chd{position:relative;z-index:2;background:#1a1b2b}.chd span{position:absolute;left:12px;display:flex;align-items:center;font-size:12px}
 .secM{position:fixed;z-index:30;width:min(330px,94vw);display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:12px;background:var(--panel-solid);border-radius:var(--r);box-shadow:0 24px 60px rgba(0,0,0,.7),0 0 0 1px var(--line2)}.secM p{grid-column:1/-1;font-size:13px;color:var(--dim)}.secM button{padding:7px 6px;font-size:12.5px;box-shadow:inset 3px 0 var(--c,transparent)}.secM .del{grid-column:1/-1}
+.fxM{position:fixed;z-index:30;width:min(320px,94vw);display:grid;gap:10px;padding:14px 16px;background:var(--panel-solid);border-radius:var(--r);box-shadow:0 24px 60px rgba(0,0,0,.7),0 0 0 1px var(--line2)}.fxM p{font-size:12.5px}.fxM hr{width:100%;margin:2px 0;border:0;border-top:1px solid var(--line2)}.fxM b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fxM .vol{grid-template-columns:1fr 168px;position:relative}.fxM .vol span{position:absolute;left:62px;color:var(--text)}.fxM .vol select{padding:5px 26px 5px 10px}.fxM .vol>*{min-width:0}
 /* 공동작업 */
 .col .bar{font-size:13px}.col .sm{width:64px}.col #hd{width:264px;position:relative}.col #hi{will-change:transform}
 .col .chd{margin:0}.ch{gap:3px;box-shadow:inset 3px 0 var(--c)}.ch.sel{background:rgba(226,230,255,.06)}.ch input[type=text]{flex:1;min-width:0;padding:1px 6px;font-size:13px;font-weight:600;background:transparent;border-color:transparent;box-shadow:none}.ch input[type=text]:hover,.ch input[type=text]:focus{background:var(--well)}.ch b{padding-left:7px}
@@ -269,7 +270,7 @@ function detectTempo(buf, bpb, compound){
 
 </script>
 <script src="room-kit.js?v=1"></script>
-<script src="room.js?v=9"></script>
+<script src="room.js?v=10"></script>
 <script src="keys.js?v=1"></script>
 <script src="collab.js?v=1"></script>
 </body>
