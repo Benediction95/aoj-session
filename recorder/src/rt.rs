@@ -393,6 +393,8 @@ pub struct Follow {
     next: i64,
     err: f64,
     n: u32,
+    /// 최근에 잰 어긋남. 서로 같으면 시각이 떨리지 않는 장치라 그 값을 그대로 믿음
+    last: [i64; 8],
     /// 옮길 때 예전 자리에서 부드럽게 넘어감 (예전 자리와의 차이, 남은 표본)
     from: i64,
     pub left: i64,
@@ -406,12 +408,22 @@ impl Follow {
             if self.n == 0 || (e - self.err).abs() > sr * 0.08 {
                 // 처음이거나 장치가 멈췄다 이어진 때
                 (self.next, self.err, self.n, self.left) = (at, 0.0, 1, 0);
+                self.last = [i64::MIN / 2; 8];
             } else {
-                self.n = (self.n + 1).min(100);
-                self.err += (e - self.err) / self.n as f64;
+                self.last.rotate_left(1);
+                self.last[7] = at - self.next;
+                let (lo, hi) = self.last.iter().fold((i64::MAX, i64::MIN), |(a, b), v| (a.min(*v), b.max(*v)));
+                if (hi - lo) as f64 <= sr * 0.0001 {
+                    // 버퍼가 빠지면 한 번에 어긋나니, 평균이 따라올 때까지 기다리지 않음
+                    (self.err, self.n) = (e, 100);
+                } else {
+                    self.n = (self.n + 1).min(100);
+                    self.err += (e - self.err) / self.n as f64;
+                }
                 if self.err.abs() > sr * 0.002 && self.left <= 0 && self.n >= 20 {
                     let d = self.err.round() as i64;
                     self.next += d;
+                    self.last.iter_mut().for_each(|v| *v -= d);
                     self.err -= d as f64;
                     (self.from, self.left) = (-d, FADE);
                 }
@@ -1045,6 +1057,26 @@ mod tests {
             last = core.rec_out0.load(Acquire);
         }
         assert!(last.abs() < 48);
+    }
+
+    #[test]
+    fn follow_finds_its_place_soon_after_a_dropout() {
+        // 컴퓨터가 바빠서 입력 버퍼 넉 장이 빠진 직후에 녹음을 시작해도 자리가 맞아야 함
+        for gap in [40i64, 128, 512, 3000] {
+            let mut f = Follow::default();
+            let mut at = 0;
+            for _ in 0..500 {
+                f.step(Some(at), 128, 48000.0);
+                at += 128;
+            }
+            at += gap;
+            for _ in 0..12 {
+                f.step(Some(at), 128, 48000.0);
+                at += 128;
+            }
+            let h = f.step(Some(at), 128, 48000.0) + f.err.round() as i64;
+            assert!((h - at).abs() <= 2, "{gap}: {}", h - at);
+        }
     }
 
     #[test]
