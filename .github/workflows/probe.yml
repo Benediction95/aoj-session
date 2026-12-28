@@ -27,7 +27,7 @@ jobs:
           for v in old new; do
             hdiutil attach -quiet -nobrowse -mountpoint /tmp/$v $v.dmg
             rm -rf "/Applications/AOJ Recorder.app"; cp -R "/tmp/$v/AOJ Recorder.app" /Applications/; hdiutil detach -quiet /tmp/$v
-            open -a "AOJ Recorder"; sleep 10
+            open "/Applications/AOJ Recorder.app"; sleep 10
             py/bin/python probe/core.py $v || echo "::error::$v"
             killall aoj-recorder; sleep 3
           done
