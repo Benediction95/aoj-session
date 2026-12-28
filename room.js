@@ -201,7 +201,7 @@ const HUB={ws:null,ctx:null,ready:false,files:[],want:null,upl:null,wait:[],
   /* 제어는 디렉터와 연주자만. 관전자의 것은 버림 */
   async cmd(m,from,role){if(!m||role=='viewer')return;const st=A.st,num=x=>typeof x=='number'&&isFinite(x);
     if(m.c=='nudge')return this.all({t:'nudge'},'c',from);
-    if(m.c=='mix'){const t=G.tracks.find(t=>t.id==m.id);if(!t)return;if(m.k=='v'&&num(m.x))t.v=Math.min(1.4,Math.max(0,m.x));else if(m.k=='m'||m.k=='s')t[m.k]=!!m.x;else if((m.k=='rv'||m.k=='dl')&&num(m.x))t[m.k]=Math.min(1,Math.max(0,m.x));else return;sendMix();return keepGuide()}
+    if(m.c=='mix'){const t=G.tracks.find(t=>t.id==m.id);if(!t)return;if(m.k=='v'&&num(m.x))t.v=Math.min(1.4,Math.max(0,m.x));else if(m.k=='m'||m.k=='s')t[m.k]=!!m.x;else return;sendMix();return keepGuide()}
     if(m.c=='fx'){const f=G.fx,x=m.x;if(!num(x))return;if(m.k=='rv'||m.k=='dl')f.me={...f.me,[m.k]:Math.min(1,Math.max(0,x))};else if(m.k=='kind'&&RVK[x])f.kind=x;else if(m.k=='note'&&DLN.some(n=>n[0]==x))f.note=x;else if(m.k=='fb')f.fb=Math.min(.8,Math.max(0,x));else return;sendFx();return keepGuide()}
     if(m.c=='gfile'){const n=Math.min(MAXT,+m.n||1);if(!m.i)this.batch=[];this.inc={name:String(m.name||'트랙').slice(0,80),fmt:m.fmt=='opus'?'opus':'',size:Math.min(+m.size||0,1e9),i:+m.i||0,n,parts:[],got:0};return}
     if(!st)return;const busy=st.phase=='rec'||st.phase=='tail';
@@ -228,12 +228,12 @@ function note(m){tell(m);if(hub())HUB.all({t:'toast',msg:m})}
 /* ---------- 가이드와 멀티트랙 ----------
    트랙은 연주자 컴퓨터의 AOJ Recorder 가 들고 있고, 크기 · 음소거 · 솔로는 거기서 바로 바뀌어요. */
 /* meta.secs: 파트, meta.clk: 클릭 트랙을 켰는지. 클릭과 가이드 보이스는 sys 가 붙은 트랙으로 넣어서 모두에게 들리고 크기 · 음소거도 그대로 됨 */
-/* 트랙 이펙트: 트랙마다 보내는 양(rv, dl)만 다르고 리버브 종류와 딜레이 간격은 함께 씀. fx.me 는 연주자의 녹음 */
+/* 리버브와 딜레이는 연주자의 녹음에만 걸림 (대표 요청). 가이드, 메트로놈, 클릭, 가이드 보이스는 원래 소리 그대로 */
 const RVK=['룸','홀','플레이트','챔버','앰비언스'],DLN=[[2,'2분음표'],[1,'4분음표'],[.75,'점8분음표'],[.5,'8분음표'],[.25,'16분음표']],fx0=f=>({kind:2,note:.75,fb:.35,...f,me:{rv:0,dl:0,...f?.me}});
 const G={meta:null,tracks:[],fx:fx0()},AUD=/\.(wav|wave|aif|aiff|mp3|m4a|aac|flac|ogg|opus)$/i,MAXT=24;
 const idb=()=>new Promise((s,j)=>{const r=indexedDB.open('aoj-room',1);r.onupgradeneeded=()=>r.result.createObjectStore('g');r.onsuccess=()=>s(r.result);r.onerror=()=>j(r.error)});
 async function store(k,v){const d=await idb();return new Promise((s,j)=>{const t=d.transaction('g',v===undefined?'readonly':'readwrite').objectStore('g'),q=v===undefined?t.get(k):t.put(v,k);q.onsuccess=()=>s(q.result);q.onerror=()=>j(q.error)})}
-const keepGuide=()=>{clearTimeout(keepGuide.t);keepGuide.t=setTimeout(()=>{if(R&&G.meta)store(R.id,{meta:{...G.meta,sys:Object.fromEntries(G.tracks.filter(t=>t.sys).map(t=>[t.sys,{v:t.v,m:t.m,rv:t.rv,dl:t.dl}]))},tracks:G.meta.click?[]:G.tracks.filter(t=>!t.sys).map(({name,bytes,fmt,v,m,s,rv,dl})=>({name,bytes,fmt,v,m,s,rv,dl})),fx:G.fx}).catch(()=>{})},700)};
+const keepGuide=()=>{clearTimeout(keepGuide.t);keepGuide.t=setTimeout(()=>{if(R&&G.meta)store(R.id,{meta:{...G.meta,sys:Object.fromEntries(G.tracks.filter(t=>t.sys).map(t=>[t.sys,{v:t.v,m:t.m}]))},tracks:G.meta.click?[]:G.tracks.filter(t=>!t.sys).map(({name,bytes,fmt,v,m,s})=>({name,bytes,fmt,v,m,s})),fx:G.fx}).catch(()=>{})},700)};
 async function restoreGuide(){let g=null;try{g=await store(R.id)}catch(e){}const L=g?.tracks||(g?.bytes?[{name:g.meta.title,bytes:g.bytes}]:[]);G.tracks=[];G.meta=null;G.fx=fx0(g?.fx);if(L.length&&await addTracks(L,g.meta,true))return;await metronome(g?.meta||{bpm:120,bpb:4,first:0})}
 async function unzip(u8){const v=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);let e=-1;
  for(let i=u8.length-22;i>=Math.max(0,u8.length-66000);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}
@@ -261,7 +261,7 @@ async function decode(t){const sr=HUB.ctx.sampleRate;if(t.fmt=='opus'){const c=a
   const b=await HUB.ctx.decodeAudioData(t.bytes.slice(0)),c=[b.getChannelData(0)];if(b.numberOfChannels>1)c.push(b.getChannelData(1));return c}
 const extra=m=>({secs:m?.secs||[],clk:!!m?.clk,sys:m?.sys});
 /* 클릭과 가이드 보이스 트랙을 새로 만듦. 크기와 음소거는 쓰던 그대로 */
-async function sysTracks(m,dur){const out=[],sr=HUB.raw.sr,add=(sys,name,b)=>{const o=G.tracks.find(t=>t.sys==sys)||m.sys?.[sys];out.push(Object.assign(pack(name,[b.getChannelData(0)]),{sys,v:o?.v??1,m:!!o?.m,s:!!o?.s,rv:o?.rv||0,dl:o?.dl||0}))};
+async function sysTracks(m,dur){const out=[],sr=HUB.raw.sr,add=(sys,name,b)=>{const o=G.tracks.find(t=>t.sys==sys)||m.sys?.[sys];out.push(Object.assign(pack(name,[b.getChannelData(0)]),{sys,v:o?.v??1,m:!!o?.m,s:!!o?.s}))};
   if(m.clk&&!m.click)add('click','Click',await KIT.renderClick(m,dur,sr));if(m.secs?.length)try{add('gv','Guide Voice',await KIT.renderVoice(m.secs,m,dur,sr))}catch(e){note(e.message)}return out}
 const real=()=>G.tracks.filter(t=>!t.sys),lenOf=T=>Math.max(0,...T.map(t=>t.n))/HUB.raw.sr;
 /* 파트나 클릭, 빠르기가 바뀌면 그 두 트랙만 다시 보냄 */
@@ -271,13 +271,13 @@ const lock=async()=>{for(let i=0;HUB.loading&&i<600;i++)await sleep(100);if(!R||
 let sid=1+Math.floor(Math.random()*1e6);
 function pack(name,chs){const[L,r]=chs,n=L.length;let same=true;if(r)for(let i=0;i<n;i+=7)if(Math.abs(L[i]-r[i])>2e-4){same=false;break}const ch=same?1:2,d=new Int16Array(n*ch),q=x=>Math.max(-32768,Math.min(32767,Math.round(x*32767)));if(same)for(let i=0;i<n;i++)d[i]=q(L[i]);else for(let i=0;i<n;i++){d[2*i]=q(L[i]);d[2*i+1]=q(r[i])}
   const h=Math.round(HUB.raw.sr*.05),peaks=[];for(let i=0;i<n;i+=h){let m=0;for(let j=i;j<Math.min(n,i+h);j+=3)m=Math.max(m,Math.abs(L[j]),same?0:Math.abs(r[j]));peaks.push(Math.round(m*100)/100)}
-  return{id:++sid,name:name.replace(/\.[^.]+$/,'').slice(0,60),ch,n,d,peaks,v:1,m:false,s:false,rv:0,dl:0}}
+  return{id:++sid,name:name.replace(/\.[^.]+$/,'').slice(0,60),ch,n,d,peaks,v:1,m:false,s:false}}
 /* 트랙을 더함. 빠르기를 모르면 모두 섞은 소리에서 찾음 */
 async function addTracks(list,meta,quiet){if(!await lock())return false;const keep=G.meta&&!G.meta.click?real():[],ex=extra(meta||G.meta),add=[],bad=[];try{await HUB.stopFirst().catch(()=>{});if(!meta&&keep.length)meta=G.meta;
     if(keep.length+list.length>MAXT)throw new Error(`트랙은 모두 ${MAXT}개까지 넣을 수 있어요.`);let sum=null;
     for(let i=0;i<list.length;i++){const t=list[i];if(!quiet||list.length>1)note(`트랙 여는 중 ${i+1}/${list.length} · ${t.name}`);await sleep(20);let c;try{c=await decode(t)}catch(e){console.warn(e);bad.push(t.name);continue}
       if(c[0].length>HUB.raw.sr*1500)throw new Error('25분이 넘는 곡은 넣을 수 없어요.');if(!meta){if(!sum||sum.length<c[0].length){const x=new Float32Array(c[0].length);sum&&x.set(sum);sum=x}for(const x of c)for(let k=0;k<x.length;k++)sum[k]+=x[k]/c.length}
-      const p=pack(t.name,c);Object.assign(p,{bytes:t.bytes,fmt:t.fmt,v:t.v??1,m:!!t.m,s:!!t.s,rv:t.rv||0,dl:t.dl||0});add.push(p)}
+      const p=pack(t.name,c);Object.assign(p,{bytes:t.bytes,fmt:t.fmt,v:t.v??1,m:!!t.m,s:!!t.s});add.push(p)}
     if(!add.length)throw new Error(bad.length?'소리로 열 수 없는 파일이에요. wav나 mp3로 바꿔 주세요.':'소리 파일이 없어요.');
     if(!meta){note('빠르기를 찾는 중이에요.');await sleep(30);const S=sum,d=detectTempo({sampleRate:HUB.raw.sr,length:S.length,numberOfChannels:1,getChannelData:()=>S},4,false);meta={bpm:d.bpm,bpb:4,first:d.firstDownbeat}}
     const M={bpm:meta.bpm,bpb:meta.bpb,first:meta.first,...ex,click:false},all=[...keep,...add];await putTracks([...all,...await sysTracks(M,lenOf(all))],M,!keep.length);keepGuide();if(!quiet)note(`트랙 ${add.length}개를 넣었어요.`+(bad.length?` 열지 못한 파일: ${bad.join(', ')}`:' 빠르기가 다르면 아래에서 고쳐 주세요.'));return true}
@@ -293,8 +293,8 @@ async function putTracks(T,m,fresh){const w=HUB.ws;if(!w)throw new Error('AOJ Re
   if(fresh){A.sel=null;HUB.all({t:'sel',sel:null})}HUB.all({t:'guide',guide:A.guide,fresh:!!fresh});sendMix();if(fresh)fit();refresh()}
 /* 모두 켰을 때 소리가 넘치지 않게 전체를 조금 줄임 */
 function sendMix(){const T=G.tracks,solo=T.some(t=>t.s);let pk=0;for(let i=0;i<Math.max(0,...T.map(t=>t.peaks.length));i++){let a=0;for(const t of T)a+=t.peaks[i]||0;pk=Math.max(pk,a)}pk*=T.length>1?.75:1;const n=pk>.97?.97/pk:1;
-  HUB.send({t:'mix',g:T.map(t=>t.m||(solo&&!t.s)?0:t.v*t.v*n)});A.mix=T.map(t=>({v:t.v,m:t.m,s:t.s,rv:t.rv,dl:t.dl}));HUB.all({t:'mix',mix:A.mix});sendFx()}
-function sendFx(){const f=G.fx,p=t=>[t.rv||0,t.dl||0];HUB.send({t:'fx',send:G.tracks.map(p),me:p(f.me),kind:f.kind,time:f.note*60/(G.meta?.bpm||120),fb:f.fb});A.fx=f;HUB.all({t:'fx',fx:f});heads()}
+  HUB.send({t:'mix',g:T.map(t=>t.m||(solo&&!t.s)?0:t.v*t.v*n)});A.mix=T.map(t=>({v:t.v,m:t.m,s:t.s}));HUB.all({t:'mix',mix:A.mix});sendFx()}
+function sendFx(){const f=G.fx;HUB.send({t:'fx',me:[f.me.rv,f.me.dl],kind:f.kind,time:f.note*60/(G.meta?.bpm||120),fb:f.fb});A.fx=f;HUB.all({t:'fx',fx:f});heads()}
 /* 의뢰의 파일은 고른 사람의 계정으로 받음 (멀티는 연주자 계정으로는 받을 수 없음) */
 async function driveGet(f,on){const r=await fetch(SB.url+'/functions/v1/aoj-drive-get',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB.key},body:JSON.stringify({token:TOKEN,post_id:f.post,fid:f.fid})});if(!r.ok){const j=await r.json().catch(()=>null);throw new Error(`${f.name}: ${j?.error||'파일을 받지 못했어요.'}`)}
   const n=+r.headers.get('content-length')||f.size||0,rd=r.body.getReader(),parts=[];let got=0,t=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;const w=performance.now();if(n&&w-t>150){t=w;on(Math.min(100,got/n*100))}}return new Blob(parts).arrayBuffer()}
@@ -381,7 +381,7 @@ const W={s:null,
   lv(){let k=0;if(!this.s)return;document.querySelectorAll('.trk').forEach((el,i)=>{const t=this.s.tracks[i];if(!t)return;const m=el.querySelectorAll('.mt i');if(t.midi){if(A.midi!==this.mc&&this.mc!==undefined)this.hit=performance.now();this.mc=A.midi;if(m[0])m[0].style.transform=`scaleX(${performance.now()-(this.hit||-9e9)<250?1:0})`;return}t.ch.forEach((_,j)=>{if(m[j])m[j].style.transform=`scaleX(${bar(A.lvs[k])})`;k++})})},
   draw(force){const st=HUB.raw,box=$('#wz');if(!box||!st)return;const a=document.activeElement;if(!force&&a&&box.contains(a)&&/INPUT|SELECT/.test(a.tagName)&&a.id!='wH')return;
     if(!ver6(st.ver))NEWV.ask();const c=st.cfg,h=st.hosts.find(x=>x.name==c.host)||st.hosts[0]||{inputs:[],outputs:[]},o=(L,v)=>L.map(x=>`<option ${x==v?'selected':''}>${esc(x)}</option>`).join(''),s=this.s,bad=s&&this.bad(),num=(v,i,j)=>`<select data-ch="${i},${j}" aria-label="입력 번호">${Array.from({length:Math.max(st.in_ch,v)},(_,k)=>`<option value="${k+1}" ${k+1==v?'selected':''}>입력 ${k+1}</option>`).join('')}</select>`;
-    box.innerHTML=`${ver6(st.ver)||!NEWV.ok?'':`<div class="card"><h2>새 AOJ Recorder가 나왔어요</h2><p class="dim">윈도우 기본 소리 장치에서 녹음한 소리가 기계음처럼 들리던 문제를 고쳤고, 트랙에 리버브와 딜레이를 걸 수 있어요. 지금 켜 둔 프로그램을 끄고 새로 받아 실행해 주세요.</p><div class="row"><a href="${APP_URL}">새 버전 받기 (${MAC?'맥':'윈도우'})</a></div></div>`}<div class="card"><h2>1. 소리 장치</h2><div class="form">
+    box.innerHTML=`${ver6(st.ver)||!NEWV.ok?'':`<div class="card"><h2>새 AOJ Recorder가 나왔어요</h2><p class="dim">윈도우 기본 소리 장치에서 녹음한 소리가 기계음처럼 들리던 문제를 고쳤고, 내 녹음에 리버브와 딜레이를 걸어 들을 수 있어요. 지금 켜 둔 프로그램을 끄고 새로 받아 실행해 주세요.</p><div class="row"><a href="${APP_URL}">새 버전 받기 (${MAC?'맥':'윈도우'})</a></div></div>`}<div class="card"><h2>1. 소리 장치</h2><div class="form">
       <label class="f">연결 방식<select id="wH">${st.hosts.map(x=>`<option value="${esc(x.name)}" ${x.name==c.host?'selected':''}>${esc(x.name=='ASIO'?'ASIO (지연이 가장 짧아요)':x.name=='WASAPI'?'윈도우 기본':x.name=='COREAUDIO'?'맥 기본 (Core Audio)':x.name)}</option>`).join('')}</select></label>
       <label class="f">인터페이스 입력<select id="wI">${o(h.inputs.map(x=>x.name),c.input)}</select></label>
       <label class="f">듣는 곳<select id="wO">${o(h.outputs.map(x=>x.name),c.output)}</select></label>
@@ -482,25 +482,25 @@ const LH=54,RU=26,SH=24,RH=RU+SH,nT=()=>A.guide?.tracks?.length||0;
 function size(){const tl=$('#tl');if(!tl)return;if(!V.set&&tl.clientWidth)V.pps=tl.clientWidth/view();$('#inner').style.width=V.set?dur()*V.pps+'px':dur()/view()*100+'%';$('#inner').style.height=RH+(nT()+(A.room?.takes.length||0)+1)*LH+'px';dirty()}
 /* 왼쪽 트랙 이름표: 크기, 음소거, 솔로. 테이크는 들림과 지우기 */
 function heads(){const h=$('#hi');if(!h||!R)return;const c=ctl(),T=A.guide?.tracks||[],K=A.room?.takes||[],st=A.st,rec=st&&(st.phase=='rec'||st.phase=='tail'),key=[c,rec,A.guide?.click,T.map(t=>t.id+t.name),K.map(t=>t.id+(t.on?'+':'-'))].join();
-  if(V.hk!==key||!h.children.length){V.hk=key;h.innerHTML=`<div class="chd" style="height:${RH}px"><span class="dim" style="top:${RU}px;height:${SH}px">파트</span></div>`+T.map(t=>`<div class="hr" data-t="${t.id}"><div class="hn"><b title="${esc(t.name)}">${esc(t.name)}</b>${c?`<button data-k="m" aria-label="${esc(t.name)} 음소거" title="음소거">M</button><button data-k="s" aria-label="${esc(t.name)} 솔로" title="솔로">S</button><button data-fx="${t.id}" aria-label="${esc(t.name)} 이펙트" title="리버브와 딜레이">FX</button>${A.guide.click&&!t.sys?'':`<button data-rm="${t.id}" title="트랙 빼기" ${rec?'disabled':''}>빼기</button>`}`:''}</div>${c?`<input type="range" min="0" max="1.4" step="0.02" aria-label="${esc(t.name)} 크기">`:''}</div>`).join('')
-      +K.map(t=>`<div class="hr tkr ${t.on?'':'off'}"><div class="hn"><b>테이크 ${t.id}</b>${c?`<button data-on="${t.id}" class="${t.on?'on':''}" aria-pressed="${t.on}" ${rec?'disabled':''}>${t.on?'들림':'꺼짐'}</button><button data-del="${t.id}" ${rec?'disabled':''}>지우기</button>`:''}</div><small class="dim">${fmt(t.a)} ~ ${fmt(t.b)}</small></div>`).join('')+(c?`<div class="hr"><div class="hn"><b>연주자 녹음</b><button data-fx="me" aria-label="연주자 녹음 이펙트" title="리버브와 딜레이. 모든 테이크에 함께 걸려요">FX</button></div><small class="dim" id="fxS"></small></div>`:'');
+  if(V.hk!==key||!h.children.length){V.hk=key;h.innerHTML=`<div class="chd" style="height:${RH}px"><span class="dim" style="top:${RU}px;height:${SH}px">파트</span></div>`+T.map(t=>`<div class="hr" data-t="${t.id}"><div class="hn"><b title="${esc(t.name)}">${esc(t.name)}</b>${c?`<button data-k="m" aria-label="${esc(t.name)} 음소거" title="음소거">M</button><button data-k="s" aria-label="${esc(t.name)} 솔로" title="솔로">S</button>${A.guide.click&&!t.sys?'':`<button data-rm="${t.id}" title="트랙 빼기" ${rec?'disabled':''}>빼기</button>`}`:''}</div>${c?`<input type="range" min="0" max="1.4" step="0.02" aria-label="${esc(t.name)} 크기">`:''}</div>`).join('')
+      +K.map(t=>`<div class="hr tkr ${t.on?'':'off'}"><div class="hn"><b>테이크 ${t.id}</b>${c?`<button data-on="${t.id}" class="${t.on?'on':''}" aria-pressed="${t.on}" ${rec?'disabled':''}>${t.on?'들림':'꺼짐'}</button><button data-del="${t.id}" ${rec?'disabled':''}>지우기</button>`:''}</div><small class="dim">${fmt(t.a)} ~ ${fmt(t.b)}</small></div>`).join('')+(c?`<div class="hr"><div class="hn"><b>연주자 녹음</b><button data-fx aria-label="연주자 녹음 이펙트" title="리버브와 딜레이. 모든 테이크에 함께 걸려요">FX</button></div><small class="dim" id="fxS"></small></div>`:'');
     h.querySelectorAll('[data-t]').forEach(e=>{const id=+e.dataset.t;e.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>act('mix',{id,k:b.dataset.k,x:!b.classList.contains('on')}));const v=e.querySelector('input');if(v){v.oninput=()=>{v.style.setProperty('--v',v.value/1.4*100+'%');const n=performance.now(),go=()=>act('mix',{id,k:'v',x:+v.value});clearTimeout(v.t);if(n-(v.l||0)>70){v.l=n;go()}else v.t=setTimeout(go,80)};v.ondblclick=()=>{v.value=1;v.oninput()}}});
-    h.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>openFx(b.dataset.fx,b));h.querySelectorAll('[data-rm]').forEach(b=>twice(b,'뺄까요?',()=>act('trdel',{id:+b.dataset.rm})));h.querySelectorAll('[data-on]').forEach(b=>b.onclick=()=>act('take_on',{id:+b.dataset.on,on:!b.classList.contains('on')}));h.querySelectorAll('[data-del]').forEach(b=>twice(b,'파일까지?',()=>act('take_del',{id:+b.dataset.del})))}
+    h.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>openFx(b));h.querySelectorAll('[data-rm]').forEach(b=>twice(b,'뺄까요?',()=>act('trdel',{id:+b.dataset.rm})));h.querySelectorAll('[data-on]').forEach(b=>b.onclick=()=>act('take_on',{id:+b.dataset.on,on:!b.classList.contains('on')}));h.querySelectorAll('[data-del]').forEach(b=>twice(b,'파일까지?',()=>act('take_del',{id:+b.dataset.del})))}
   const M=A.mix||[],solo=M.some(m=>m.s);h.querySelectorAll('[data-t]').forEach((e,i)=>{const m=M[i];if(!m)return;e.classList.toggle('off',m.m||(solo&&!m.s));e.querySelectorAll('[data-k]').forEach(b=>{const on=!!m[b.dataset.k];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});const v=e.querySelector('input');if(v&&!v.matches(':active')){v.value=m.v;v.style.setProperty('--v',m.v/1.4*100+'%')}});
-  h.querySelectorAll('[data-fx]').forEach(b=>{const f=fxOf(b.dataset.fx);b.classList.toggle('on',!!(f.rv||f.dl))});const e=$('#fxS');if(e){const f=fxOf('me');e.textContent=[f.rv&&`리버브 ${pct(f.rv)}`,f.dl&&`딜레이 ${pct(f.dl)}`].filter(Boolean).join(', ')||'이펙트 없음'}fxUi();dirty()}
-/* ---------- 트랙 이펙트 창 ---------- */
-const FXM={id:null,el:null},pct=v=>Math.round(v*100)+'%',fxOf=id=>(id=='me'?A.fx?.me:A.mix?.[(A.guide?.tracks||[]).findIndex(t=>t.id==id)])||{};
-function closeFx(back){if(!FXM.el)return;FXM.el.remove();FXM.el=null;removeEventListener('pointerdown',fxAway,true);removeEventListener('keydown',fxEsc,true);if(back)$(`#hi [data-fx="${FXM.id}"]`)?.focus()}
+  h.querySelectorAll('[data-fx]').forEach(b=>{const f=fxOf();b.classList.toggle('on',!!(f.rv||f.dl))});const e=$('#fxS');if(e){const f=fxOf();e.textContent=[f.rv&&`리버브 ${pct(f.rv)}`,f.dl&&`딜레이 ${pct(f.dl)}`].filter(Boolean).join(', ')||'이펙트 없음'}fxUi();dirty()}
+/* ---------- 연주자 녹음의 이펙트 창 ---------- */
+const FXM={el:null},pct=v=>Math.round(v*100)+'%',fxOf=()=>A.fx?.me||{};
+function closeFx(back){if(!FXM.el)return;FXM.el.remove();FXM.el=null;removeEventListener('pointerdown',fxAway,true);removeEventListener('keydown',fxEsc,true);if(back)$('#hi [data-fx]')?.focus()}
 const fxAway=e=>{if(!FXM.el?.contains(e.target)&&!e.target.closest?.('[data-fx]'))closeFx()},fxEsc=e=>{if(e.key=='Escape'){e.stopPropagation();closeFx(true)}};
-function openFx(id,b){const same=FXM.el&&FXM.id==id;closeFx();if(same)return;if(!ver6(A.st?.ver))return tell(hub()?'리버브와 딜레이를 쓰려면 새 AOJ Recorder가 필요해요. 입력 세팅에서 새 버전을 받아 주세요.':'리버브와 딜레이를 쓰려면 연주자가 AOJ Recorder를 새 버전으로 바꿔야 해요.');
-  const t=A.guide?.tracks.find(t=>t.id==id),m=FXM.el=document.createElement('div'),sl=(k,n,hi)=>`<label class="vol">${n} <span data-o="${k}"></span><input type="range" data-f="${k}" min="0" max="${hi}" step="0.01"></label>`,o=(L)=>L.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');FXM.id=id;m.className='fxM';m.setAttribute('role','dialog');m.setAttribute('aria-label','트랙 이펙트');
-  m.innerHTML=`<b>${id=='me'?'연주자 녹음':esc(t?.name)}</b>${sl('rv','리버브',1)}${sl('dl','딜레이',1)}<hr><p class="dim">모든 트랙이 함께 쓰는 설정</p><label class="vol">리버브 종류<select data-g="kind">${o(RVK.map((n,i)=>[i,n]))}</select></label><label class="vol">딜레이 간격<select data-g="note">${o(DLN)}</select></label>${sl('fb','되풀이',.8)}<p class="dim">듣는 소리에만 걸려요. 완성 트랙은 원본 그대로 저장돼요.</p>`;
+function openFx(b){const was=FXM.el;closeFx();if(was)return;if(!ver6(A.st?.ver))return tell(hub()?'리버브와 딜레이를 쓰려면 새 AOJ Recorder가 필요해요. 입력 세팅에서 새 버전을 받아 주세요.':'리버브와 딜레이를 쓰려면 연주자가 AOJ Recorder를 새 버전으로 바꿔야 해요.');
+  const m=FXM.el=document.createElement('div'),sl=(k,n,hi)=>`<label class="vol">${n} <span data-o="${k}"></span><input type="range" data-f="${k}" min="0" max="${hi}" step="0.01"></label>`,o=(L)=>L.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');m.className='fxM';m.setAttribute('role','dialog');m.setAttribute('aria-label','연주자 녹음 이펙트');
+  m.innerHTML=`<b>연주자 녹음</b>${sl('rv','리버브',1)}${sl('dl','딜레이',1)}<hr><label class="vol">리버브 종류<select data-g="kind">${o(RVK.map((n,i)=>[i,n]))}</select></label><label class="vol">딜레이 간격<select data-g="note">${o(DLN)}</select></label>${sl('fb','되풀이',.8)}<p class="dim">듣는 소리에만 걸려요. 완성 트랙은 원본 그대로 저장돼요.</p>`;
   document.body.append(m);const r=b.getBoundingClientRect();m.style.left=Math.max(8,Math.min(innerWidth-m.offsetWidth-8,r.right+8))+'px';m.style.top=Math.max(8,Math.min(innerHeight-m.offsetHeight-8,r.top-10))+'px';
-  const set=(k,x)=>k=='rv'||k=='dl'?id=='me'?act('fx',{k,x}):act('mix',{id:+id,k,x}):act('fx',{k,x});
+  const set=(k,x)=>act('fx',{k,x});
   m.querySelectorAll('[data-f]').forEach(v=>{v.oninput=()=>{fxShow(v,+v.value);const n=performance.now(),go=()=>{v.l=performance.now();set(v.dataset.f,+v.value)};clearTimeout(v.t);if(n-(v.l||0)>70)go();else v.t=setTimeout(go,80)}});m.querySelectorAll('[data-g]').forEach(v=>v.onchange=()=>set(v.dataset.g,+v.value));
   addEventListener('pointerdown',fxAway,true);addEventListener('keydown',fxEsc,true);fxUi();m.querySelector('input').focus()}
 function fxShow(v,x){v.style.setProperty('--v',x/v.max*100+'%');FXM.el.querySelector(`[data-o="${v.dataset.f}"]`).textContent=pct(x)}
-function fxUi(){const m=FXM.el;if(!m)return;if(!$('#hi')||(FXM.id!='me'&&!A.guide?.tracks.some(t=>t.id==FXM.id)))return closeFx();const f=fxOf(FXM.id),a=A.fx||fx0();
+function fxUi(){const m=FXM.el;if(!m)return;if(!$('#hi'))return closeFx();const f=fxOf(),a=A.fx||fx0();
   m.querySelectorAll('[data-f]').forEach(v=>{if(v.matches(':active')||performance.now()-(v.l||0)<500)return;const x=(v.dataset.f=='fb'?a.fb:f[v.dataset.f])||0;v.value=x;fxShow(v,x)});m.querySelectorAll('[data-g]').forEach(v=>{v.value=a[v.dataset.g]})}
 const dirty=()=>{V.dirty=true};
 function refresh(){if(!$('#tl')||!R)return;const st=A.st,rec=st&&(st.phase=='rec'||st.phase=='tail');document.body.classList.toggle('rec',!!rec);
