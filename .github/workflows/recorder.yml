@@ -72,7 +72,8 @@ jobs:
           name: AOJ-Recorder
           path: AOJ-Recorder.exe
   macos:
-    runs-on: macos-latest
+    # 애플 칩 러너는 자리가 없어 취소되는 일이 잦아서 인텔 맥에서 만듦 (받는 파일은 두 맥 모두용)
+    runs-on: macos-15-intel
     defaults:
       run:
         working-directory: recorder

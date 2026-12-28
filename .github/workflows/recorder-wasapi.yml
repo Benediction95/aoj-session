@@ -1,0 +1,31 @@
+# 오디오 인터페이스가 없는 윈도우(기본 소리)에서 소리가 끊기지 않는지 가상 케이블로 확인해요
+name: AOJ Recorder WASAPI
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['recorder/**', '.github/workflows/recorder-wasapi.yml']
+permissions:
+  contents: read
+jobs:
+  wasapi:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: recorder
+      - uses: LABSN/sound-ci-helpers@19599c3a177e6420c061a473b5aa63d1bc73c925
+      - run: cargo build --release --locked --no-default-features
+        working-directory: recorder
+      - name: WASAPI test
+        run: |
+          export PYTHONUTF8=1
+          pip install -q websocket-client
+          ./recorder/target/release/aoj-recorder.exe > /dev/null 2>&1 & sleep 10
+          python recorder/win/ci_wasapi.py 2>&1 | tee t.log; r=${PIPESTATUS[0]}
+          [ $r = 0 ] || echo "::error::$(tail -5 t.log | tr '\r\n' '  ')"
+          taskkill //F //IM aoj-recorder.exe || true
+          exit $r

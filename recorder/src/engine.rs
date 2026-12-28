@@ -1,12 +1,12 @@
 //! 장치를 열고, 가이드 재생·녹음·지연 측정을 이끄는 쓰레드.
 use crate::hub::{Cmd, Hub, Out};
-use crate::reverb::Reverb;
+use crate::fx::FxSet;
 use crate::rt::STEMS;
 use crate::rt::{self, analyze_latency, process_input, process_output, Guide, InState, OutState};
 use crate::room::{mix_gain, Room, Track, MAX_CH};
 use crate::server::{TAG_AIR, TAG_FILE, TAG_VIDEO};
 use crate::synth::Ev;
-use crate::tone::{self, Synth};
+use crate::tone;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{BufferSize, FromSample, Sample, SampleFormat, SizedSample, StreamConfig, SupportedBufferSize};
 use crossbeam_channel::{Receiver, RecvTimeoutError};
@@ -380,8 +380,8 @@ impl Engine {
         self.core.out_ref.lock().valid = false;
         self.sr = sr;
         (
-            InState { mon: mp, rec: rp, mono: Vec::with_capacity(8192), air: ap, tmp: Vec::with_capacity(8192 * MAX_CH), next_out: 0, sg: [0.0; STEMS] },
-            OutState { mon: mc, rv: Reverb::new(sr), mon_buf: Vec::with_capacity(8192), talk: tc, talking: false, midi: kc, syn: Synth::new(sr), pb: rt::Player::new(sr), sg: [0.0; STEMS] },
+            InState::new(sr, mp, rp, ap),
+            OutState::new(sr, mc, tc, kc),
         )
     }
 
@@ -445,7 +445,9 @@ impl Engine {
         let bs = if self.buf.1 > 0 { BufferSize::Fixed(self.cfg.buffer.clamp(self.buf.0.max(1), self.buf.1)) } else { BufferSize::Default };
         (self.in_ch, self.out_ch) = (channels(&di, true, ic.channels()), channels(&dout, false, oc.channels()));
         let (is, os) = self.states(sr);
-        let icfg = StreamConfig { channels: self.in_ch, sample_rate: sr, buffer_size: bs };
+        // 윈도우 기본 소리는 버퍼가 커도 녹음이 늦어지지 않고, 작으면 컴퓨터가 바쁠 때 소리가 빠짐
+        let ibs = if self.cfg.host == "WASAPI" { BufferSize::Fixed(sr / 10) } else { bs };
+        let icfg = StreamConfig { channels: self.in_ch, sample_rate: sr, buffer_size: ibs };
         let ocfg = StreamConfig { channels: self.out_ch, sample_rate: sr, buffer_size: bs };
         let si = self.input(&di, icfg, ic.sample_format(), is)?;
         let so = self.output(&dout, ocfg, oc.sample_format(), os)?;
@@ -670,6 +672,7 @@ impl Engine {
             }
             c.n_cap.store(self.inputs.len() as u32, Release);
             c.syn_on.store(false, Release);
+            c.fx.store(Arc::default()); // 트랙 이펙트는 레코딩 룸에서만
             return c.air_on.store(false, Release);
         };
         let mut k = 0;
@@ -1061,6 +1064,18 @@ impl Engine {
                     let v = v["g"][i].as_f64().unwrap_or(0.0).clamp(0.0, 4.0);
                     rt::set_f32(&self.core.stem_g[i], v as f32);
                 }
+            }
+            // 트랙마다의 리버브와 딜레이. 듣기용이라 녹음 파일에는 안 들어감
+            "fx" => {
+                let u = |x: &Value, hi: f64| x.as_f64().filter(|x| x.is_finite()).unwrap_or(0.0).clamp(0.0, hi) as f32;
+                let pair = |x: &Value| (u(&x[0], 1.0), u(&x[1], 1.0));
+                self.core.fx.store(Arc::new(FxSet {
+                    send: std::array::from_fn(|i| pair(&v["send"][i])),
+                    me: pair(&v["me"]),
+                    kind: v["kind"].as_u64().unwrap_or(2).min(4) as u8,
+                    time: (u(&v["time"], crate::fx::MAX_SEC) as f64 * self.sr as f64) as usize,
+                    fb: u(&v["fb"], 0.8),
+                }));
             }
             "air" => self.core.air_on.store(v["on"] == true && self.room.is_some(), Release),
             "file" => self.file_part(v["i"].as_u64().unwrap_or(99) as usize, v["off"].as_u64().unwrap_or(0)),
