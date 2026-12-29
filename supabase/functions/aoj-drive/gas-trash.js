@@ -1,0 +1,1 @@
+    if(q.action === 'trash'){ const f = DriveApp.getFolderById(q.folderId), p = f.getParents(); if(!p.hasNext() || p.next().getId() !== ROOT_ID) throw new Error('의뢰 폴더가 아니에요.'); f.setTrashed(true); return out({ok:true}); }
