@@ -591,7 +591,7 @@ body.boot::after{content:'불러오는 중…';position:fixed;inset:0;display:gr
 <h3>올린 글 고치기</h3>
 <p>내 글에서 <b class="k">글 고치기</b>를 누르면 내용·파트·파일을 바꿀 수 있어요. 이미 누가 참여한 파트는 그대로 지켜져요.</p>
 <h3>의뢰 마무리하기</h3>
-<ol><li>작업이 다 끝나면 내 글에서 <b class="k">완료</b>를 눌러요. 완료하면 참여자와 파일이 고정돼서 더는 바꿀 수 없어요.</li>
+<ol><li>작업이 다 끝나면 내 글에서 <b class="k">완료</b>를 눌러요. 완료하면 참여자와 파일이 고정돼서 더는 바꿀 수 없어요. 구글드라이브의 의뢰 폴더도 지워지니 <b>필요한 파일은 완료하기 전에 받아 두세요.</b></li>
 <li>완성 영상의 유튜브나 인스타그램 릴스 주소를 넣고 <b class="k">완료 게시판에 올리기</b>를 누르면, 완료 게시판에 썸네일로 올라가요.</li></ol>
 </div></details>
 
@@ -1456,7 +1456,7 @@ function renderBoard(){
       if(own&&!lock&&!s.taker&&(s.apps||[]).length)up=`<div class="up apps"><b>신청한 사람 ${s.apps.length}명</b>${s.apps.map(a=>appCard(a,i,p)).join('')}</div>`;
       return`<li class="slot"><b>${esc(s.role)}</b><span class="pay">${esc(s.pay)}</span>${st}${up}</li>`};
     el.innerHTML=`<div class="post"><div class="bar"><button data-act="list">목록으로</button><span class="sp"></span>${teamOf(p)?teamBtn(p,'main'):''}${own&&!lock?`<button data-act="editPost">글 고치기</button><button data-act="donePost">완료</button><button data-act="delPost">글 지우기</button>`:''}</div>
-    ${lock?`<p class="donebar"><b>완료된 의뢰예요.</b> ${day(p.done)}에 작성자가 완료해서 참여자와 파일이 그대로 고정됐어요. 더는 바꿀 수 없습니다.</p>`:''}
+    ${lock?`<p class="donebar"><b>완료된 의뢰예요.</b> ${day(p.done)}에 작성자가 완료해서 참여자와 파일이 그대로 고정됐어요. 더는 바꿀 수 없습니다.${DRIVE?' 구글드라이브의 의뢰 폴더는 완료할 때 지워져서 파일은 이름만 남아요.':''}</p>`:''}
     ${p.type?`<span class="ty">${esc(p.type)}</span>`:''}${lock?DONE:closed(p)?END:'<span class="ex open">모집 중</span>'}${p.sample?'<span class="ex">보기용 예시</span>':''}
     <h3>${esc(p.title)}</h3>
     <div class="meta"><span>작성자 <a href="#" data-act="visit" data-nick="${esc(p.author)}">${esc(p.author)}</a></span><span>${day(p.t)} 올림</span>${p.due?`<span>마감기한 ${esc(p.due)}${past(p)?' (지남)':''}</span>`:''}</div>
@@ -1698,7 +1698,7 @@ document.addEventListener('click',e=>{
     case'donePlay':donePlay=d.k;renderDone();if(view.name=='post')renderBoard();break;
     case'doneSel':doneIdx[d.id]=+d.j;donePlay=null;renderDone();break;
     case'rmResult':{const p=post();if(!p||p.author!=S.me)break;const R=(p.result||[]).filter((x,j)=>j!=+d.j);donePlay=null;if(ONLINE){act('aoj_post_result_set',{p_id:p.id,p:R});break}p.result=R;save();renderBoard();renderDone();break}
-    case'donePost':{const p=post();if(!p||p.author!=S.me||p.done)break;const open=p.parts.filter(x=>!x.taker).length;$('#doneMsg').textContent=(open?`아직 참여자가 없는 파트가 ${open}개 있어요. `:'')+'완료하면 참여자와 올라온 파일이 지금 그대로 고정되고, 참여·취소·파일 올리기·글 지우기를 더는 할 수 없어요. 되돌릴 수 없습니다.';$('#doneWin').showModal();break}
+    case'donePost':{const p=post();if(!p||p.author!=S.me||p.done)break;const open=p.parts.filter(x=>!x.taker).length;$('#doneMsg').textContent=(open?`아직 참여자가 없는 파트가 ${open}개 있어요. `:'')+'완료하면 참여자와 올라온 파일이 지금 그대로 고정되고, 참여·취소·파일 올리기·글 지우기를 더는 할 수 없어요.'+(DRIVE?' 구글드라이브에 있는 이 의뢰의 폴더와 파일도 지워지니, 필요한 파일은 먼저 받아 두세요.':'')+' 되돌릴 수 없습니다.';$('#doneWin').showModal();break}
     case'doneNo':$('#doneWin').close();break;
     case'doneYes':{$('#doneWin').close();const p=post();if(!p||p.author!=S.me)break;if(ONLINE){act('aoj_post_done',{p_id:p.id});break}p.done=Date.now();const L=(S.teams=S.teams||{})[p.id]=teamMsgs(p.id);L.push({id:L.length+1,from:null,text:S.me+'님이 의뢰를 완료했어요. 이제 내용이 고정됩니다.',t:Date.now()});save();renderBoard();renderInfo();tell('의뢰를 완료했어요.');break}
     case'delPost':if(ONLINE){const pid=view.id;view={name:'list'};act('aoj_post_delete',{p_id:pid});break}S.posts=S.posts.filter(p=>p.id!=view.id);view={name:'list'};save();renderBoard();renderInfo();break;
