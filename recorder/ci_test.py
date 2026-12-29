@@ -44,6 +44,23 @@ print(f"::notice::take ok: corr={state['corr']} error={off:.6f} video={m['video'
 assert off < 1e-3, "녹음 위치가 어긋남"
 assert m["video"] and len(v) == m["video"]["size"] > 10000, "웹캠 영상이 없음"
 
+# ---------- 예비 카운트: 마디 중간에서 녹음해도 마디 첫 박부터 한 마디 ----------
+froms = []
+_recv = ws.recv_data
+def recv():
+    op, d = _recv()
+    if op == 1 and (x := json.loads(d))["t"] == "rec": froms.append((x["a"], x["from"]))
+    return op, d
+ws.recv_data = recv
+send(t="set", cfg={"cam": False, "count_in": True}); pump(lambda: state["cfg"]["count_in"], 5)
+for a, first, want in ((2.7, 0, 0.0), (0.0, 0.7, -1.3)):
+    send(t="tempo", bpm=120, first=first, bpb=4); pump(lambda: state["guide"]["first"] == first, 5)
+    froms.clear(); send(t="record", a=a, b=None); pump(lambda: froms, 5)
+    assert froms[0][0] == a and abs(froms[0][1] - want) < 1e-6, (a, first, froms)
+    send(t="stop"); pump(lambda: state["phase"] == "idle", 10)
+send(t="tempo", bpm=120, first=0, bpb=4); pump(lambda: state["guide"]["first"] == 0, 5)
+print("::notice::count-in ok")
+
 # ---------- 스튜디오에서 드럼처럼 입력 여러 개를 따로 ----------
 assert "chs" not in m, "입력 하나일 때는 예전과 같아야 함"
 send(t="set", cfg={"cam": False}); send(t="inputs", chs=[0, 4, 9, 11]); pump(lambda: state.get("inputs") == [0, 4, 9, 11], 5)

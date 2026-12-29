@@ -31,6 +31,9 @@ function speak(cx,out,S,m,at,from=-1e9,to=1e9){const L=[];for(const e of plan(S,
 function click(cx,t,accent,out,lv=1){const o=cx.createOscillator(),g=cx.createGain();o.frequency.value=accent?1760:lv<1?900:1100;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime((accent?.5:.3)*lv,t+.001);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g);g.connect(out);o.start(t);o.stop(t+.06)}
 /* from부터 to 앞까지의 클릭 [곡의 때, 마디 첫 박인지, 크기]. sub: 한 박을 몇으로 나눌지 */
 function clicks(m,from,to,sub=1){const L=[],st=60/m.bpm/sub,N=m.bpb*sub;for(let k=Math.ceil((from-m.first)/st-1e-6);;k++){const t=m.first+k*st;if(t>=to-1e-9)break;const i=((k%N)+N)%N;L.push([t,i==0,i%sub?.45:1])}return L}
+/* 녹음 앞 예비 카운트 [시작, 끝]. 늘 마디 첫 박에서 시작해 딱 한 마디를 셈 (AOJ Recorder의 lead_in 과 같은 규칙).
+   a가 마디 중간이면 그 마디 앞에서 세고, a까지는 곡이 이어서 나옴. 곡 맨 앞(1마디 전)이면 1마디 바로 앞을 셈 */
+function lead(m,a){const B=bar(m),near=.03;let to=a<m.first-near&&m.first<=B+near?m.first:m.first+Math.floor((a-m.first+near)/B)*B;if(to<-near)to+=B;return[Math.min(to-B,a),to]}
 /* 트랙 하나로 그려 두기. lead: 곡의 0초를 이만큼 뒤에 둠 */
 async function renderClick(m,dur,sr,lead=0,sub=1){const cx=new OfflineAudioContext(1,Math.ceil((dur+lead)*sr),sr);for(const[t,a,lv]of clicks(m,-lead,dur,sub))click(cx,Math.max(0,t+lead),a,cx.destination,lv);return cx.startRendering()}
 async function renderVoice(S,m,dur,sr,lead=0){await loadVoices();const cx=new OfflineAudioContext(1,Math.ceil((dur+lead)*sr),sr);speak(cx,cx.destination,S,m,t=>t+lead);return cx.startRendering()}
@@ -94,4 +97,4 @@ async function flac(chs,sr){const C=chs.length,n=chs[0].length,B=4096;let u=new 
 function peaks(chs,sr){let s='';const h=sr*.05,n=chs[0].length;for(let i=0;i<n;i+=h){let m=0;const a=Math.floor(i),b=Math.min(n,Math.floor(i+h));for(const c of chs)for(let j=a;j<b;j+=2){const v=Math.abs(c[j]);if(v>m)m=v}s+=String.fromCharCode(48+Math.round(Math.sqrt(Math.min(1,m))*63))}return s}
 const unpeaks=s=>{const a=new Float32Array(s.length);for(let i=0;i<a.length;i++)a[i]=((s.charCodeAt(i)-48)/63)**2;return a};
 const save=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
-return{SEC_NAMES,SEC_COL,bar,barT,barAt,label,clean,put,loadVoices,plan,speak,click,clicks,renderClick,renderVoice,strip,entry,zip,wav24,flac,peaks,unpeaks,save}})();
+return{SEC_NAMES,SEC_COL,bar,barT,barAt,label,clean,put,loadVoices,plan,speak,click,clicks,lead,renderClick,renderVoice,strip,entry,zip,wav24,flac,peaks,unpeaks,save}})();

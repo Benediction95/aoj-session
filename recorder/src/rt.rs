@@ -1182,4 +1182,30 @@ mod tests {
         assert_eq!(pk(&rec), 0.0);
         assert!(pk(&go(false).2[5000..]) < 1e-6);
     }
+
+    /// 예비 카운트로 실제 나는 딸깍: 어디서 녹음해도 강박으로 시작해 bpb 번
+    #[test]
+    fn count_in_clicks_one_bar_starting_with_the_accent() {
+        for (bpm, bpb, first, a) in [(120.0, 4, 0.0, 0.0), (130.0, 4, 0.7, 0.0), (130.0, 4, 0.7, 9.13), (97.3, 3, 0.412, 20.0), (174.0, 6, 1.1, 5.0)] {
+            let g = Guide { bpm, bpb, first, ..Guide::empty() };
+            let (sr, k) = (48000.0, |s: f64| (s * 48000.0).round() as i64);
+            let (from, to) = crate::engine::lead_in(a, first, 60.0 / bpm * bpb as f64);
+            let mut on = vec![];
+            let mut quiet = 9999;
+            for i in k(from)..k(to) {
+                if g.click(i, sr) != 0.0 {
+                    if quiet > 2000 {
+                        on.push(i);
+                    }
+                    quiet = 0;
+                } else {
+                    quiet += 1;
+                }
+            }
+            assert_eq!(on.len(), bpb as usize, "{bpm} {first} {a}");
+            // 강박은 1500Hz, 나머지는 1000Hz
+            let ups = |s: i64| (s..s + 960).filter(|i| g.click(*i, sr) <= 0.0 && g.click(*i + 1, sr) > 0.0).count();
+            assert!(ups(on[0]) > 25 && on[1..].iter().all(|s| ups(*s) < 23), "{on:?}");
+        }
+    }
 }
