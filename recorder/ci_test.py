@@ -101,13 +101,17 @@ send(t="air", on=True); send(t="record", a=1, b=None)
 wait(lambda: got.get("tick", {}).get("pos", 0) > 1.6 and got["tick"]["phase"] == "rec")
 send(t="midi_test", m=[0x90, 60, 100]); time.sleep(0.3); send(t="midi_test", m=[0x80, 60, 0])
 wait(lambda: got["tick"]["pos"] > 3); send(t="stop"); wait(lambda: "room" in got)
+# 앞 한 마디(-1~1초)도 녹음되어 있어서 왼쪽을 당기면 0초부터 나와야 함
+tk = got.pop("room")["takes"][-1]; assert tk["a"] == 1 and tk["t0"] <= 0, tk["t0"]
+send(t="take_trim", id=tk["id"], a=0.4, b=tk["b"]); wait(lambda: "room" in got)
+assert got["room"]["takes"][-1]["a"] == 0.4 and got["room"]["takes"][-1]["b"] == tk["b"]
 send(t="export"); wait(lambda: "exported" in got)
 fs = got["exported"]["files"]
 for i, f in enumerate(fs):
     while len(parts.get(i, b"")) < f["size"]:
         got.pop("part", None); send(t="file", i=i, off=len(parts.get(i, b""))); wait(lambda: "part" in got)
 at = lambda b, ch, t: int.from_bytes(b[44 + round(t * sr) * ch * 3:][:3], "little", signed=True) / 8388607
-err = max(abs(at(parts[0], 1, t) - tone[round(t * sr)]) for t in (1.2, 1.9, 2.6))
+err = max(abs(at(parts[0], 1, t) - tone[round(t * sr)]) for t in (0.7, 1.2, 1.9, 2.6))
 print(f"::notice::room ok: {[f['name'] for f in fs]} error={err:.6f} air={air} dir={got['room']['dir']}")
 assert [f["name"] for f in fs] == ["01 Kick.wav", "02 OH.wav", "03 건반.mid"], fs
 assert err < 1e-3 and air > 100000 and parts[2][:4] == b"MThd" and b"\x90\x3c" in parts[2]
