@@ -585,15 +585,15 @@ impl Engine {
         if !self.ready() {
             return self.say("소리 장치가 열려 있지 않아요. AOJ Recorder에서 장치를 골라 주세요.");
         }
-        let (bar, bpm) = {
+        let (bar, bpm, first) = {
             let g = self.core.guide.load();
-            (60.0 / g.bpm * g.bpb as f64, g.bpm)
+            (60.0 / g.bpm * g.bpb as f64, g.bpm, g.first)
         };
         let a = a.max(0.0);
         let lead = punch || self.cfg.count_in;
-        let from = if lead && bpm > 0.0 { a - bar } else { a };
+        let (from, to) = if lead && bpm > 0.0 { lead_in(a, first, bar) } else { (a, a) };
         self.cursor = a;
-        self.roll(from, if self.cfg.count_in { a } else { from }, b.map(|b| b + 0.25), true);
+        self.roll(from, if self.cfg.count_in { to } else { from }, b.map(|b| b + 0.25), true);
         // 시작까지 0.06초 여유가 있어서 첫 소리 전에 들어가요
         self.core.me_off_from.store((a * self.sr as f64).round() as i64, Release);
         self.core.me_off_to.store(b.map_or(i64::MAX, |b| (b * self.sr as f64).round() as i64), Release);
@@ -1274,6 +1274,37 @@ fn midi_in(core: &rt::Core, to: &Mutex<MidiIn>, b: &[u8]) {
     if core.recording.load(Acquire) {
         if let Some(p) = at {
             t.rec.push((p, m));
+        }
+    }
+}
+
+/// 녹음 앞 예비 카운트의 시작과 끝. 늘 마디 첫 박에서 시작해 딱 한 마디를 세고 마디 첫 박에서 끝나요 (홈페이지 room-kit.js의 lead 와 같은 규칙).
+/// a 가 마디 중간이면 그 마디 앞에서 세고, a 까지는 곡이 이어서 나와요. 곡 맨 앞(1마디 전)이면 1마디 바로 앞을 세요
+pub(crate) fn lead_in(a: f64, first: f64, bar: f64) -> (f64, f64) {
+    const NEAR: f64 = 0.03;
+    let to = if a < first - NEAR && first <= bar + NEAR { first } else { first + ((a - first + NEAR) / bar).floor() * bar };
+    let to = if to < -NEAR { to + bar } else { to }; // 곡이 시작하기 전에 카운트가 끝나 버리지 않게
+    ((to - bar).min(a), to)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::lead_in;
+    #[test]
+    fn count_in_is_one_whole_bar_from_a_downbeat() {
+        for (a, first, from, to) in [
+            (0.0, 0.0, -2.0, 0.0),
+            (4.0, 0.0, 2.0, 4.0),
+            (5.2, 0.0, 2.0, 4.0),  // 마디 중간
+            (0.0, 0.7, -1.3, 0.7), // 음원이 1마디보다 먼저 시작
+            (0.0, 2.0, 0.0, 2.0),
+            (0.7, 0.7, -1.3, 0.7),
+            (3.99, 0.0, 2.0, 4.0), // 반올림으로 살짝 앞
+            (0.0, 5.0, -1.0, 1.0), // 1마디까지 길게 남은 음원
+        ] {
+            let r = lead_in(a, first, 2.0);
+            assert!((r.0 - from).abs() < 1e-9 && (r.1 - to).abs() < 1e-9, "{a} {first}: {r:?}");
+            assert!(r.0 <= a);
         }
     }
 }

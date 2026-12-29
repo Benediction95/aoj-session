@@ -98,7 +98,7 @@ function replay(){if(!C?.pass||C.rec)return;clearTimeout(C.rt);C.rt=setTimeout((
 const endAt=()=>Math.max(0,...C.clips.map(k=>k.at+k.len));
 function tick(){keyLv();const p=C?.pass;if(!p)return;const now=cx.currentTime,ahead=now+.15,m=C.meta;
   /* 클릭: 녹음 앞 카운트는 꺼 두어도 들림 */
-  while(p.next<p.to&&p.start+(p.next-p.from)<ahead){const e=Math.min(p.to,p.next+.1);for(const[t,acc,lv]of KIT.clicks(m,p.next,e)){const pre=C.rec&&t<C.rec.a-1e-6;if(pre?C.rec.count:ME.click)KIT.click(cx,Math.max(now,p.start+(t-p.from)),acc,C.ck,lv*(pre?1:ME.clickV))}p.next=e}
+  while(p.next<p.to&&p.start+(p.next-p.from)<ahead){const e=Math.min(p.to,p.next+.1);for(const[t,acc,lv]of KIT.clicks(m,p.next,e)){const pre=C.rec&&t<C.rec.pre-1e-6;if(pre?C.rec.count:ME.click)KIT.click(cx,Math.max(now,p.start+(t-p.from)),acc,C.ck,lv*(pre?1:ME.clickV))}p.next=e}
   if(p.to<1e8&&p.start+(p.to-p.from)<ahead){const t=p.start+(p.to-p.from);if(loopOn())C.pass=pass(C.reg.a,t,{from:p.from,start:p.start,srcs:p.srcs});else p.to=1e9,play(pos());return}
   if(C.rec&&C.rec.b<1e8&&pos()>=C.rec.b+.3)stopRec();else if(!C.rec&&!loopOn()&&pos()>Math.max(endAt(),(m.secs.length?KIT.barT(m,m.secs[m.secs.length-1].b):0),30)+1){stop();C.ph=0}}
 
@@ -135,7 +135,7 @@ async function retone(t){const c=C,m=midClip();if(!m||c.making||c.rec)return doc
     await edit(c.clips.filter(k=>k.src==m.s.id&&k.track==m.k.track).map(k=>({...k,src:id})));tell(`${KEYS.TONES[t]} 소리로 바꿨어요.`)}catch(e){console.warn(e);tell(e.message||'소리를 바꾸지 못했어요.')}finally{c.making=0;if(C===c)refresh()}}
 async function record(){const c=C;if(c.rec)return stopRec();if(c.done)return tell('완료된 의뢰라서 녹음할 수 없어요.');if(c.arming)return;c.arming=true;
   const midi=ME.midi;try{if(midi)await openKeys();else if(!c.stream)await openIn();if(C!==c)return;let t=track(c.trk);if(!mine(t))t=c.tracks.filter(mine).pop();if(!t){t=await addTrack();if(!t||C!==c)return}c.trk=t.id;
-    const g=c.reg&&!c.loop?c.reg:null,a=g?g.a:pos(),b=g?g.b:1e9,B=KIT.bar(c.meta),from=g||ME.count?a-B:a;stop();c.rec={tr:t.id,a,b,count:ME.count||!!g,chunks:[],live:[],ev:midi?[]:null,tone:ME.tone,ch:midi?null:inCh(),lat:(cx.outputLatency||0)+(cx.baseLatency||0)+(c.inLat||0)+ME.lat/1000};
+    const g=c.reg&&!c.loop?c.reg:null,a=g?g.a:pos(),b=g?g.b:1e9,[from,pre]=g||ME.count?KIT.lead(c.meta,a):[a,a];stop();c.rec={tr:t.id,a,b,pre,count:ME.count||!!g,chunks:[],live:[],ev:midi?[]:null,tone:ME.tone,ch:midi?null:inCh(),lat:(cx.outputLatency||0)+(cx.baseLatency||0)+(c.inLat||0)+ME.lat/1000};
     c.pass=pass(from,cx.currentTime+.12);if(!midi)c.node.port.postMessage(true);say({k:'rec',tr:t.id,a,b:g?b:0,w:a-from});refresh()}
   catch(e){console.warn(e);tell(e.message||'녹음을 시작하지 못했어요.')}finally{c.arming=false}}
 async function stopRec(quit){const c=C,r=c?.rec;if(!r||r.end)return;r.end=true;const p=c.pass,t1=pos();if(!r.ev)c.node.port.postMessage(false);say({k:'rec'});if(quit)return;await sleep(120);if(C!==c)return;stop();c.rec=null;if(r.ev)return putKeys(c,r,t1);
