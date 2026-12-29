@@ -188,6 +188,19 @@ impl Room {
         }
     }
 
+    /// 테이크의 양 끝을 당김. 시작 전 한 마디부터 녹음되어 있어서, 왼쪽을 당기면 숨어 있던 앞부분이 나와요
+    pub fn trim(&mut self, id: u64, a: f64, b: f64) -> bool {
+        let Some(t) = self.takes.iter_mut().find(|t| t.id == id) else { return false };
+        let end = (t.t0 + t.peaks.len() as f64 * PEAK_SEC).max(t.b);
+        let (a, b) = (a.max(t.t0).max(0.0), b.min(end));
+        if !(b - a >= 0.05) {
+            return false;
+        }
+        (t.a, t.b) = (a, b);
+        self.save();
+        true
+    }
+
     /// 켜 둔 테이크를 순서대로 겹침 (나중 것이 위). 이음새는 10ms 로 부드럽게 넘김
     fn stack(&self, sr: u32, ch: usize, pick: impl Fn(&RTake) -> Option<PathBuf>) -> Vec<f32> {
         let mut out: Vec<f32> = vec![];
@@ -314,6 +327,23 @@ mod tests {
         let r = Room::open(&base, "곡: 1/2", tr).unwrap();
         assert_eq!(r.takes.len(), 2);
         assert!((r.comp_mix(48000)[72000 * 2] - 0.3).abs() < 1e-3);
+        let _ = std::fs::remove_dir_all(base);
+    }
+    #[test]
+    fn pulling_the_left_edge_brings_out_the_bar_before() {
+        let base = tmp("trim");
+        let mut r = Room::open(&base, "", vec![Track { name: "Vo".into(), ch: vec![0], midi: false }]).unwrap();
+        r.begin(48000).unwrap();
+        r.write(&[vec![0.2; 48000], vec![0.4; 96000]].concat(), 48000).unwrap(); // 앞 1초는 프리롤
+        let t = r.end(3.0, 4.5, false, 2.0, 48000, vec![]).unwrap().unwrap();
+        let at = |r: &Room, s: f64| r.comp_mix(48000).get((s * 48000.0) as usize * 2).copied().unwrap_or(0.0);
+        assert!(at(&r, 2.5) == 0.0 && (at(&r, 3.5) - 0.4).abs() < 1e-3);
+        assert!(r.trim(t.id, 0.0, 99.0));
+        assert!((r.takes[0].a - 2.0).abs() < 1e-9 && (r.takes[0].b - 5.0).abs() < 1e-6); // 녹음된 데까지만
+        assert!((at(&r, 2.5) - 0.2).abs() < 1e-3 && (at(&r, 4.8) - 0.4).abs() < 1e-3);
+        assert!(!r.trim(t.id, 4.0, 4.0) && !r.trim(99, 2.0, 3.0));
+        assert!(r.trim(t.id, 2.8, 4.0));
+        assert!((Room::open(&base, "", vec![]).unwrap().takes[0].a - 2.8).abs() < 1e-9);
         let _ = std::fs::remove_dir_all(base);
     }
     #[test]

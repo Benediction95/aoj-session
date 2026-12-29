@@ -1138,6 +1138,13 @@ impl Engine {
                 self.remix();
                 self.room_state();
             }
+            "take_trim" => {
+                if let (Some(r), Some(id), Some(a), Some(b)) = (self.room.as_mut(), v["id"].as_u64(), num("a"), num("b")) {
+                    r.trim(id, a, b);
+                }
+                self.remix();
+                self.room_state();
+            }
             "take_del" => {
                 if let (Some(r), Some(id)) = (self.room.as_mut(), v["id"].as_u64()) {
                     r.delete(id);
