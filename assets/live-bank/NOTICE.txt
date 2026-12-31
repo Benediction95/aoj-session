@@ -1,0 +1,8 @@
+Live Session (live.html) 의 악기 소리. 한 음씩 미리 연주해 둔 mp3와 색인(bank.json).
+keys    Salamander Grand Piano V3, Alexander Holm (public domain since 2022-03-04, before: CC BY 3.0)
+ep, organ  MuseScore "MS Basic" soundfont (MIT License). Copyright (c) Frank Wen, Michael Cowgill, S. Christian Collins, MuseScore contributors.
+           Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files, to deal in the
+           Software without restriction, subject to including this notice. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+bass    Black And Blue Basses, Karoryfer Samples (CC0 1.0)
+pad, lead  Surge XT factory/third-party patches, rendered
+saw, guitar, kick, snare, toms, cymbals  AOJ Live Session 의 곡에서 쓰던 소리
